@@ -97,10 +97,10 @@ func _draw_emblem() -> void:
 	emblem.draw_line(c, p1, cyan, inner_r * 2.0, true)
 	emblem.draw_circle(p1, inner_r, cyan)
 
-	# 3. Single glossy specular ribbon connecting the two top-left highlight points (steady opacity).
+	# 3. Single solid white glossy specular bar connecting the two top-left highlight points.
 	var spec_a: Vector2 = p0 + Vector2(-7.0, -8.0)
 	var spec_b: Vector2 = p1 + Vector2(-6.0, -8.0)
-	var spec_col := Color(1.0, 1.0, 1.0, 0.38)
-	emblem.draw_line(spec_a, spec_b, spec_col, 6.0, true)
-	emblem.draw_circle(spec_a, 3.0, spec_col)
-	emblem.draw_circle(spec_b, 3.0, spec_col)
+	var spec_col := Color(1.0, 1.0, 1.0, 1.0)
+	emblem.draw_line(spec_a, spec_b, spec_col, 5.5, true)
+	emblem.draw_circle(spec_a, 2.75, spec_col)
+	emblem.draw_circle(spec_b, 2.75, spec_col)
