@@ -24,6 +24,7 @@ enum PauseView {
 @onready var note_kicker: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/Kicker
 @onready var note_title: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/NoteTitle
 @onready var note_body: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteBody
+@onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
@@ -221,6 +222,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		note_title.text = String(note["title"])
 		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain])
 		note_body.text = String(note["fact"])
+		note_tip.text = MicroFacts.get_tip_for_level(level)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
 

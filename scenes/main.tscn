@@ -192,6 +192,18 @@ theme_override_font_sizes/font_size = 13
 text = "Coronaviruses wear club-shaped spike proteins to latch onto host cells, earning their crown-like name."
 autowrap_mode = 2
 
+[node name="NoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.55, 0.48, 0.38, 0.30)
+
+[node name="NoteTip" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.28, 0.24, 0.88)
+theme_override_font_sizes/font_size = 12
+text = "Match 4 antiviral doses of the same color to neutralize a strain."
+autowrap_mode = 2
+
 [node name="Spacer" type="Control" parent="MainLayout"]
 layout_mode = 2
 size_flags_horizontal = 3

@@ -109,3 +109,25 @@ const NOTES: Array[Dictionary] = [
 static func get_note_for_level(level: int) -> Dictionary:
 	var idx: int = maxi(0, level - 1) % NOTES.size()
 	return NOTES[idx]
+
+
+## Second paragraph: concise gameplay tips & general immunology factoids (100% ASCII).
+const TIPS: Array[String] = [
+	"Match 4 antiviral doses of the same color to neutralize a strain.",
+	"Only virus clears, chains, and multi-line combos heat up the Fever Meter.",
+	"Hit 50% fever for 2x score! Fall speed ramps up smoothly as heat climbs.",
+	"At 100% fever, earn a 1x1 Antibody Orb to wipe every cell of one strain.",
+	"Antibody priority is down, up, left, then right. Miss all four and you whiff!",
+	"Rotate or slide a grounded capsule to stall its lock delay for tight tucks.",
+	"Real fever helps immune cells move faster while slowing viral replication.",
+	"Fun fact: bacteriophages mostly hunt bacteria, not us - no phages in this bottle!",
+	"Chains count even on pill-only follow-up clears, boosting your Fever Meter.",
+	"Antibody wipes never refill fever - you always earn the next one with skill.",
+	"Notice the Petri dish: each strain pops out with a fanfare once eradicated!",
+	"Targeted antivirals need a full therapeutic dose (4 in a row) to pop a bug.",
+]
+
+
+static func get_tip_for_level(level: int) -> String:
+	var idx: int = maxi(0, level - 1) % TIPS.size()
+	return TIPS[idx]
