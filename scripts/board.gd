@@ -1349,9 +1349,8 @@ func _draw_clearing_flash() -> void:
 	for pos in clearing_cells:
 		var center: Vector2 = _cell_center(pos.x, pos.y)
 		var r: float = GameConstants.CELL_SIZE * 0.42 * lerpf(1.0, 0.55, progress)
-		# Soft rounded pop ring + warm translucent core instead of a harsh square.
-		draw_circle(center, r, Color(1.0, 1.0, 1.0, (0.28 + 0.34 * pulse) * (1.0 - progress * 0.5)))
-		draw_arc(center, r * 1.12, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.55 * (1.0 - progress)), 2.5)
+		# Single uniform translucent circle (no overlapping arc alpha artifacts).
+		draw_circle(center, r, Color(1.0, 1.0, 1.0, (0.28 + 0.30 * pulse) * (1.0 - progress * 0.5)))
 
 
 func _draw_action_lines() -> void:

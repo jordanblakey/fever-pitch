@@ -12,8 +12,8 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("9_blur")
-shader_parameter/blur_radius = 5.0
-shader_parameter/tint_color = Color(0.05, 0.04, 0.1, 0.62)
+shader_parameter/blur_radius = 9.0
+shader_parameter/tint_color = Color(0.05, 0.04, 0.1, 0.64)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.13, 0.10, 0.22, 0.9)
