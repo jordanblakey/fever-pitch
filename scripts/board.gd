@@ -348,9 +348,11 @@ func _try_move(dx: int, dy: int) -> bool:
 	if _can_place(cap_col + dx, cap_row + dy, cap_rot):
 		cap_col += dx
 		cap_row += dy
-		if dx != 0 and not _can_place(cap_col, cap_row + 1, cap_rot):
-			# Small forgiveness when sliding onto a ledge.
-			lock_timer = minf(lock_timer, GameConstants.LOCK_DELAY * 0.4)
+		if dx != 0:
+			MenuSfx.play_move()
+			if not _can_place(cap_col, cap_row + 1, cap_rot):
+				# Small forgiveness when sliding onto a ledge.
+				lock_timer = minf(lock_timer, GameConstants.LOCK_DELAY * 0.4)
 		return true
 	return false
 
@@ -369,6 +371,7 @@ func _try_rotate(dir: int) -> void:
 			cap_col += kick.x
 			cap_row += kick.y
 			cap_rot = new_rot
+			MenuSfx.play_rotate()
 			return
 
 
@@ -380,7 +383,8 @@ func _hard_drop() -> void:
 	if dropped > 0:
 		score += dropped * 2
 		shake_strength = maxf(shake_strength, 3.0)
-	_lock_capsule()
+	MenuSfx.play_hard_drop()
+	_lock_capsule(true)
 
 
 func _get_ghost_row() -> int:
@@ -390,7 +394,7 @@ func _get_ghost_row() -> int:
 	return r
 
 
-func _lock_capsule() -> void:
+func _lock_capsule(from_hard_drop: bool = false) -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
 	var pid: int = next_pair_id
 	next_pair_id += 1
@@ -406,6 +410,8 @@ func _lock_capsule() -> void:
 		"pair_id": pid,
 	}
 
+	if not from_hard_drop:
+		MenuSfx.play_lock()
 	_emit_stats()
 	_check_matches_or_spawn()
 
@@ -417,6 +423,7 @@ func _check_matches_or_spawn() -> void:
 		clearing_cells = matched
 		state_timer = 0.0
 		_set_state(GameConstants.State.CLEARING)
+		MenuSfx.play_match(chain_count)
 		shake_strength = maxf(shake_strength, 4.0 + float(chain_count) * 1.8)
 	else:
 		if viruses_left <= 0:
@@ -496,6 +503,7 @@ func _finish_clear() -> void:
 	if cleared_viruses > 0:
 		points += cleared_viruses * GameConstants.VIRUS_BASE_SCORE * chain_mult
 		viruses_left = maxi(0, viruses_left - cleared_viruses)
+		MenuSfx.play_virus_pop()
 
 	score += points
 	fever = minf(100.0, fever + 16.0 + float(cleared_viruses) * 14.0 + float(chain_count - 1) * 18.0)
@@ -619,6 +627,10 @@ func _update_fx(delta: float) -> void:
 
 func _set_state(new_state: GameConstants.State) -> void:
 	state = new_state
+	if new_state == GameConstants.State.STAGE_CLEAR:
+		MenuSfx.play_stage_clear()
+	elif new_state == GameConstants.State.GAME_OVER:
+		MenuSfx.play_game_over()
 	state_changed.emit(new_state)
 
 

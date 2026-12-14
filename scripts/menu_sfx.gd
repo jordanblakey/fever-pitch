@@ -10,6 +10,14 @@ var _pool_idx: int = 0
 var _sfx_hover: AudioStreamWAV
 var _sfx_confirm: AudioStreamWAV
 var _sfx_back: AudioStreamWAV
+var _sfx_move: AudioStreamWAV
+var _sfx_rotate: AudioStreamWAV
+var _sfx_lock: AudioStreamWAV
+var _sfx_hard_drop: AudioStreamWAV
+var _sfx_match: AudioStreamWAV
+var _sfx_virus_pop: AudioStreamWAV
+var _sfx_stage_clear: AudioStreamWAV
+var _sfx_game_over: AudioStreamWAV
 var _ready_time_ms: int = 0
 var _last_hover_ms: int = 0
 
@@ -22,8 +30,18 @@ func _ready() -> void:
 	_sfx_confirm = _make_chime(523.25, 783.99, 0.095, 0.10)
 	_sfx_back = _make_tone(440.0, 293.66, 0.075, 0.085)
 
-	# Small pool so rapid hover/click never cuts off the previous blip.
-	for i in range(4):
+	# Gameplay placeholder SFX (kept subtle and comfortable on the SFX bus).
+	_sfx_move = _make_tone(320.0, 360.0, 0.025, 0.015)
+	_sfx_rotate = _make_tone(390.0, 540.0, 0.04, 0.035)
+	_sfx_lock = _make_tone(185.0, 92.0, 0.055, 0.06)
+	_sfx_hard_drop = _make_tone(240.0, 72.0, 0.08, 0.08)
+	_sfx_match = _make_chime(587.33, 880.0, 0.12, 0.075)
+	_sfx_virus_pop = _make_chime(698.46, 1046.5, 0.09, 0.065)
+	_sfx_stage_clear = _make_seq([523.25, 659.25, 783.99, 1046.5], 0.085, 0.075)
+	_sfx_game_over = _make_seq([392.0, 329.63, 261.63, 196.0], 0.095, 0.07)
+
+	# Small pool so rapid hover/gameplay sounds never cut off the previous blip.
+	for i in range(6):
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS_NAME
 		add_child(p)
@@ -62,6 +80,55 @@ func play_back() -> void:
 	_play_stream(_sfx_back)
 
 
+func play_move() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_move)
+
+
+func play_rotate() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_rotate)
+
+
+func play_lock() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_lock)
+
+
+func play_hard_drop() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_hard_drop)
+
+
+func play_match(chain: int = 1) -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	var pitch: float = minf(1.65, 1.0 + float(maxi(0, chain - 1)) * 0.12)
+	_play_stream(_sfx_match, pitch)
+
+
+func play_virus_pop() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_virus_pop)
+
+
+func play_stage_clear() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_stage_clear)
+
+
+func play_game_over() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_game_over)
+
+
 func hook_buttons(root: Node) -> void:
 	for child in root.get_children():
 		if child is BaseButton:
@@ -92,12 +159,13 @@ func hook_buttons(root: Node) -> void:
 			hook_buttons(child)
 
 
-func _play_stream(stream: AudioStreamWAV) -> void:
+func _play_stream(stream: AudioStreamWAV, pitch_scale: float = 1.0) -> void:
 	if _player_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = _player_pool[_pool_idx]
 	_pool_idx = (_pool_idx + 1) % _player_pool.size()
 	p.stream = stream
+	p.pitch_scale = pitch_scale
 	p.play()
 
 
@@ -125,6 +193,31 @@ func _make_tone(freq_start: float, freq_end: float, duration: float, volume: flo
 	return wav
 
 
+func _make_seq(freqs: Array, note_duration: float, volume: float) -> AudioStreamWAV:
+	var note_samples: int = int(SAMPLE_RATE * note_duration)
+	var total_samples: int = note_samples * freqs.size()
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	var phase: float = 0.0
+
+	for n in range(freqs.size()):
+		var freq: float = float(freqs[n])
+		for i in range(note_samples):
+			var t: float = float(i) / float(maxi(1, note_samples - 1))
+			phase += TAU * freq / float(SAMPLE_RATE)
+			var env: float = minf(1.0, t * 18.0) * pow(1.0 - t, 1.4)
+			var sample: float = sin(phase) * env * volume
+			var idx: int = (n * note_samples + i) * 2
+			data.encode_s16(idx, clampi(int(sample * 32767.0), -32768, 32767))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
 func _make_chime(freq_a: float, freq_b: float, duration: float, volume: float) -> AudioStreamWAV:
 	var count: int = int(SAMPLE_RATE * duration)
 	var data := PackedByteArray()
@@ -139,6 +232,31 @@ func _make_chime(freq_a: float, freq_b: float, duration: float, volume: float) -
 		var sample: float = sin(phase) * env * volume
 		var val: int = clampi(int(sample * 32767.0), -32768, 32767)
 		data.encode_s16(i * 2, val)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _make_seq(freqs: Array, note_duration: float, volume: float) -> AudioStreamWAV:
+	var note_samples: int = int(SAMPLE_RATE * note_duration)
+	var total_samples: int = note_samples * freqs.size()
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	var phase: float = 0.0
+
+	for n in range(freqs.size()):
+		var freq: float = float(freqs[n])
+		for i in range(note_samples):
+			var t: float = float(i) / float(maxi(1, note_samples - 1))
+			phase += TAU * freq / float(SAMPLE_RATE)
+			var env: float = minf(1.0, t * 18.0) * pow(1.0 - t, 1.4)
+			var sample: float = sin(phase) * env * volume
+			var idx: int = (n * note_samples + i) * 2
+			data.encode_s16(idx, clampi(int(sample * 32767.0), -32768, 32767))
 
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
