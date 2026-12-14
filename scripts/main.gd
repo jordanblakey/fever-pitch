@@ -163,7 +163,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		micro_icon.set_strain(strain)
 		note_kicker.text = "LAB NOTE  |  LVL %d" % level
 		note_title.text = String(note["title"])
-		note_title.modulate = GameConstants.COLORS_LIGHT[strain]
+		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain])
 		note_body.text = String(note["fact"])
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
