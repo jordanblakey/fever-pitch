@@ -1047,12 +1047,47 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 
 func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Vector2i) -> void:
 	var emote: int = _get_virus_emote(grid_pos)
-	var speed: float = 12.5 if emote == 1 else (3.6 if color_idx == 2 else (6.5 if emote == 2 else 4.8))
-	var phase: float = anim_time * speed + float(seed_offset) * 0.65
-	var jitter_x: float = sin(phase * 2.9) * 1.6 if emote == 1 else 0.0
-	var bob: float = sin(phase) * (2.6 if emote == 2 else (1.4 if emote == 1 else 1.8))
-	var squash: float = 1.0 + sin(phase * 2.0) * (0.11 if emote == 1 else (0.10 if emote == 2 else 0.06))
-	var flare: float = 1.14 if emote == 1 else (1.06 if emote == 2 else 1.0)
+	var base_phase: float = anim_time + float(seed_offset) * 0.65
+	var phase: float
+	var jitter_x: float = 0.0
+	var bob: float = 0.0
+	var squash: float = 1.0
+	var flare: float = 1.0
+
+	if emote == 1:
+		# Threatened / panicked: frantic quiver + flared spikes.
+		phase = base_phase * 12.5
+		jitter_x = sin(phase * 2.9) * 1.6
+		bob = sin(phase) * 1.4
+		squash = 1.0 + sin(phase * 2.0) * 0.11
+		flare = 1.14
+	elif emote == 2:
+		# Game Over smug bounce.
+		phase = base_phase * 6.5
+		bob = sin(phase) * 2.6
+		squash = 1.0 + sin(phase * 2.0) * 0.10
+		flare = 1.06
+	else:
+		# Distinct idle personalities (pure body language!):
+		match color_idx:
+			0: # Covid: ANGRY / SEETHING (tight tense tremble + bristling puffs)
+				phase = base_phase * 7.2
+				var burst: float = maxf(0.0, sin(base_phase * 2.1))
+				jitter_x = sin(phase * 3.4) * (0.35 + 1.05 * burst)
+				bob = -burst * 1.2
+				squash = 1.0 + burst * 0.09 + sin(phase * 1.6) * 0.025
+				flare = 1.0 + burst * 0.11
+			1: # Flu: EBULLIENT / HYPER (bubbly double-hop bounce + lively wiggle)
+				phase = base_phase * 6.2
+				bob = -absf(sin(phase)) * 3.6
+				squash = 1.0 + sin(phase * 2.0) * 0.085
+				flare = 1.02 + absf(sin(phase)) * 0.05
+			_: # Adenovirus: LAZY / CHILL (slow heavy sleepy breathing)
+				phase = base_phase * 1.9
+				bob = sin(phase) * 1.3 + 1.2
+				squash = 1.0 + sin(phase) * 0.045
+				flare = 0.98
+
 	var pos: Vector2 = center + Vector2(jitter_x, bob)
 	var r: float = GameConstants.CELL_SIZE * 0.34 * squash
 

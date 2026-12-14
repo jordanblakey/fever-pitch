@@ -51,7 +51,9 @@ enum PauseView {
 @onready var controls_back_btn: Button = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsBackButton
 
 @onready var debug_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/DebugBox
-@onready var debug_level_spin: SpinBox = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelSpin
+@onready var debug_level_minus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelMinus
+@onready var debug_level_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelLabel
+@onready var debug_level_plus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelPlus
 @onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
 @onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
@@ -67,6 +69,7 @@ var displayed_fever: float = 0.0
 var fever_fill_style: StyleBoxFlat
 var ui_time: float = 0.0
 var last_bg_level: int = -1
+var debug_selected_level: int = 1
 
 
 func _ready() -> void:
@@ -102,6 +105,8 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		debug_btn.visible = true
 		debug_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
+		debug_level_minus_btn.pressed.connect(func() -> void: _step_debug_level(-1))
+		debug_level_plus_btn.pressed.connect(func() -> void: _step_debug_level(1))
 		jump_level_btn.pressed.connect(_on_debug_jump_level)
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
@@ -280,15 +285,22 @@ func _show_pause_view(view: PauseView) -> void:
 		PauseView.DEBUG:
 			overlay_title.text = "DEBUG"
 			overlay_subtitle.text = "Debug builds only."
-			debug_level_spin.value = board.level
-			clear_viruses_btn.grab_focus()
+			debug_selected_level = board.level
+			debug_level_label.text = "Level %d" % debug_selected_level
+			debug_level_plus_btn.grab_focus()
+
+
+func _step_debug_level(delta_lvl: int) -> void:
+	if not OS.is_debug_build():
+		return
+	debug_selected_level = clampi(debug_selected_level + delta_lvl, 1, 20)
+	debug_level_label.text = "Level %d" % debug_selected_level
 
 
 func _on_debug_jump_level() -> void:
 	if not OS.is_debug_build():
 		return
-	var target: int = int(debug_level_spin.value)
-	board.start_new_game(target)
+	board.start_new_game(debug_selected_level)
 	GameConstants.save_progress(board.level, high_score)
 
 
