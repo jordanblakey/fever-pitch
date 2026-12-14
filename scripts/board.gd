@@ -653,19 +653,20 @@ func _can_pair_fall(members: Array, pid: int) -> bool:
 
 
 func _spawn_pop_particles(center: Vector2, color_idx: int, is_virus: bool) -> void:
-	var count: int = 12 if is_virus else 6
 	var base_color: Color = GameConstants.COLORS[clampi(color_idx, 0, 2)]
-	for i in range(count):
-		var angle: float = rng.randf_range(0.0, TAU)
-		var speed: float = rng.randf_range(55.0, 195.0 if is_virus else 135.0)
-		particles.append({
-			"pos": center,
-			"vel": Vector2(cos(angle), sin(angle)) * speed,
-			"life": rng.randf_range(0.28, 0.55),
-			"max_life": 0.55,
-			"size": rng.randf_range(3.5, 7.5 if is_virus else 5.5),
-			"color": base_color.lerp(Color.WHITE, rng.randf_range(0.0, 0.45)),
-		})
+	var light_color: Color = GameConstants.COLORS_LIGHT[clampi(color_idx, 0, 2)]
+	var dur: float = 0.28 if is_virus else 0.20
+	particles.append({
+		"pos": center,
+		"color": base_color,
+		"light": light_color,
+		"life": dur,
+		"max_life": dur,
+		"r_start": GameConstants.CELL_SIZE * 0.24,
+		"r_end": GameConstants.CELL_SIZE * (0.76 if is_virus else 0.56),
+		"droplets": 6 if is_virus else 4,
+		"angle_offset": rng.randf_range(0.0, TAU),
+	})
 
 
 func _update_fx(delta: float) -> void:
@@ -676,8 +677,6 @@ func _update_fx(delta: float) -> void:
 	for p in particles:
 		p["life"] -= delta
 		if p["life"] > 0.0:
-			p["pos"] += p["vel"] * delta
-			p["vel"].y += 280.0 * delta
 			alive_particles.append(p)
 	particles = alive_particles
 
@@ -1262,10 +1261,41 @@ func _draw_action_lines() -> void:
 
 func _draw_particles() -> void:
 	for p in particles:
-		var t: float = clampf(p["life"] / p["max_life"], 0.0, 1.0)
+		var t: float = 1.0 - clampf(p["life"] / p["max_life"], 0.0, 1.0)
+		var inv: float = 1.0 - t
+		var ease_out: float = 1.0 - pow(inv, 2.5)
+		var pos: Vector2 = p["pos"]
+		var r: float = lerpf(float(p["r_start"]), float(p["r_end"]), ease_out)
 		var col: Color = p["color"]
-		col.a = t
-		draw_circle(p["pos"], p["size"] * t, col)
+		var light: Color = p["light"]
+
+		# Thin expanding soap-bubble shell.
+		var ring_col: Color = light.lerp(Color.WHITE, 0.35)
+		ring_col.a = 0.85 * inv
+		draw_arc(pos, r, 0.0, TAU, 28, ring_col, maxf(1.2, 4.2 * inv), true)
+
+		# Subtle translucent interior tint early in the pop.
+		if t < 0.45:
+			var fill_col: Color = col
+			fill_col.a = 0.24 * (1.0 - t / 0.45)
+			draw_circle(pos, r * 0.96, fill_col)
+
+		# Tiny glossy bubble highlight arc on upper-left.
+		if t < 0.65:
+			var hi_col := Color(1.0, 1.0, 1.0, 0.72 * (1.0 - t / 0.65))
+			draw_arc(pos, r * 0.72, PI * 1.12, PI * 1.48, 8, hi_col, maxf(1.0, 2.6 * inv), true)
+
+		# Crisp little radial pop ticks right at the rim as it bursts.
+		var drops: int = int(p["droplets"])
+		var a_off: float = float(p["angle_offset"])
+		var tick_col: Color = light
+		tick_col.a = 0.78 * inv
+		for i in range(drops):
+			var a: float = a_off + float(i) * (TAU / float(drops))
+			var dir := Vector2(cos(a), sin(a))
+			var d_inner: float = r + 2.0 + t * 4.0
+			var d_outer: float = d_inner + 4.5 * inv
+			draw_line(pos + dir * d_inner, pos + dir * d_outer, tick_col, maxf(1.2, 2.4 * inv), true)
 
 
 func _draw_popups() -> void:
