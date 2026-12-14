@@ -740,7 +740,6 @@ func _draw() -> void:
 	draw_set_transform(shake, 0.0, Vector2.ONE)
 
 	_draw_bottle()
-	_draw_grid_lines()
 	_draw_locked_cells()
 
 	if state == GameConstants.State.FALLING:
@@ -768,7 +767,7 @@ func _draw_bottle() -> void:
 		draw_rect(glow_rect, Color(1.0, 0.36, 0.30, glow_alpha * pulse), true)
 
 	# Bottle interior background.
-	draw_rect(Rect2(o.x - 6.0, o.y - 6.0, w + 12.0, h + 12.0), Color(0.11, 0.09, 0.20, 0.96), true)
+	draw_rect(Rect2(o.x - 9.0, o.y - 9.0, w + 18.0, h + 18.0), Color(0.11, 0.09, 0.20, 0.96), true)
 
 	# Bottle neck.
 	var neck_w: float = GameConstants.CELL_SIZE * 2.5
@@ -776,21 +775,44 @@ func _draw_bottle() -> void:
 	var neck_y: float = o.y - NECK_HEIGHT + 4.0
 	draw_rect(Rect2(neck_x, neck_y, neck_w, NECK_HEIGHT), Color(0.11, 0.09, 0.20, 0.96), true)
 
-	# Bottle glass border.
-	var border_col: Color = Color(0.55, 0.72, 0.92, 0.82)
-	var border_w: float = 4.0
-	# Left, right, bottom walls
-	draw_line(Vector2(o.x - 6.0, o.y - 6.0), Vector2(o.x - 6.0, o.y + h + 6.0), border_col, border_w)
-	draw_line(Vector2(o.x + w + 6.0, o.y - 6.0), Vector2(o.x + w + 6.0, o.y + h + 6.0), border_col, border_w)
-	draw_line(Vector2(o.x - 6.0, o.y + h + 6.0), Vector2(o.x + w + 6.0, o.y + h + 6.0), border_col, border_w)
-	# Shoulders
-	draw_line(Vector2(o.x - 6.0, o.y - 6.0), Vector2(neck_x, o.y - 6.0), border_col, border_w)
-	draw_line(Vector2(neck_x + neck_w, o.y - 6.0), Vector2(o.x + w + 6.0, o.y - 6.0), border_col, border_w)
-	# Neck vertical walls
-	draw_line(Vector2(neck_x, o.y - 6.0), Vector2(neck_x, neck_y), border_col, border_w)
-	draw_line(Vector2(neck_x + neck_w, o.y - 6.0), Vector2(neck_x + neck_w, neck_y), border_col, border_w)
-	# Rim lip
-	draw_rect(Rect2(neck_x - 7.0, neck_y - 6.0, neck_w + 14.0, 8.0), Color(0.76, 0.88, 1.0, 0.95), true)
+	# Bottle glass border (chunky bevelled shell).
+	var border_col: Color = Color(0.62, 0.78, 0.96, 0.90)
+	var border_outer: Color = Color(0.24, 0.34, 0.52, 0.75)
+	var border_w: float = 8.0
+	var outer_w: float = 12.0
+	var wall_l: float = o.x - 10.0
+	var wall_r: float = o.x + w + 10.0
+	var wall_t: float = o.y - 10.0
+	var wall_b: float = o.y + h + 10.0
+
+	# Outer shadow bevel.
+	draw_line(Vector2(wall_l, wall_t), Vector2(wall_l, wall_b), border_outer, outer_w)
+	draw_line(Vector2(wall_r, wall_t), Vector2(wall_r, wall_b), border_outer, outer_w)
+	draw_line(Vector2(wall_l, wall_b), Vector2(wall_r, wall_b), border_outer, outer_w)
+	draw_line(Vector2(wall_l, wall_t), Vector2(neck_x, wall_t), border_outer, outer_w)
+	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(wall_r, wall_t), border_outer, outer_w)
+	draw_line(Vector2(neck_x, wall_t), Vector2(neck_x, neck_y), border_outer, outer_w)
+	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(neck_x + neck_w, neck_y), border_outer, outer_w)
+
+	# Main thick glass walls.
+	draw_line(Vector2(wall_l, wall_t), Vector2(wall_l, wall_b), border_col, border_w)
+	draw_line(Vector2(wall_r, wall_t), Vector2(wall_r, wall_b), border_col, border_w)
+	draw_line(Vector2(wall_l, wall_b), Vector2(wall_r, wall_b), border_col, border_w)
+	draw_line(Vector2(wall_l, wall_t), Vector2(neck_x, wall_t), border_col, border_w)
+	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(wall_r, wall_t), border_col, border_w)
+	draw_line(Vector2(neck_x, wall_t), Vector2(neck_x, neck_y), border_col, border_w)
+	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(neck_x + neck_w, neck_y), border_col, border_w)
+
+	# Rounded corner caps so thick joints stay crisp.
+	for corner in [
+		Vector2(wall_l, wall_t), Vector2(wall_r, wall_t),
+		Vector2(wall_l, wall_b), Vector2(wall_r, wall_b),
+		Vector2(neck_x, wall_t), Vector2(neck_x + neck_w, wall_t),
+	]:
+		draw_circle(corner, border_w * 0.5, border_col)
+
+	# Rim lip.
+	draw_rect(Rect2(neck_x - 10.0, neck_y - 9.0, neck_w + 20.0, 11.0), Color(0.78, 0.90, 1.0, 0.98), true)
 
 	# Glass sheen stripe on left wall.
 	draw_rect(Rect2(o.x + 2.0, o.y + 8.0, 5.0, h - 22.0), Color(1.0, 1.0, 1.0, 0.06), true)
