@@ -56,6 +56,7 @@ var arr_timer: float = 0.0
 var clearing_cells: Array[Vector2i] = []
 var particles: Array[Dictionary] = []
 var popups: Array[Dictionary] = []
+var action_lines: Array[Dictionary] = []
 var shake_strength: float = 0.0
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -83,6 +84,7 @@ func start_new_game(start_level: int = 1) -> void:
 	chain_count = 0
 	particles.clear()
 	popups.clear()
+	action_lines.clear()
 	clearing_cells.clear()
 	_setup_level(level)
 
@@ -408,6 +410,7 @@ func _try_rotate(dir: int) -> void:
 
 
 func _hard_drop() -> void:
+	var start_row: int = cap_row
 	var dropped: int = 0
 	while _can_place(cap_col, cap_row + 1, cap_rot):
 		cap_row += 1
@@ -415,8 +418,35 @@ func _hard_drop() -> void:
 	if dropped > 0:
 		score += dropped * 2
 		shake_strength = maxf(shake_strength, 3.0)
+		_spawn_drop_action_lines(start_row, cap_row)
 	MenuSfx.play_hard_drop()
 	_lock_capsule(true)
+
+
+func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
+	var start_cells: Array[Vector2i] = _get_capsule_cells(cap_col, start_row, cap_rot)
+	var end_cells: Array[Vector2i] = _get_capsule_cells(cap_col, end_row, cap_rot)
+	var colors: Array[int] = [cap_color_a, cap_color_b]
+	for i in range(2):
+		var p_top: Vector2 = _cell_center(start_cells[i].x, start_cells[i].y)
+		var p_bot: Vector2 = _cell_center(end_cells[i].x, end_cells[i].y)
+		var col: Color = GameConstants.COLORS[colors[i]]
+		# Main glowing trail plus a couple thin anime-style speed streaks.
+		for k in range(3):
+			var offset_x: float = (float(k) - 1.0) * (GameConstants.CELL_SIZE * 0.24)
+			var w: float = (GameConstants.CELL_SIZE * 0.56) if k == 1 else 2.5
+			var a: float = 0.22 if k == 1 else 0.58
+			var streak_col: Color = col if k == 1 else GameConstants.COLORS_LIGHT[colors[i]]
+			action_lines.append({
+				"x": p_top.x + offset_x,
+				"y_top": p_top.y,
+				"y_bot": p_bot.y,
+				"width": w,
+				"alpha": a,
+				"color": streak_col,
+				"life": 0.20,
+				"max_life": 0.20,
+			})
 
 
 func _get_ghost_row() -> int:
@@ -656,6 +686,13 @@ func _update_fx(delta: float) -> void:
 			alive_popups.append(pop)
 	popups = alive_popups
 
+	var alive_lines: Array[Dictionary] = []
+	for line in action_lines:
+		line["life"] -= delta
+		if line["life"] > 0.0:
+			alive_lines.append(line)
+	action_lines = alive_lines
+
 
 func _set_state(new_state: GameConstants.State) -> void:
 	state = new_state
@@ -735,6 +772,7 @@ func _draw() -> void:
 	draw_set_transform(shake, 0.0, Vector2.ONE)
 
 	_draw_bottle()
+	_draw_action_lines()
 	_draw_locked_cells()
 
 	if state == GameConstants.State.FALLING:
@@ -1049,6 +1087,17 @@ func _draw_clearing_flash() -> void:
 		# Soft rounded pop ring + warm translucent core instead of a harsh square.
 		draw_circle(center, r, Color(1.0, 1.0, 1.0, (0.28 + 0.34 * pulse) * (1.0 - progress * 0.5)))
 		draw_arc(center, r * 1.12, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.55 * (1.0 - progress)), 2.5)
+
+
+func _draw_action_lines() -> void:
+	for line in action_lines:
+		var t: float = clampf(line["life"] / line["max_life"], 0.0, 1.0)
+		var col: Color = line["color"]
+		col.a = float(line["alpha"]) * t
+		var y_top: float = lerpf(float(line["y_bot"]), float(line["y_top"]), t)
+		var x: float = float(line["x"])
+		var w: float = float(line["width"]) * lerpf(0.35, 1.0, t)
+		draw_line(Vector2(x, y_top), Vector2(x, float(line["y_bot"])), col, w, true)
 
 
 func _draw_particles() -> void:
