@@ -32,10 +32,10 @@ var next_color_a: int = 0
 var next_color_b: int = 1
 
 ## Throw animation state.
-const THROW_DURATION: float = 0.52
+const THROW_DURATION: float = 0.62
 var throw_timer: float = 0.0
 var throw_from: Vector2 = Vector2.ZERO
-var throw_ctrl: Vector2 = Vector2.ZERO
+var throw_apex: Vector2 = Vector2.ZERO
 var throw_to: Vector2 = Vector2.ZERO
 var pre_pause_state: GameConstants.State = GameConstants.State.FALLING
 
@@ -217,16 +217,17 @@ func _spawn_capsule() -> void:
 		_set_state(GameConstants.State.GAME_OVER)
 		return
 
-	# Toss the capsule in a soaring arc from the lower-right corner behind the UI into the bottle neck.
+	# Stage 1: launch high off the top of the screen from the lower-right behind the UI.
+	# Stage 2: drop straight down into the center of the bottle neck (never clipping through the rim).
 	var p0: Vector2 = _cell_center(cap_col, cap_row)
 	var p1: Vector2 = _cell_center(cap_col + 1, cap_row)
 	throw_to = (p0 + p1) * 0.5
 	var vp_size: Vector2 = get_viewport_rect().size
 	var board_global: Vector2 = global_position
-	var local_end: Vector2 = board_global + throw_to
 	var local_start: Vector2 = Vector2(vp_size.x - 36.0, vp_size.y - 24.0)
+	var local_apex: Vector2 = Vector2((board_global + throw_to).x, -120.0)
 	throw_from = local_start - board_global
-	throw_ctrl = Vector2(local_end.x + 260.0, minf(local_end.y - 310.0, -40.0)) - board_global
+	throw_apex = local_apex - board_global
 	throw_timer = 0.0
 	_set_state(GameConstants.State.THROWING)
 
@@ -860,17 +861,37 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 	if state != GameConstants.State.THROWING:
 		return
 	var t: float = clampf(throw_timer / THROW_DURATION, 0.0, 1.0)
-	var omt: float = 1.0 - t
-	# Quadratic Bezier arc converted into viewport/canvas space.
-	var local_center: Vector2 = (omt * omt) * throw_from + (2.0 * omt * t) * throw_ctrl + (t * t) * throw_to
-	var center: Vector2 = global_position + local_center
-	# Smooth 2 full spins landing perfectly horizontal at angle 0.
-	var spin_t: float = 1.0 - pow(1.0 - t, 2.2)
-	var angle: float = spin_t * TAU * 2.0
-	# Depth-of-field feel: starts smaller and softly blurred in the background, sharpens into the neck.
-	var focus: float = smoothstep(0.15, 0.92, t)
-	var scale_f: float = lerpf(0.62, 1.0, focus)
-	var blur_amt: float = 1.0 - focus
+	var split: float = 0.54
+	var center: Vector2
+	var scale_f: float
+	var blur_amt: float
+	var angle: float
+
+	var start_pt: Vector2 = global_position + throw_from
+	var apex_pt: Vector2 = global_position + throw_apex
+	var end_pt: Vector2 = global_position + throw_to
+
+	if t < split:
+		# Phase 1: sweep from lower-right corner UP off the top of the screen (background, soft blur).
+		var u: float = t / split
+		var ctrl: Vector2 = Vector2(start_pt.x - 60.0, end_pt.y - 160.0)
+		var omu: float = 1.0 - u
+		center = (omu * omu) * start_pt + (2.0 * omu * u) * ctrl + (u * u) * apex_pt
+		scale_f = lerpf(0.60, 0.92, u)
+		blur_amt = lerpf(1.0, 0.25, u)
+		angle = u * TAU * 1.5
+	else:
+		# Phase 2: drop straight down into the center of the bottle neck (sharp, full size).
+		var v: float = (t - split) / (1.0 - split)
+		var drop_ease: float = v * v # Gravity acceleration into the neck.
+		center = Vector2(end_pt.x, lerpf(apex_pt.y, end_pt.y, drop_ease))
+		scale_f = lerpf(0.92, 1.0, v)
+		blur_amt = lerpf(0.25, 0.0, smoothstep(0.0, 0.55, v))
+		# Finish spinning smoothly to perfectly horizontal (2 full turns total).
+		var spin_end: float = 1.0 - pow(1.0 - v, 2.0)
+		angle = (1.5 + 0.5 * spin_end) * TAU
+
+	var focus: float = 1.0 - blur_amt
 	var half_span: float = GameConstants.CELL_SIZE * 0.5 * scale_f
 	var dir: Vector2 = Vector2(cos(angle), sin(angle)) * half_span
 	var p0: Vector2 = center - dir
