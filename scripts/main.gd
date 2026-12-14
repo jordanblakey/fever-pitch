@@ -44,6 +44,8 @@ enum PauseView {
 @onready var controls_back_btn: Button = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsBackButton
 
 @onready var debug_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/DebugBox
+@onready var debug_level_spin: SpinBox = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelSpin
+@onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
 @onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
 @onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/MaxFeverButton
@@ -86,6 +88,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		debug_btn.visible = true
 		debug_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
+		jump_level_btn.pressed.connect(_on_debug_jump_level)
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(board.debug_skip_to_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
@@ -153,10 +156,11 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.text = "FEVER PITCH"
 			overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
-			level_row.visible = true
+			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "PLAY"
 			secondary_btn.visible = false
+			primary_btn.grab_focus()
 		GameConstants.State.PAUSED:
 			overlay.visible = true
 			level_row.visible = false
@@ -173,15 +177,16 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			primary_btn.text = "NEXT LEVEL"
 			secondary_btn.visible = true
 			secondary_btn.text = "REPLAY"
+			primary_btn.grab_focus()
 		GameConstants.State.GAME_OVER:
 			overlay.visible = true
 			overlay_title.text = "OVERFLOW!"
 			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
-			level_row.visible = true
-			level_spin.value = board.level
+			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "TRY AGAIN"
 			secondary_btn.visible = false
+			primary_btn.grab_focus()
 		_:
 			overlay.visible = false
 
@@ -212,7 +217,14 @@ func _show_pause_view(view: PauseView) -> void:
 		PauseView.DEBUG:
 			overlay_title.text = "DEBUG"
 			overlay_subtitle.text = "Debug builds only."
+			debug_level_spin.value = board.level
 			clear_viruses_btn.grab_focus()
+
+
+func _on_debug_jump_level() -> void:
+	if not OS.is_debug_build():
+		return
+	board.start_new_game(int(debug_level_spin.value))
 
 
 func _on_music_toggled(enabled: bool) -> void:
