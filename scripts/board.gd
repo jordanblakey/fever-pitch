@@ -1503,7 +1503,8 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 		var colors: Array[int] = [cap_color_a, cap_color_b]
 		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
 		for i in range(cells.size()):
-			if colors[i] == my_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
+			var threatens_color: bool = cap_is_antibody or (colors[i] == my_color)
+			if threatens_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
 				return 1
 	return 0
 
