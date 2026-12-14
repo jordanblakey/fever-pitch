@@ -1,0 +1,13 @@
+# Godot 4 generated files
+.godot/
+*.translation
+
+# Local engine executable folder
+Godot_v4.8-stable_win64.exe/
+
+# Build output
+builds/
+
+# OS junk
+.DS_Store
+Thumbs.db

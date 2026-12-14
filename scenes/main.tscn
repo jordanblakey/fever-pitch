@@ -1,0 +1,358 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/board.gd" id="2_board"]
+[ext_resource type="Script" path="res://scripts/next_preview.gd" id="3_preview"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.13, 0.10, 0.22, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.42, 0.62, 0.55)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_bg"]
+bg_color = Color(0.08, 0.06, 0.14, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_fill"]
+bg_color = Color(0.98, 0.34, 0.38, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay_card"]
+bg_color = Color(0.11, 0.08, 0.19, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.98, 0.34, 0.44, 0.85)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.05, 0.13, 1)
+
+[node name="MainLayout" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = 24.0
+offset_right = -48.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 32
+
+[node name="LeftPanel" type="VBoxContainer" parent="MainLayout"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="MainLayout/LeftPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.48, 1)
+theme_override_font_sizes/font_size = 42
+text = "FEVER
+PITCH"
+horizontal_alignment = 1
+
+[node name="SubTitle" type="Label" parent="MainLayout/LeftPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.80, 0.96, 0.85)
+theme_override_font_sizes/font_size = 15
+text = "Clear every virus in the bottle"
+horizontal_alignment = 1
+
+[node name="FeverCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="FeverMargin" type="MarginContainer" parent="MainLayout/LeftPanel/FeverCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="FeverVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/FeverCard/FeverMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FeverTitle" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "FEVER METER"
+
+[node name="FeverBar" type="ProgressBar" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_fever_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fever_fill")
+max_value = 100.0
+show_percentage = false
+
+[node name="FeverStatus" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Cool"
+
+[node name="ControlsCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ControlsMargin" type="MarginContainer" parent="MainLayout/LeftPanel/ControlsCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="ControlsLabel" type="Label" parent="MainLayout/LeftPanel/ControlsCard/ControlsMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.80, 0.86, 0.96, 0.92)
+theme_override_font_sizes/font_size = 14
+text = "CONTROLS
+← / →  or  A / D    Move
+↓  or  S            Soft Drop
+Space               Hard Drop
+↑ / X / W           Rotate CW
+Z                   Rotate CCW
+P / Esc             Pause
+R                   Restart"
+
+[node name="Spacer" type="Control" parent="MainLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RightPanel" type="VBoxContainer" parent="MainLayout"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="NextCard" type="PanelContainer" parent="MainLayout/RightPanel"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="NextMargin" type="MarginContainer" parent="MainLayout/RightPanel/NextCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="NextVBox" type="VBoxContainer" parent="MainLayout/RightPanel/NextCard/NextMargin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NextTitle" type="Label" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "NEXT CAPSULE"
+horizontal_alignment = 1
+
+[node name="NextPreview" type="Control" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+script = ExtResource("3_preview")
+
+[node name="StatsCard" type="PanelContainer" parent="MainLayout/RightPanel"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="StatsMargin" type="MarginContainer" parent="MainLayout/RightPanel/StatsCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="StatsVBox" type="VBoxContainer" parent="MainLayout/RightPanel/StatsCard/StatsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "SCORE"
+
+[node name="ScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "0"
+
+[node name="HighScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "BEST"
+
+[node name="HighScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 1)
+theme_override_font_sizes/font_size = 22
+text = "0"
+
+[node name="LevelLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "LEVEL"
+
+[node name="LevelValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "1"
+
+[node name="VirusLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "VIRUSES LEFT"
+
+[node name="VirusValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.36, 0.46, 1)
+theme_override_font_sizes/font_size = 28
+text = "4"
+
+[node name="ButtonsRow" type="HBoxContainer" parent="MainLayout/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PauseButton" type="Button" parent="MainLayout/RightPanel/ButtonsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "Pause (P)"
+
+[node name="RestartButton" type="Button" parent="MainLayout/RightPanel/ButtonsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "Restart (R)"
+
+[node name="CenterArea" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Board" type="Control" parent="CenterArea"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_board")
+
+[node name="Overlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.04, 0.1, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Overlay/Center"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay_card")
+
+[node name="Margin" type="MarginContainer" parent="Overlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Overlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.44, 0.50, 1)
+theme_override_font_sizes/font_size = 34
+text = "FEVER PITCH"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Overlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 0.98, 0.92)
+theme_override_font_sizes/font_size = 15
+text = "Match 4+ capsules & viruses in a row to clear the bottle."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="LevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="LevelPickLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/LevelRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Start Level:"
+
+[node name="LevelSpin" type="SpinBox" parent="Overlay/Center/Card/Margin/VBox/LevelRow"]
+layout_mode = 2
+min_value = 1.0
+max_value = 20.0
+value = 1.0
+
+[node name="PrimaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "PLAY"
+
+[node name="SecondaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "RESTART"

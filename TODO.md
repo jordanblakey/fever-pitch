@@ -1,0 +1,3 @@
+- bring in CI/CD scaffolding from other projects
+- set up API KEY for butler 
+- create project in itch.io
