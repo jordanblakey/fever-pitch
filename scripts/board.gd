@@ -291,9 +291,15 @@ func _is_inside(col: int, row: int) -> bool:
 	return col >= 0 and col < GameConstants.COLS and row >= 0 and row < GameConstants.ROWS
 
 
+func _is_neck_cell(col: int, row: int) -> bool:
+	return row == -1 and (col == GameConstants.SPAWN_COL or col == GameConstants.SPAWN_COL + 1)
+
+
 func _can_place(col: int, row: int, rot: int) -> bool:
 	var cells: Array[Vector2i] = _get_capsule_cells(col, row, rot)
 	for cell in cells:
+		if _is_neck_cell(cell.x, cell.y):
+			continue
 		if not _is_inside(cell.x, cell.y):
 			return false
 		if grid[cell.y][cell.x]["kind"] != GameConstants.CellKind.EMPTY:
@@ -508,21 +514,38 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 
 	var pid: int = next_pair_id
 	next_pair_id += 1
+	var overflowed_neck: bool = false
 
-	grid[cells[0].y][cells[0].x] = {
-		"kind": GameConstants.CellKind.HALF,
-		"color": cap_color_a,
-		"pair_id": pid,
-	}
-	grid[cells[1].y][cells[1].x] = {
-		"kind": GameConstants.CellKind.HALF,
-		"color": cap_color_b,
-		"pair_id": pid,
-	}
+	for i in range(cells.size()):
+		var pos: Vector2i = cells[i]
+		if pos.y < 0:
+			overflowed_neck = true
+			continue
+		var c_idx: int = cap_color_a if i == 0 else cap_color_b
+		grid[pos.y][pos.x] = {
+			"kind": GameConstants.CellKind.HALF,
+			"color": c_idx,
+			"pair_id": pid,
+		}
 
 	if not from_hard_drop:
 		MenuSfx.play_lock()
 	_emit_stats()
+
+	if overflowed_neck:
+		var matched: Array[Vector2i] = _find_matches()
+		if matched.is_empty():
+			# Locked sticking into the bottle neck with no clear -> instant Game Over!
+			_set_state(GameConstants.State.GAME_OVER)
+			return
+		chain_count += 1
+		clearing_cells = matched
+		state_timer = 0.0
+		_set_state(GameConstants.State.CLEARING)
+		MenuSfx.play_match(chain_count)
+		shake_strength = maxf(shake_strength, 4.0 + float(chain_count) * 1.8)
+		return
+
 	_check_matches_or_spawn()
 
 
