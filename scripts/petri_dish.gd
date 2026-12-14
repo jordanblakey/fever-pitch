@@ -36,12 +36,13 @@ func _draw() -> void:
 	if strains.is_empty():
 		return
 
-	# Arrange the 3 strains nicely inside the dish (1 top center, 2 lower left/right).
-	var anchors: Array[Vector2] = [
-		c + Vector2(0.0, -dish_r * 0.34),
-		c + Vector2(-dish_r * 0.39, dish_r * 0.26),
-		c + Vector2(dish_r * 0.39, dish_r * 0.26),
-	]
+	# Arrange the 3 strains evenly on an orbit and slowly rotate them CCW around the dish.
+	var orbit_r: float = dish_r * 0.44
+	var orbit_speed: float = 0.28
+	var anchors: Array[Vector2] = []
+	for i in range(3):
+		var a: float = -PI * 0.5 + float(i) * (TAU / 3.0) - _time * orbit_speed
+		anchors.append(c + Vector2(cos(a), sin(a)) * orbit_r)
 	var font: Font = ThemeDB.fallback_font
 	var font_size: int = 11
 
