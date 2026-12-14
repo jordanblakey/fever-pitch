@@ -109,6 +109,13 @@ func _ready() -> void:
 		debug_level_minus_btn.pressed.connect(func() -> void: _step_debug_level(-1))
 		debug_level_plus_btn.pressed.connect(func() -> void: _step_debug_level(1))
 		jump_level_btn.pressed.connect(_on_debug_jump_level)
+		# Explicit horizontal focus chain so Left/Right always move cleanly across DebugLevelRow.
+		debug_level_minus_btn.focus_neighbor_right = debug_level_plus_btn.get_path()
+		debug_level_minus_btn.focus_neighbor_left = jump_level_btn.get_path()
+		debug_level_plus_btn.focus_neighbor_left = debug_level_minus_btn.get_path()
+		debug_level_plus_btn.focus_neighbor_right = jump_level_btn.get_path()
+		jump_level_btn.focus_neighbor_left = debug_level_plus_btn.get_path()
+		jump_level_btn.focus_neighbor_right = debug_level_minus_btn.get_path()
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
@@ -153,6 +160,32 @@ func _process(delta: float) -> void:
 		displayed_fever = target_fever
 	_apply_fever_visuals(displayed_fever)
 	throw_layer.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if current_state != GameConstants.State.PAUSED:
+		return
+	if pause_view == PauseView.CONTROLS:
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+			var count: int = controls_tabs.get_tab_count()
+			var dir: int = 1 if event.is_action_pressed("ui_right") else -1
+			controls_tabs.current_tab = (controls_tabs.current_tab + dir + count) % count
+			MenuSfx.play_hover()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_show_pause_view(PauseView.SETTINGS)
+			get_viewport().set_input_as_handled()
+	elif pause_view == PauseView.SETTINGS:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_show_pause_view(PauseView.MENU)
+			get_viewport().set_input_as_handled()
+	elif pause_view == PauseView.DEBUG:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_show_pause_view(PauseView.MENU)
+			get_viewport().set_input_as_handled()
 
 
 func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, _chain: int) -> void:
