@@ -105,6 +105,10 @@ func _ready() -> void:
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
 	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
+	var sfx_bus: int = AudioServer.get_bus_index("SFX")
+	if sfx_bus >= 0:
+		AudioServer.set_bus_mute(sfx_bus, not GameConstants.sfx_enabled)
+	MenuSfx.hook_buttons(self)
 
 	if GameConstants.pending_start_level > 0:
 		var start_level: int = GameConstants.pending_start_level
