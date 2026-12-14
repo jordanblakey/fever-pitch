@@ -46,13 +46,6 @@ func _draw() -> void:
 	paper.set_corner_radius_all(6)
 	draw_style_box(paper, paper_rect)
 
-	# Faint ruled notebook lines on the paper.
-	var line_col := Color(0.55, 0.66, 0.80, 0.16)
-	var ly: float = paper_rect.position.y + 30.0
-	while ly < paper_rect.end.y - 10.0:
-		draw_line(Vector2(paper_rect.position.x + 12.0, ly), Vector2(paper_rect.end.x - 12.0, ly), line_col, 1.0)
-		ly += 18.0
-
 	# 3. Silver metallic binder clip centered at top edge.
 	var clip_w: float = 82.0
 	var clip_h: float = 20.0
