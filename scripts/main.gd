@@ -90,7 +90,7 @@ func _ready() -> void:
 		debug_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		jump_level_btn.pressed.connect(_on_debug_jump_level)
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
-		next_level_debug_btn.pressed.connect(board.debug_skip_to_next_level)
+		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
 		game_over_debug_btn.pressed.connect(board.debug_trigger_game_over)
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
@@ -224,7 +224,16 @@ func _show_pause_view(view: PauseView) -> void:
 func _on_debug_jump_level() -> void:
 	if not OS.is_debug_build():
 		return
-	board.start_new_game(int(debug_level_spin.value))
+	var target: int = int(debug_level_spin.value)
+	board.start_new_game(target)
+	GameConstants.save_progress(board.level, high_score)
+
+
+func _on_debug_next_level() -> void:
+	if not OS.is_debug_build():
+		return
+	board.debug_skip_to_next_level()
+	GameConstants.save_progress(board.level, high_score)
 
 
 func _on_music_toggled(enabled: bool) -> void:
@@ -255,6 +264,7 @@ func _on_shake_toggled(enabled: bool) -> void:
 
 
 func _on_main_menu_pressed() -> void:
+	GameConstants.save_progress(board.level, high_score)
 	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
 
 
