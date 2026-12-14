@@ -818,12 +818,19 @@ func _draw_bottle() -> void:
 	draw_polyline(outline, border_outer, 13.0, true)
 	draw_polyline(outline, border_col, 8.5, true)
 
-	# Friendly rounded pill rim lip.
-	var rim_y: float = neck_y - 3.0
-	draw_line(Vector2(neck_x - 8.0, rim_y), Vector2(neck_r + 8.0, rim_y), border_outer, 16.0, true)
-	draw_line(Vector2(neck_x - 8.0, rim_y), Vector2(neck_r + 8.0, rim_y), Color(0.80, 0.91, 1.0, 0.98), 11.5, true)
-	draw_circle(Vector2(neck_x - 8.0, rim_y), 5.75, Color(0.80, 0.91, 1.0, 0.98))
-	draw_circle(Vector2(neck_r + 8.0, rim_y), 5.75, Color(0.80, 0.91, 1.0, 0.98))
+	# Friendly super-thick rounded pill rim lip.
+	var rim_y: float = neck_y - 4.0
+	var rim_l: float = neck_x - 14.0
+	var rim_r: float = neck_r + 14.0
+	var rim_col: Color = Color(0.80, 0.91, 1.0, 0.98)
+	draw_line(Vector2(rim_l, rim_y), Vector2(rim_r, rim_y), border_outer, 28.0, true)
+	draw_circle(Vector2(rim_l, rim_y), 14.0, border_outer)
+	draw_circle(Vector2(rim_r, rim_y), 14.0, border_outer)
+	draw_line(Vector2(rim_l, rim_y), Vector2(rim_r, rim_y), rim_col, 22.0, true)
+	draw_circle(Vector2(rim_l, rim_y), 11.0, rim_col)
+	draw_circle(Vector2(rim_r, rim_y), 11.0, rim_col)
+	# Glossy top highlight along the chunky rim.
+	draw_line(Vector2(rim_l + 6.0, rim_y - 5.5), Vector2(rim_r - 6.0, rim_y - 5.5), Color(1.0, 1.0, 1.0, 0.45), 4.5, true)
 
 	# Glass sheen stripe on left wall.
 	draw_line(Vector2(o.x + 2.0, o.y + 28.0), Vector2(o.x + 2.0, o.y + h - 32.0), Color(1.0, 1.0, 1.0, 0.065), 6.0, true)
