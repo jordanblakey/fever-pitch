@@ -13,6 +13,7 @@ enum PauseView {
 @onready var throw_layer: Control = $ThrowLayer
 @onready var board: Board = $CenterArea/Board
 @onready var next_preview: NextPreview = $MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextPreview
+@onready var petri_dish: PetriDish = $MainLayout/RightPanel/PetriDish
 @onready var score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreValue
 @onready var high_score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/HighScoreValue
 @onready var level_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/LevelValue
@@ -85,6 +86,7 @@ func _ready() -> void:
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
+	board.strains_changed.connect(petri_dish.set_strains)
 	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))
 
 	primary_btn.pressed.connect(_on_primary_pressed)

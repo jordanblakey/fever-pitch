@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/pattern_bg.gd" id="4_pattern_bg"]
 [ext_resource type="Script" path="res://scripts/micro_icon.gd" id="5_micro_icon"]
 [ext_resource type="Script" path="res://scripts/clipboard_panel.gd" id="6_clipboard"]
+[ext_resource type="Script" path="res://scripts/petri_dish.gd" id="7_petri"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.13, 0.10, 0.22, 0.9)
@@ -288,6 +289,13 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.36, 0.46, 1)
 theme_override_font_sizes/font_size = 28
 text = "4"
+
+[node name="PetriDish" type="Control" parent="MainLayout/RightPanel"]
+custom_minimum_size = Vector2(220, 220)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("7_petri")
 
 [node name="CenterArea" type="CenterContainer" parent="."]
 layout_mode = 1

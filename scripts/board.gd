@@ -7,6 +7,8 @@ signal stats_changed(score: int, level: int, viruses_left: int, fever: float, ch
 signal next_capsule_changed(color_a: int, color_b: int)
 ## Emitted when the game state transitions.
 signal state_changed(new_state: GameConstants.State)
+## Emitted when the 3 randomized virus strains for the level are rolled.
+signal strains_changed(strains: Array[Dictionary])
 
 ## Board grid indexed as grid[row][col].
 ## Each cell is a Dictionary: {kind, color, pair_id}.
@@ -19,6 +21,7 @@ var score: int = 0
 var chain_count: int = 0
 var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
+var active_strains: Array[Dictionary] = []
 
 ## Active falling capsule.
 var cap_col: int = GameConstants.SPAWN_COL
@@ -111,6 +114,8 @@ func _setup_level(target_level: int) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
+	active_strains = Strains.roll_roster(rng)
+	strains_changed.emit(active_strains)
 	_generate_viruses(target_level)
 	_roll_next_capsule()
 	_spawn_capsule()
@@ -1101,167 +1106,31 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 
 func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Vector2i) -> void:
 	var emote: int = _get_virus_emote(grid_pos)
-	var base_phase: float = anim_time + float(seed_offset) * 0.65
-	var phase: float
-	var jitter_x: float = 0.0
-	var bob: float = 0.0
-	var squash: float = 1.0
-	var flare: float = 1.0
+	var shape: int = color_idx
+	var personality: int = color_idx
+	if color_idx >= 0 and color_idx < active_strains.size():
+		shape = int(active_strains[color_idx]["shape"])
+		personality = int(active_strains[color_idx]["personality"])
 
-	if emote == 1:
-		# Threatened / panicked: frantic quiver + flared spikes.
-		phase = base_phase * 12.5
-		jitter_x = sin(phase * 2.9) * 1.6
-		bob = sin(phase) * 1.4
-		squash = 1.0 + sin(phase * 2.0) * 0.11
-		flare = 1.14
-	elif emote == 2:
-		# Game Over smug bounce.
-		phase = base_phase * 6.5
-		bob = sin(phase) * 2.6
-		squash = 1.0 + sin(phase * 2.0) * 0.10
-		flare = 1.06
-	else:
-		# Distinct idle personalities (pure body language!):
-		match color_idx:
-			0: # Covid: ANGRY / SEETHING (randomly spaced clench-trembles alternating with side-to-side head shakes)
-				phase = base_phase * 4.5
-				var window_idx: int = int(floor((anim_time + float(seed_offset) * 1.13) / 3.4))
-				var local_t: float = fposmod(anim_time + float(seed_offset) * 1.13, 3.4)
-				# Pseudo-random delay and mode per cell window so viruses never sync up.
-				var h: float = fposmod(sin(float(window_idx * 127 + seed_offset * 311)) * 43758.5453, 1.0)
-				var h2: float = fposmod(sin(float(window_idx * 269 + seed_offset * 193)) * 12731.231, 1.0)
-				var start_delay: float = 0.35 + h * 1.55
-				var dur: float = 0.95
-				if local_t >= start_delay and local_t < start_delay + dur:
-					var u: float = (local_t - start_delay) / dur
-					var env: float = sin(u * PI)
-					if h2 < 0.60:
-						# Idle A: tight clench inward + trembling harder at peak compression.
-						var clench: float = pow(env, 1.2)
-						squash = 1.0 - clench * 0.14
-						flare = 1.0 - clench * 0.16
-						jitter_x = sin(anim_time * 46.0 + float(seed_offset)) * clench * 2.2
-						bob = sin(anim_time * 34.0 + float(seed_offset)) * clench * 0.8
-					else:
-						# Idle B: grumpy side-to-side "nah" head shake.
-						jitter_x = sin(u * TAU * 3.0) * env * 2.6
-						squash = 1.0 - env * 0.04
-						flare = 1.0 - env * 0.06
-				else:
-					# Calm breathing between outbursts.
-					squash = 1.0 + sin(base_phase * 2.2) * 0.03
-					flare = 1.0
-			1: # Flu: EBULLIENT / HYPER (randomly alternates between bubbly double-hop & carefree figure-8 dance)
-				phase = base_phase * 6.2
-				var flu_win: int = int(floor((anim_time + float(seed_offset) * 0.91) / 3.8))
-				var flu_h: float = fposmod(sin(float(flu_win * 197 + seed_offset * 409)) * 28411.732, 1.0)
-				if flu_h < 0.55:
-					# Idle A: bubbly double-hop bounce + lively wiggle.
-					bob = -absf(sin(phase)) * 3.6
-					squash = 1.0 + sin(phase * 2.0) * 0.085
-					flare = 1.02 + absf(sin(phase)) * 0.05
-				else:
-					# Idle B: carefree Lissajous figure-8 dance!
-					var fig_t: float = base_phase * 3.2
-					jitter_x = sin(fig_t) * 2.8
-					bob = sin(fig_t * 2.0) * 1.9
-					squash = 1.0 + sin(fig_t * 2.0) * 0.055
-					flare = 1.04 + absf(sin(fig_t)) * 0.04
-			_: # Adenovirus: LAZY / CHILL (slow heavy sleepy breathing)
-				phase = base_phase * 1.9
-				bob = sin(phase) * 1.3 + 1.2
-				squash = 1.0 + sin(phase) * 0.045
-				flare = 0.98
-
-	var pos: Vector2 = center + Vector2(jitter_x, bob)
-	var r: float = GameConstants.CELL_SIZE * 0.34 * squash
-
+	var motion: Dictionary = Strains.compute_motion(anim_time, seed_offset, personality, emote)
+	var pos: Vector2 = center + motion["offset"]
+	var r: float = GameConstants.CELL_SIZE * 0.34 * float(motion["squash"])
 	var col: Color = GameConstants.COLORS[color_idx]
 	var dark: Color = GameConstants.COLORS_DARK[color_idx]
 	var light: Color = GameConstants.COLORS_LIGHT[color_idx]
 
-	match color_idx:
-		0: # Red / Coral: SARS-CoV-2 (crown of chunky club spikes + coiled RNA ring)
-			for i in range(8):
-				var a: float = float(i) * (TAU / 8.0) + sin(phase * 0.45) * (0.28 if emote == 1 else 0.14)
-				var dir: Vector2 = Vector2(cos(a), sin(a))
-				var stalk_start: Vector2 = pos + dir * (r * 0.72)
-				var stalk_end: Vector2 = pos + dir * (r * 1.18 * flare)
-				draw_line(stalk_start, stalk_end, dark, 3.0, true)
-				draw_circle(stalk_end, 4.0, dark)
-				draw_circle(stalk_end, 2.7, col)
-			draw_circle(pos, r, dark)
-			draw_circle(pos, r * 0.85, col)
-			# Internal coiled RNA ring motif.
-			draw_arc(pos, r * 0.44, phase * 0.5, phase * 0.5 + PI * 1.45, 14, Color(dark.r, dark.g, dark.b, 0.55), 2.2)
-			draw_circle(pos + Vector2(-r * 0.30, -r * 0.32), 2.8, Color(light.r, light.g, light.b, 0.65))
-
-		1: # Yellow / Amber: Influenza (Flu) — tilted ovoid, alternating HA & NA, 8 RNA segments inside
-			var tilt: float = sin(phase * (1.5 if emote == 1 else 0.7)) * (0.24 if emote == 1 else 0.14)
-			draw_set_transform(pos, tilt, Vector2.ONE)
-			var rx: float = r * 1.06
-			var ry: float = r * 0.78
-			for i in range(10):
-				var a: float = float(i) * (TAU / 10.0)
-				var base := Vector2(cos(a) * rx * 0.82, sin(a) * ry * 0.82)
-				var tip := Vector2(cos(a) * (rx + 5.2 * flare), sin(a) * (ry + 5.2 * flare))
-				draw_line(base, tip, dark, 2.5, true)
-				if i % 2 == 0:
-					var perp := Vector2(-sin(a), cos(a)) * 2.8
-					draw_colored_polygon(PackedVector2Array([
-						tip + Vector2(cos(a), sin(a)) * 2.2,
-						tip - Vector2(cos(a), sin(a)) * 1.8 + perp,
-						tip - Vector2(cos(a), sin(a)) * 1.8 - perp,
-					]), col)
-				else:
-					var perp := Vector2(-sin(a), cos(a)) * 3.0
-					draw_line(tip - perp, tip + perp, dark, 3.6, true)
-					draw_line(tip - perp, tip + perp, col, 2.0, true)
-			var pts := PackedVector2Array()
-			var pts_in := PackedVector2Array()
-			for i in range(16):
-				var a: float = float(i) * (TAU / 16.0)
-				pts.append(Vector2(cos(a) * rx, sin(a) * ry))
-				pts_in.append(Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.84))
-			draw_colored_polygon(pts, dark)
-			draw_colored_polygon(pts_in, col)
-			# Easter egg: 8 tiny RNA segments inside Flu!
-			var seg_col := Color(dark.r, dark.g, dark.b, 0.50)
-			for s in range(4):
-				var sx: float = (float(s) - 1.5) * 4.2
-				draw_line(Vector2(sx, -4.5), Vector2(sx, -0.8), seg_col, 2.0, true)
-				draw_line(Vector2(sx, 1.2), Vector2(sx, 4.8), seg_col, 2.0, true)
-			draw_circle(Vector2(-rx * 0.34, -ry * 0.36), 2.6, Color(light.r, light.g, light.b, 0.65))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		_: # Mint / Cyan: Adenovirus (faceted icosahedron + long knobbed antenna fibers)
-			var sides: int = 6
-			var rot: float = phase * (0.35 if emote == 1 else 0.14)
-			var verts := PackedVector2Array()
-			var verts_in := PackedVector2Array()
-			for i in range(sides):
-				var a: float = float(i) * (TAU / float(sides)) + rot
-				var dir: Vector2 = Vector2(cos(a), sin(a))
-				var tip: Vector2 = pos + dir * (r * 1.30 * flare)
-				draw_line(pos + dir * (r * 0.72), tip, dark, 2.2, true)
-				draw_circle(tip, 2.8, light)
-				draw_arc(tip, 2.8, 0.0, TAU, 10, dark, 1.1)
-				verts.append(pos + dir * (r * 0.92))
-				verts_in.append(pos + dir * (r * 0.76))
-			draw_colored_polygon(verts, dark)
-			draw_colored_polygon(verts_in, col)
-			# Crisp geometric icosahedron inner facets.
-			var facet_col := Color(light.r, light.g, light.b, 0.32)
-			for i in range(3):
-				var v0: Vector2 = pos + Vector2(cos(rot + float(i) * TAU / 3.0), sin(rot + float(i) * TAU / 3.0)) * (r * 0.72)
-				draw_line(pos, v0, facet_col, 1.8, true)
-			var tri := PackedVector2Array()
-			for i in range(3):
-				var a: float = rot + float(i) * (TAU / 3.0) + PI / 3.0
-				tri.append(pos + Vector2(cos(a), sin(a)) * (r * 0.42))
-			draw_colored_polygon(tri, Color(dark.r, dark.g, dark.b, 0.30))
-			draw_circle(pos + Vector2(-r * 0.26, -r * 0.30), 2.4, Color(light.r, light.g, light.b, 0.65))
+	Strains.draw_shape(
+		self,
+		pos,
+		r,
+		col,
+		dark,
+		light,
+		shape,
+		float(motion["phase"]),
+		float(motion["flare"]),
+		emote
+	)
 
 
 func _draw_clearing_flash() -> void:
