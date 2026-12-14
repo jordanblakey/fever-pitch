@@ -24,6 +24,7 @@ var viruses_left: int = 0
 var cap_col: int = GameConstants.SPAWN_COL
 var cap_row: int = GameConstants.SPAWN_ROW
 var cap_rot: int = 0 # 0=right(A-B), 1=down(A top, B bottom), 2=left(B-A), 3=up(B top, A bottom)
+var visual_rot_angle: float = 0.0
 var cap_color_a: int = 0
 var cap_color_b: int = 1
 
@@ -209,6 +210,7 @@ func _spawn_capsule() -> void:
 	cap_col = GameConstants.SPAWN_COL
 	cap_row = GameConstants.SPAWN_ROW
 	cap_rot = 0
+	visual_rot_angle = 0.0
 	fall_timer = 0.0
 	lock_timer = 0.0
 	lock_resets = 0
@@ -290,6 +292,11 @@ func _process(delta: float) -> void:
 				_set_state(GameConstants.State.FALLING)
 		GameConstants.State.FALLING:
 			_process_falling(delta)
+			var target_angle: float = float(cap_rot) * (PI * 0.5)
+			var diff: float = wrapf(target_angle - visual_rot_angle, -PI, PI)
+			visual_rot_angle += diff * clampf(delta * 34.0, 0.0, 1.0)
+			if absf(diff) < 0.01:
+				visual_rot_angle = target_angle
 		GameConstants.State.CLEARING:
 			state_timer += delta
 			if state_timer >= GameConstants.CLEAR_DURATION:
@@ -927,8 +934,12 @@ func _draw_ghost_capsule() -> void:
 
 func _draw_active_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
-	var p0: Vector2 = _cell_center(cells[0].x, cells[0].y)
-	var p1: Vector2 = _cell_center(cells[1].x, cells[1].y)
+	var center: Vector2 = (_cell_center(cells[0].x, cells[0].y) + _cell_center(cells[1].x, cells[1].y)) * 0.5
+	var half_span: float = GameConstants.CELL_SIZE * 0.5
+	# Flip vector matches cap_rot 0=(1,0), 1=(0,1), 2=(-1,0), 3=(0,-1) pointing from A to B.
+	var dir: Vector2 = Vector2(cos(visual_rot_angle), sin(visual_rot_angle)) * half_span
+	var p0: Vector2 = center - dir
+	var p1: Vector2 = center + dir
 	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
 	_draw_pill_half(p0, cap_color_a, 1.0)
 	_draw_pill_half(p1, cap_color_b, 1.0)
