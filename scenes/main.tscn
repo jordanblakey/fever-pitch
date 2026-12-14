@@ -362,38 +362,46 @@ text = "Main Menu"
 [node name="SettingsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="MusicToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Music"
 
 [node name="SfxToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "SFX"
 
 [node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 button_pressed = true
-text = "Show Ghost Preview"
+text = "Ghost Preview"
 
 [node name="ShakeToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Screen Shake"
 
 [node name="ControlsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 text = "Controls"
 
 [node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 text = "Back"
 
 [node name="ControlsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]

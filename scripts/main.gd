@@ -115,6 +115,10 @@ func _ready() -> void:
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
 	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
+	_style_toggle(music_toggle, "Music", GameConstants.music_enabled)
+	_style_toggle(sfx_toggle, "SFX", GameConstants.sfx_enabled)
+	_style_toggle(ghost_toggle, "Ghost Preview", GameConstants.show_ghost)
+	_style_toggle(shake_toggle, "Screen Shake", GameConstants.screen_shake)
 	var sfx_bus: int = AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0:
 		AudioServer.set_bus_mute(sfx_bus, not GameConstants.sfx_enabled)
@@ -284,8 +288,44 @@ func _on_debug_next_level() -> void:
 	GameConstants.save_progress(board.level, high_score)
 
 
+func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
+	btn.text = "%s  -  %s" % [label_text, "ON" if enabled else "OFF"]
+	var normal := StyleBoxFlat.new()
+	normal.set_corner_radius_all(10)
+	normal.set_border_width_all(2)
+	normal.content_margin_left = 18.0
+	normal.content_margin_right = 18.0
+	normal.content_margin_top = 10.0
+	normal.content_margin_bottom = 10.0
+	if enabled:
+		normal.bg_color = Color(0.11, 0.28, 0.30, 0.95)
+		normal.border_color = Color(0.24, 0.85, 0.78, 0.90)
+		btn.add_theme_color_override("font_color", Color(0.86, 1.0, 0.98))
+		btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	else:
+		normal.bg_color = Color(0.15, 0.12, 0.22, 0.90)
+		normal.border_color = Color(0.38, 0.42, 0.56, 0.55)
+		btn.add_theme_color_override("font_color", Color(0.68, 0.72, 0.82))
+		btn.add_theme_color_override("font_hover_color", Color(0.9, 0.94, 1.0))
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = normal.bg_color.lightened(0.12)
+	hover.border_color = normal.border_color.lightened(0.22)
+
+	var focus := hover.duplicate() as StyleBoxFlat
+	focus.border_color = Color(1.0, 0.84, 0.42, 0.95)
+	focus.set_border_width_all(3)
+
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("pressed", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("hover_pressed", hover)
+	btn.add_theme_stylebox_override("focus", focus)
+
+
 func _on_music_toggled(enabled: bool) -> void:
 	GameConstants.music_enabled = enabled
+	_style_toggle(music_toggle, "Music", enabled)
 	var bus_idx: int = AudioServer.get_bus_index("Music")
 	if bus_idx >= 0:
 		AudioServer.set_bus_mute(bus_idx, not enabled)
@@ -294,6 +334,7 @@ func _on_music_toggled(enabled: bool) -> void:
 
 func _on_sfx_toggled(enabled: bool) -> void:
 	GameConstants.sfx_enabled = enabled
+	_style_toggle(sfx_toggle, "SFX", enabled)
 	var bus_idx: int = AudioServer.get_bus_index("SFX")
 	if bus_idx >= 0:
 		AudioServer.set_bus_mute(bus_idx, not enabled)
@@ -302,12 +343,14 @@ func _on_sfx_toggled(enabled: bool) -> void:
 
 func _on_ghost_toggled(enabled: bool) -> void:
 	GameConstants.show_ghost = enabled
+	_style_toggle(ghost_toggle, "Ghost Preview", enabled)
 	GameConstants.save_settings()
 	board.queue_redraw()
 
 
 func _on_shake_toggled(enabled: bool) -> void:
 	GameConstants.screen_shake = enabled
+	_style_toggle(shake_toggle, "Screen Shake", enabled)
 	GameConstants.save_settings()
 
 
