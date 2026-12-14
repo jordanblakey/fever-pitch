@@ -353,7 +353,7 @@ func _set_clipboard_lifted(lifted: bool) -> void:
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
 	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
-	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED)
+	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
 	pause_menu_box.visible = false
 	settings_box.visible = false
 	controls_box.visible = false
