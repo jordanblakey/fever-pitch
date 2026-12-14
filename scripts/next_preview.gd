@@ -45,14 +45,7 @@ func _draw() -> void:
 		draw_line(center, center + Vector2(7.0, -7.0), stem_col, 2.8, true)
 		return
 
-	# Bridge
-	draw_line(p0, center, GameConstants.COLORS[color_a], radius * 1.9, true)
-	draw_line(center, p1, GameConstants.COLORS[color_b], radius * 1.9, true)
-	draw_line(center + Vector2(0, -radius * 0.8), center + Vector2(0, radius * 0.8), Color(0.08, 0.06, 0.14, 0.45), 2.2)
-
-	# Caps
-	_draw_half(p0, color_a, radius)
-	_draw_half(p1, color_b, radius)
+	GameConstants.draw_capsule(self, p0, p1, color_a, color_b, radius, 1.0)
 
 
 func _draw_half(pos: Vector2, color_idx: int, radius: float) -> void:

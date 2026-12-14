@@ -112,3 +112,75 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "music_enabled", music_enabled)
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.save(SAVE_PATH)
+
+
+## Shared seamless glossy capsule renderer (used by Splash, NextPreview, and Board).
+static func draw_capsule(
+	canvas: CanvasItem,
+	p0: Vector2,
+	p1: Vector2,
+	color_a: int,
+	color_b: int,
+	r: float,
+	alpha: float = 1.0
+) -> void:
+	var c: Vector2 = (p0 + p1) * 0.5
+	var ca: Color = COLORS[clampi(color_a, 0, 2)]
+	var cb: Color = COLORS[clampi(color_b, 0, 2)]
+	var da: Color = COLORS_DARK[clampi(color_a, 0, 2)]
+	var db: Color = COLORS_DARK[clampi(color_b, 0, 2)]
+	ca.a = alpha
+	cb.a = alpha
+	da.a = alpha
+	db.a = alpha
+
+	# 1. Outer dark silhouette layer first (seamless, no overlapping rings).
+	canvas.draw_line(p0, c, da, r * 2.0, true)
+	canvas.draw_circle(p0, r, da)
+	canvas.draw_line(c, p1, db, r * 2.0, true)
+	canvas.draw_circle(p1, r, db)
+
+	# 2. Inner glossy color layer on top.
+	var inner_r: float = r * 0.84
+	canvas.draw_line(p0, c, ca, inner_r * 2.0, true)
+	canvas.draw_circle(p0, inner_r, ca)
+	canvas.draw_line(c, p1, cb, inner_r * 2.0, true)
+	canvas.draw_circle(p1, inner_r, cb)
+
+	# 3. Single translucent rounded-capsule specular polygon (uniform alpha, no endcap overlap).
+	var scale: float = r / 24.0
+	var spec_a: Vector2 = p0 + Vector2(-7.0, -8.0) * scale
+	var spec_b: Vector2 = p1 + Vector2(-6.0, -8.0) * scale
+	var spec_r: float = maxf(1.4, 3.0 * scale)
+	var diff: Vector2 = spec_b - spec_a
+	if diff.length_squared() < 0.001:
+		canvas.draw_circle(spec_a, spec_r, Color(1.0, 1.0, 1.0, 0.42 * alpha))
+		return
+	var s_dir: Vector2 = diff.normalized()
+	var s_ang: float = s_dir.angle()
+	var spec_poly := PackedVector2Array()
+	var arc_steps: int = 8
+	for i in range(arc_steps + 1):
+		var a: float = s_ang - PI * 0.5 + float(i) * (PI / float(arc_steps))
+		spec_poly.append(spec_b + Vector2(cos(a), sin(a)) * spec_r)
+	for i in range(arc_steps + 1):
+		var a: float = s_ang + PI * 0.5 + float(i) * (PI / float(arc_steps))
+		spec_poly.append(spec_a + Vector2(cos(a), sin(a)) * spec_r)
+	canvas.draw_colored_polygon(spec_poly, Color(1.0, 1.0, 1.0, 0.42 * alpha))
+
+
+static func draw_single_pill(
+	canvas: CanvasItem,
+	center: Vector2,
+	color_idx: int,
+	r: float,
+	alpha: float = 1.0
+) -> void:
+	var c: Color = COLORS[clampi(color_idx, 0, 2)]
+	var d: Color = COLORS_DARK[clampi(color_idx, 0, 2)]
+	c.a = alpha
+	d.a = alpha
+	canvas.draw_circle(center, r, d)
+	canvas.draw_circle(center, r * 0.84, c)
+	var scale: float = r / 24.0
+	canvas.draw_circle(center + Vector2(-6.5, -7.5) * scale, maxf(1.5, 3.2 * scale), Color(1.0, 1.0, 1.0, 0.42 * alpha))

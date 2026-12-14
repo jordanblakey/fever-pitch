@@ -1083,26 +1083,36 @@ func _draw_grid_lines() -> void:
 
 
 func _draw_locked_cells() -> void:
-	# First draw bridges between connected capsule halves.
-	for r in range(GameConstants.ROWS):
-		for c in range(GameConstants.COLS):
-			var cell: Dictionary = grid[r][c]
+	var r: float = GameConstants.CELL_SIZE * 0.41
+	var drawn_pairs: Dictionary = {}
+
+	# Draw connected capsule pairs seamlessly in one pass (no overlapping rings or seam).
+	for row in range(GameConstants.ROWS):
+		for col in range(GameConstants.COLS):
+			var cell: Dictionary = grid[row][col]
 			if cell["kind"] == GameConstants.CellKind.HALF and cell["pair_id"] > 0:
 				var pid: int = cell["pair_id"]
-				if c + 1 < GameConstants.COLS and grid[r][c + 1]["pair_id"] == pid:
-					_draw_capsule_bridge(_cell_center(c, r), _cell_center(c + 1, r), cell["color"], grid[r][c + 1]["color"])
-				if r + 1 < GameConstants.ROWS and grid[r + 1][c]["pair_id"] == pid:
-					_draw_capsule_bridge(_cell_center(c, r), _cell_center(c, r + 1), cell["color"], grid[r + 1][c]["color"])
+				if drawn_pairs.has(pid):
+					continue
+				if col + 1 < GameConstants.COLS and grid[row][col + 1]["pair_id"] == pid:
+					drawn_pairs[pid] = true
+					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col + 1, row), cell["color"], grid[row][col + 1]["color"], r, 1.0)
+				elif row + 1 < GameConstants.ROWS and grid[row + 1][col]["pair_id"] == pid:
+					drawn_pairs[pid] = true
+					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col, row + 1), cell["color"], grid[row + 1][col]["color"], r, 1.0)
 
-	# Then draw each cell body.
-	for r in range(GameConstants.ROWS):
-		for c in range(GameConstants.COLS):
-			var cell: Dictionary = grid[r][c]
+	# Draw viruses and standalone single pill halves.
+	for row in range(GameConstants.ROWS):
+		for col in range(GameConstants.COLS):
+			var cell: Dictionary = grid[row][col]
 			match cell["kind"]:
 				GameConstants.CellKind.VIRUS:
-					_draw_virus(_cell_center(c, r), cell["color"], r * 7 + c * 13, Vector2i(c, r))
-				GameConstants.CellKind.HALF, GameConstants.CellKind.SINGLE:
-					_draw_pill_half(_cell_center(c, r), cell["color"], 1.0)
+					_draw_virus(_cell_center(col, row), cell["color"], row * 7 + col * 13, Vector2i(col, row))
+				GameConstants.CellKind.SINGLE:
+					GameConstants.draw_single_pill(self, _cell_center(col, row), cell["color"], r, 1.0)
+				GameConstants.CellKind.HALF:
+					if not drawn_pairs.has(cell["pair_id"]):
+						GameConstants.draw_single_pill(self, _cell_center(col, row), cell["color"], r, 1.0)
 
 
 func _draw_ghost_capsule() -> void:
@@ -1137,9 +1147,7 @@ func _draw_active_capsule() -> void:
 	var dir: Vector2 = Vector2(cos(visual_rot_angle), sin(visual_rot_angle)) * half_span
 	var p0: Vector2 = center - dir
 	var p1: Vector2 = center + dir
-	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
-	_draw_pill_half(p0, cap_color_a, 1.0)
-	_draw_pill_half(p1, cap_color_b, 1.0)
+	GameConstants.draw_capsule(self, p0, p1, cap_color_a, cap_color_b, GameConstants.CELL_SIZE * 0.41, 1.0)
 
 
 func _draw_antibody_orb(canvas: CanvasItem, center: Vector2, r: float, alpha: float) -> void:
@@ -1227,14 +1235,7 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 		_draw_antibody_orb(canvas, center, base_r, core_alpha)
 		return
 
-	canvas.draw_line(p0, center, ca, base_r * 1.9, true)
-	canvas.draw_line(center, p1, cb, base_r * 1.9, true)
-	canvas.draw_circle(p0, base_r, da)
-	canvas.draw_circle(p0 + Vector2(0.0, -1.5 * scale_f), base_r * 0.86, ca)
-	canvas.draw_circle(p0 + Vector2(-base_r * 0.28, -base_r * 0.3), base_r * 0.25, Color(la.r, la.g, la.b, 0.72 * core_alpha))
-	canvas.draw_circle(p1, base_r, db)
-	canvas.draw_circle(p1 + Vector2(0.0, -1.5 * scale_f), base_r * 0.86, cb)
-	canvas.draw_circle(p1 + Vector2(-base_r * 0.28, -base_r * 0.3), base_r * 0.25, Color(lb.r, lb.g, lb.b, 0.72 * core_alpha))
+	GameConstants.draw_capsule(canvas, p0, p1, cap_color_a, cap_color_b, base_r, core_alpha)
 
 
 func _draw_capsule_bridge(p0: Vector2, p1: Vector2, color_a: int, color_b: int) -> void:
