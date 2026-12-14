@@ -71,6 +71,8 @@ var fever_fill_style: StyleBoxFlat
 var ui_time: float = 0.0
 var last_bg_level: int = -1
 var debug_selected_level: int = 1
+var _toggle_on_tex: ImageTexture
+var _toggle_off_tex: ImageTexture
 
 
 func _ready() -> void:
@@ -354,29 +356,59 @@ func _on_debug_next_level() -> void:
 	GameConstants.save_progress(board.level, high_score)
 
 
+func _make_toggle_texture(is_on: bool) -> ImageTexture:
+	var w: int = 58
+	var h: int = 30
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var r: float = float(h) * 0.5
+	var track_col := Color(0.22, 0.78, 0.44, 1.0) if is_on else Color(0.36, 0.38, 0.44, 1.0)
+	var border_col := track_col.darkened(0.22)
+	var knob_x: float = (float(w) - r) if is_on else r
+	var knob_y: float = r
+	var knob_r: float = r - 4.0
+
+	for y in range(h):
+		for x in range(w):
+			var px: float = float(x) + 0.5
+			var py: float = float(y) + 0.5
+			# Distance to capsule track centerline.
+			var cx: float = clampf(px, r, float(w) - r)
+			var track_dist: float = Vector2(px - cx, py - r).length()
+			if track_dist <= r:
+				var col: Color = track_col if track_dist <= r - 1.5 else border_col
+				var knob_dist: float = Vector2(px - knob_x, py - knob_y).length()
+				if knob_dist <= knob_r:
+					col = Color(0.98, 0.99, 1.0, 1.0)
+				img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
 func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
-	btn.text = "%s  -  %s" % [label_text, "ON" if enabled else "OFF"]
+	if _toggle_on_tex == null:
+		_toggle_on_tex = _make_toggle_texture(true)
+		_toggle_off_tex = _make_toggle_texture(false)
+
+	btn.text = label_text
+	btn.add_theme_icon_override("checked", _toggle_on_tex)
+	btn.add_theme_icon_override("unchecked", _toggle_off_tex)
+	btn.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0) if enabled else Color(0.72, 0.76, 0.84))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+
+	# Calm, subtle row background so the chunky green/grey toggle switch is the star.
 	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.14, 0.12, 0.22, 0.88)
+	normal.border_color = Color(0.32, 0.36, 0.50, 0.45)
+	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(10)
-	normal.set_border_width_all(2)
 	normal.content_margin_left = 18.0
-	normal.content_margin_right = 18.0
-	normal.content_margin_top = 10.0
-	normal.content_margin_bottom = 10.0
-	if enabled:
-		normal.bg_color = Color(0.11, 0.28, 0.30, 0.95)
-		normal.border_color = Color(0.24, 0.85, 0.78, 0.90)
-		btn.add_theme_color_override("font_color", Color(0.86, 1.0, 0.98))
-		btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	else:
-		normal.bg_color = Color(0.15, 0.12, 0.22, 0.90)
-		normal.border_color = Color(0.38, 0.42, 0.56, 0.55)
-		btn.add_theme_color_override("font_color", Color(0.68, 0.72, 0.82))
-		btn.add_theme_color_override("font_hover_color", Color(0.9, 0.94, 1.0))
+	normal.content_margin_right = 14.0
+	normal.content_margin_top = 8.0
+	normal.content_margin_bottom = 8.0
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = normal.bg_color.lightened(0.12)
-	hover.border_color = normal.border_color.lightened(0.22)
+	hover.bg_color = normal.bg_color.lightened(0.09)
+	hover.border_color = normal.border_color.lightened(0.20)
 
 	var focus := hover.duplicate() as StyleBoxFlat
 	focus.border_color = Color(1.0, 0.84, 0.42, 0.95)
