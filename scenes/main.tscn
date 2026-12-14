@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/micro_icon.gd" id="5_micro_icon"]
 [ext_resource type="Script" path="res://scripts/clipboard_panel.gd" id="6_clipboard"]
 [ext_resource type="Script" path="res://scripts/petri_dish.gd" id="7_petri"]
+[ext_resource type="Script" path="res://scripts/pause_microscopy.gd" id="8_microscopy"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.13, 0.10, 0.22, 0.9)
@@ -331,6 +332,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.04, 0.1, 0.72)
+
+[node name="PauseMicroscopy" type="Control" parent="Overlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_microscopy")
 
 [node name="Center" type="CenterContainer" parent="Overlay"]
 layout_mode = 1

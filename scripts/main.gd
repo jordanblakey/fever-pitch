@@ -27,6 +27,7 @@ enum PauseView {
 @onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
+@onready var pause_microscopy: PauseMicroscopy = $Overlay/PauseMicroscopy
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
 @onready var overlay_subtitle: Label = $Overlay/Center/Card/Margin/VBox/Subtitle
 @onready var level_row: HBoxContainer = $Overlay/Center/Card/Margin/VBox/LevelRow
@@ -278,6 +279,7 @@ func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
+	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
 	pause_menu_box.visible = false
 	settings_box.visible = false
 	controls_box.visible = false
