@@ -1109,11 +1109,22 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 					# Calm breathing between outbursts.
 					squash = 1.0 + sin(base_phase * 2.2) * 0.03
 					flare = 1.0
-			1: # Flu: EBULLIENT / HYPER (bubbly double-hop bounce + lively wiggle)
+			1: # Flu: EBULLIENT / HYPER (randomly alternates between bubbly double-hop & carefree figure-8 dance)
 				phase = base_phase * 6.2
-				bob = -absf(sin(phase)) * 3.6
-				squash = 1.0 + sin(phase * 2.0) * 0.085
-				flare = 1.02 + absf(sin(phase)) * 0.05
+				var flu_win: int = int(floor((anim_time + float(seed_offset) * 0.91) / 3.8))
+				var flu_h: float = fposmod(sin(float(flu_win * 197 + seed_offset * 409)) * 28411.732, 1.0)
+				if flu_h < 0.55:
+					# Idle A: bubbly double-hop bounce + lively wiggle.
+					bob = -absf(sin(phase)) * 3.6
+					squash = 1.0 + sin(phase * 2.0) * 0.085
+					flare = 1.02 + absf(sin(phase)) * 0.05
+				else:
+					# Idle B: carefree Lissajous figure-8 dance!
+					var fig_t: float = base_phase * 3.2
+					jitter_x = sin(fig_t) * 2.8
+					bob = sin(fig_t * 2.0) * 1.9
+					squash = 1.0 + sin(fig_t * 2.0) * 0.055
+					flare = 1.04 + absf(sin(fig_t)) * 0.04
 			_: # Adenovirus: LAZY / CHILL (slow heavy sleepy breathing)
 				phase = base_phase * 1.9
 				bob = sin(phase) * 1.3 + 1.2
