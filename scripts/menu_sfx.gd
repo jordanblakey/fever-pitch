@@ -76,6 +76,11 @@ func _ensure_gamepad_bindings() -> void:
 		if not InputMap.action_has_event(action, ev):
 			InputMap.action_add_event(action, ev)
 
+	# Higher horizontal deadzone prevents accidental sideways nudges while pulling down to soft drop.
+	InputMap.action_set_deadzone("move_left", 0.62)
+	InputMap.action_set_deadzone("move_right", 0.62)
+	InputMap.action_set_deadzone("soft_drop", 0.42)
+
 	add_btn.call("move_left", JOY_BUTTON_DPAD_LEFT)
 	add_axis.call("move_left", JOY_AXIS_LEFT_X, -1.0)
 	add_btn.call("move_right", JOY_BUTTON_DPAD_RIGHT)
