@@ -84,8 +84,6 @@ func _draw_emblem() -> void:
 	var cyan_dark: Color = GameConstants.COLORS_DARK[2]
 	var cyan_light: Color = GameConstants.COLORS_LIGHT[2]
 
-	# Capsule shadow border.
-	emblem.draw_line(p0, p1, Color(0.04, 0.03, 0.09, 0.7), r * 2.22, true)
 	# Bridge halves.
 	emblem.draw_line(p0, c, red, r * 1.9, true)
 	emblem.draw_line(c, p1, cyan, r * 1.9, true)
