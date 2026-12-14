@@ -48,7 +48,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.84, 0.98, 0.88)
 theme_override_font_sizes/font_size = 18
-text = "A FALLING CAPSULE PUZZLE"
+text = "A Falling Capsule Puzzle"
 horizontal_alignment = 1
 
 [node name="MenuButtons" type="VBoxContainer" parent="Center/Content"]

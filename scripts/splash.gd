@@ -25,7 +25,7 @@ func _ready() -> void:
 		var data: Dictionary = GameConstants.load_save()
 		save_level = int(data["level"])
 		continue_btn.disabled = false
-		continue_btn.text = "Continue (Level %d)" % save_level
+		continue_btn.text = "Continue: Level %d" % save_level
 	else:
 		continue_btn.disabled = true
 		continue_btn.text = "Continue"
