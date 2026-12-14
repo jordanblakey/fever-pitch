@@ -1,5 +1,13 @@
 extends Control
 
+const SPLASH_SCENE_PATH: String = "res://scenes/splash.tscn"
+
+enum PauseView {
+	MENU,
+	SETTINGS,
+	DEBUG,
+}
+
 @onready var board: Board = $CenterArea/Board
 @onready var next_preview: NextPreview = $MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextPreview
 @onready var score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreValue
@@ -17,11 +25,30 @@ extends Control
 @onready var primary_btn: Button = $Overlay/Center/Card/Margin/VBox/PrimaryButton
 @onready var secondary_btn: Button = $Overlay/Center/Card/Margin/VBox/SecondaryButton
 
+@onready var pause_menu_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/PauseMenuBox
+@onready var resume_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/ResumeButton
+@onready var settings_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/SettingsButton
+@onready var debug_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/DebugButton
+@onready var main_menu_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/MainMenuButton
+
+@onready var settings_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SettingsBox
+@onready var ghost_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GhostToggle
+@onready var shake_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/ShakeToggle
+@onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
+
+@onready var debug_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/DebugBox
+@onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
+@onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
+@onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/MaxFeverButton
+@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/GameOverDebugButton
+@onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
+
 @onready var pause_btn: Button = $MainLayout/RightPanel/ButtonsRow/PauseButton
 @onready var restart_btn: Button = $MainLayout/RightPanel/ButtonsRow/RestartButton
 
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
+var pause_view: PauseView = PauseView.MENU
 
 
 func _ready() -> void:
@@ -34,9 +61,34 @@ func _ready() -> void:
 	pause_btn.pressed.connect(board.toggle_pause)
 	restart_btn.pressed.connect(func() -> void: board.start_new_game(int(level_spin.value)))
 
+	# Pause menu wiring.
+	resume_btn.pressed.connect(board.toggle_pause)
+	settings_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
+	main_menu_btn.pressed.connect(_on_main_menu_pressed)
+
+	# Settings wiring.
+	ghost_toggle.toggled.connect(_on_ghost_toggled)
+	shake_toggle.toggled.connect(_on_shake_toggled)
+	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
+
+	# Debug menu is strictly excluded from release builds.
+	if OS.is_debug_build():
+		debug_btn.visible = true
+		debug_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
+		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
+		next_level_debug_btn.pressed.connect(board.debug_skip_to_next_level)
+		max_fever_btn.pressed.connect(board.debug_max_fever)
+		game_over_debug_btn.pressed.connect(board.debug_trigger_game_over)
+		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
+	else:
+		debug_btn.visible = false
+		debug_box.visible = false
+
 	var save_data: Dictionary = GameConstants.load_save()
 	high_score = int(save_data["high_score"])
 	high_score_value.text = "%d" % high_score
+	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
+	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
 
 	if GameConstants.pending_start_level > 0:
 		var start_level: int = GameConstants.pending_start_level
@@ -78,28 +130,32 @@ func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
+	pause_menu_box.visible = false
+	settings_box.visible = false
+	debug_box.visible = false
+
 	match new_state:
 		GameConstants.State.READY:
 			overlay.visible = true
 			overlay_title.text = "FEVER PITCH"
 			overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = true
+			primary_btn.visible = true
 			primary_btn.text = "PLAY"
 			secondary_btn.visible = false
 		GameConstants.State.PAUSED:
 			overlay.visible = true
-			overlay_title.text = "PAUSED"
-			overlay_subtitle.text = "Take a breather."
 			level_row.visible = false
-			primary_btn.text = "RESUME"
-			secondary_btn.visible = true
-			secondary_btn.text = "RESTART"
+			primary_btn.visible = false
+			secondary_btn.visible = false
+			_show_pause_view(PauseView.MENU)
 		GameConstants.State.STAGE_CLEAR:
 			GameConstants.save_progress(mini(20, board.level + 1), high_score)
 			overlay.visible = true
 			overlay_title.text = "BOTTLE CLEAR!"
 			overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]
 			level_row.visible = false
+			primary_btn.visible = true
 			primary_btn.text = "NEXT LEVEL"
 			secondary_btn.visible = true
 			secondary_btn.text = "REPLAY"
@@ -109,10 +165,50 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
 			level_row.visible = true
 			level_spin.value = board.level
+			primary_btn.visible = true
 			primary_btn.text = "TRY AGAIN"
 			secondary_btn.visible = false
 		_:
 			overlay.visible = false
+
+
+func _show_pause_view(view: PauseView) -> void:
+	if view == PauseView.DEBUG and not OS.is_debug_build():
+		view = PauseView.MENU
+	pause_view = view
+
+	pause_menu_box.visible = (view == PauseView.MENU)
+	settings_box.visible = (view == PauseView.SETTINGS)
+	debug_box.visible = (view == PauseView.DEBUG and OS.is_debug_build())
+
+	match view:
+		PauseView.MENU:
+			overlay_title.text = "PAUSED"
+			overlay_subtitle.text = "Take a breather."
+			resume_btn.grab_focus()
+		PauseView.SETTINGS:
+			overlay_title.text = "SETTINGS"
+			overlay_subtitle.text = "Saved automatically."
+			ghost_toggle.grab_focus()
+		PauseView.DEBUG:
+			overlay_title.text = "DEBUG"
+			overlay_subtitle.text = "Debug builds only."
+			clear_viruses_btn.grab_focus()
+
+
+func _on_ghost_toggled(enabled: bool) -> void:
+	GameConstants.show_ghost = enabled
+	GameConstants.save_settings()
+	board.queue_redraw()
+
+
+func _on_shake_toggled(enabled: bool) -> void:
+	GameConstants.screen_shake = enabled
+	GameConstants.save_settings()
+
+
+func _on_main_menu_pressed() -> void:
+	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
 
 
 func _on_primary_pressed() -> void:

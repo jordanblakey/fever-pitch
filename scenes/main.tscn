@@ -356,3 +356,86 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "RESTART"
+
+[node name="PauseMenuBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ResumeButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Resume"
+
+[node name="SettingsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Settings"
+
+[node name="DebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 16
+text = "Debug"
+
+[node name="MainMenuButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Main Menu"
+
+[node name="SettingsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+layout_mode = 2
+button_pressed = true
+text = "Show Ghost Preview"
+
+[node name="ShakeToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+layout_mode = 2
+button_pressed = true
+text = "Screen Shake"
+
+[node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Back"
+
+[node name="DebugBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Clear All Viruses"
+
+[node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Skip to Next Level"
+
+[node name="MaxFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Max Fever (100%)"
+
+[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Trigger Game Over"
+
+[node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Back"

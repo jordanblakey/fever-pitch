@@ -626,6 +626,42 @@ func _emit_stats() -> void:
 	stats_changed.emit(score, level, viruses_left, fever, chain_count)
 
 
+## Debug helpers (invoked only when OS.is_debug_build() is true).
+func debug_clear_all_viruses() -> void:
+	if not OS.is_debug_build():
+		return
+	for r in range(GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			if grid[r][c]["kind"] == GameConstants.CellKind.VIRUS:
+				grid[r][c] = _make_empty_cell()
+	viruses_left = 0
+	clearing_cells.clear()
+	_emit_stats()
+	_set_state(GameConstants.State.STAGE_CLEAR)
+	queue_redraw()
+
+
+func debug_max_fever() -> void:
+	if not OS.is_debug_build():
+		return
+	fever = 100.0
+	_emit_stats()
+	queue_redraw()
+
+
+func debug_trigger_game_over() -> void:
+	if not OS.is_debug_build():
+		return
+	_set_state(GameConstants.State.GAME_OVER)
+	queue_redraw()
+
+
+func debug_skip_to_next_level() -> void:
+	if not OS.is_debug_build():
+		return
+	start_next_level()
+
+
 func _board_origin() -> Vector2:
 	return Vector2(PADDING, PADDING + NECK_HEIGHT)
 
@@ -647,7 +683,7 @@ func _cell_center(col: int, row: int) -> Vector2:
 
 func _draw() -> void:
 	var shake: Vector2 = Vector2.ZERO
-	if shake_strength > 0.01:
+	if GameConstants.screen_shake and shake_strength > 0.01:
 		shake = Vector2(
 			rng.randf_range(-shake_strength, shake_strength),
 			rng.randf_range(-shake_strength, shake_strength)
@@ -659,7 +695,8 @@ func _draw() -> void:
 	_draw_locked_cells()
 
 	if state == GameConstants.State.FALLING:
-		_draw_ghost_capsule()
+		if GameConstants.show_ghost:
+			_draw_ghost_capsule()
 		_draw_active_capsule()
 
 	_draw_clearing_flash()

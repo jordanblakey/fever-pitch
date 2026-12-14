@@ -73,6 +73,8 @@ static func get_virus_count(level: int) -> int:
 ## Lightweight save state & scene-handoff flags.
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
+static var show_ghost: bool = true
+static var screen_shake: bool = true
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -82,6 +84,8 @@ static func load_save() -> Dictionary:
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
 		return {"level": 1, "high_score": 0}
+	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
+	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	return {
 		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
@@ -89,6 +93,14 @@ static func load_save() -> Dictionary:
 
 static func save_progress(level: int, high_score: int) -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "level", maxi(1, level))
 	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.save(SAVE_PATH)
+
+static func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("settings", "show_ghost", show_ghost)
+	cfg.set_value("settings", "screen_shake", screen_shake)
 	cfg.save(SAVE_PATH)
