@@ -450,33 +450,60 @@ func _try_rotate(dir: int) -> void:
 	if cap_is_antibody:
 		return
 	var new_rot: int = (cap_rot + dir + 4) % 4
-	# Direction-aware kick priority:
-	# 1. In-place
-	# 2. Downward tuck (keeps capsule under overhangs instead of popping on top)
-	# 3. Horizontal kick matching spin direction (CW -> right, CCW -> left), then opposite
-	# 4. Down-diagonal corner tucks matching spin direction
-	# 5. Upward floor kick (last resort, e.g. bottom floor at row 15)
+	var going_horiz: bool = (new_rot == 0 or new_rot == 2)
+	var going_vert: bool = not going_horiz
 	var primary_x: int = 1 if dir > 0 else -1
 	var other_x: int = -primary_x
 	var kicks: Array[Vector2i] = []
-	# If the previous rotation kicked sideways off a wall/pillar, prefer returning flush to it.
-	if last_wall_kick_x != 0 and (new_rot == 1 or new_rot == 3):
+
+	# Back-to-back rotation off a wall/pillar: prefer returning flush to the wall.
+	if last_wall_kick_x != 0 and going_vert:
 		kicks.append(Vector2i(-last_wall_kick_x, 0))
-	kicks.append_array([
-		Vector2i(0, 0),
-		Vector2i(0, 1),
-		Vector2i(primary_x, 0),
-		Vector2i(other_x, 0),
-		Vector2i(primary_x, 1),
-		Vector2i(other_x, 1),
-		Vector2i(0, -1),
-	])
+
+	if going_horiz and dir < 0:
+		# Symmetric CCW horizontal pivot: prefer extending LEFT (col-1, col) before RIGHT (col, col+1).
+		kicks.append_array([
+			Vector2i(-1, 0),
+			Vector2i(0, 0),
+			Vector2i(-1, 1),
+			Vector2i(0, 1),
+		])
+	elif going_horiz:
+		# CW horizontal pivot: prefer extending RIGHT (col, col+1) before LEFT (col-1, col).
+		kicks.append_array([
+			Vector2i(0, 0),
+			Vector2i(-1, 0),
+			Vector2i(0, 1),
+			Vector2i(-1, 1),
+		])
+	else:
+		# Horizontal -> Vertical: in-place, downward tuck, then spin-direction side kicks.
+		kicks.append_array([
+			Vector2i(0, 0),
+			Vector2i(0, 1),
+			Vector2i(primary_x, 0),
+			Vector2i(other_x, 0),
+			Vector2i(primary_x, 1),
+			Vector2i(other_x, 1),
+		])
+
+	# Only allow upward floor kick when resting on the bottom floor — never pop out of a chimney!
+	var on_floor: bool = (cap_row >= GameConstants.ROWS - 1) or (going_vert and cap_row >= GameConstants.ROWS - 1)
+	if on_floor:
+		kicks.append(Vector2i(0, -1))
+	elif going_horiz:
+		# Also allow upward kick on a normal flat shelf if not tightly pinched between two walls.
+		var left_wall: bool = not _is_inside(cap_col - 1, cap_row) or grid[cap_row][cap_col - 1]["kind"] != GameConstants.CellKind.EMPTY
+		var right_wall: bool = not _is_inside(cap_col + 1, cap_row) or grid[cap_row][cap_col + 1]["kind"] != GameConstants.CellKind.EMPTY
+		if not (left_wall and right_wall):
+			kicks.append(Vector2i(0, -1))
+
 	for kick in kicks:
 		if _can_place(cap_col + kick.x, cap_row + kick.y, new_rot):
 			cap_col += kick.x
 			cap_row += kick.y
 			cap_rot = new_rot
-			last_wall_kick_x = kick.x
+			last_wall_kick_x = kick.x if going_horiz else 0
 			MenuSfx.play_rotate()
 			_reset_lock_delay()
 			return
