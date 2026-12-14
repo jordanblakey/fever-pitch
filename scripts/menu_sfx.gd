@@ -18,9 +18,9 @@ func _ready() -> void:
 	_ready_time_ms = Time.get_ticks_msec()
 	_ensure_sfx_bus()
 
-	_sfx_hover = _make_tone(660.0, 740.0, 0.038, 0.14)
-	_sfx_confirm = _make_chime(523.25, 783.99, 0.095, 0.20)
-	_sfx_back = _make_tone(440.0, 293.66, 0.075, 0.17)
+	_sfx_hover = _make_tone(660.0, 740.0, 0.038, 0.07)
+	_sfx_confirm = _make_chime(523.25, 783.99, 0.095, 0.10)
+	_sfx_back = _make_tone(440.0, 293.66, 0.075, 0.085)
 
 	# Small pool so rapid hover/click never cuts off the previous blip.
 	for i in range(4):
