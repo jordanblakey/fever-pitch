@@ -35,16 +35,14 @@ func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_time * 9.0)
 		var gold := Color(1.0, 0.88, 0.36, 1.0)
 		var pearl := Color(0.98, 0.99, 1.0, 1.0)
-		draw_line(p0, p1, Color(1.0, 0.92, 0.48, 0.25 + 0.25 * pulse), radius * 2.5, true)
-		draw_line(p0, p1, gold, radius * 2.0, true)
-		draw_circle(p0, radius, gold)
-		draw_circle(p1, radius, gold)
-		draw_circle(p0, radius * 0.82, pearl)
-		draw_circle(p1, radius * 0.82, pearl)
+		var orb_r: float = 19.0
+		draw_circle(center, orb_r * 1.28, Color(1.0, 0.92, 0.48, 0.25 + 0.25 * pulse))
+		draw_circle(center, orb_r, gold)
+		draw_circle(center, orb_r * 0.82, pearl)
 		var stem_col := Color(0.95, 0.62, 0.08, 1.0)
-		draw_line(center + Vector2(0.0, 6.0), center, stem_col, 2.6, true)
-		draw_line(center, center + Vector2(-5.5, -5.5), stem_col, 2.6, true)
-		draw_line(center, center + Vector2(5.5, -5.5), stem_col, 2.6, true)
+		draw_line(center + Vector2(0.0, 8.0), center, stem_col, 2.8, true)
+		draw_line(center, center + Vector2(-7.0, -7.0), stem_col, 2.8, true)
+		draw_line(center, center + Vector2(7.0, -7.0), stem_col, 2.8, true)
 		return
 
 	# Bridge

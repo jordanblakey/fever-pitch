@@ -248,7 +248,7 @@ func _spawn_capsule() -> void:
 	# Stage 1: launch high off the top of the screen from the lower-right behind the UI.
 	# Stage 2: drop straight down into the center of the bottle neck (never clipping through the rim).
 	var p0: Vector2 = _cell_center(cap_col, cap_row)
-	var p1: Vector2 = _cell_center(cap_col + 1, cap_row)
+	var p1: Vector2 = p0 if cap_is_antibody else _cell_center(cap_col + 1, cap_row)
 	throw_to = (p0 + p1) * 0.5
 	var vp_size: Vector2 = get_viewport_rect().size
 	var board_global: Vector2 = global_position
@@ -274,6 +274,8 @@ func _get_capsule_offsets(rot: int) -> Array[Vector2i]:
 
 
 func _get_capsule_cells(col: int, row: int, rot: int) -> Array[Vector2i]:
+	if cap_is_antibody:
+		return [Vector2i(col, row)]
 	var offsets: Array[Vector2i] = _get_capsule_offsets(rot)
 	return [
 		Vector2i(col + offsets[0].x, row + offsets[0].y),
@@ -461,16 +463,17 @@ func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
 	var start_cells: Array[Vector2i] = _get_capsule_cells(cap_col, start_row, cap_rot)
 	var end_cells: Array[Vector2i] = _get_capsule_cells(cap_col, end_row, cap_rot)
 	var colors: Array[int] = [cap_color_a, cap_color_b]
-	for i in range(2):
+	for i in range(start_cells.size()):
 		var p_top: Vector2 = _cell_center(start_cells[i].x, start_cells[i].y)
 		var p_bot: Vector2 = _cell_center(end_cells[i].x, end_cells[i].y)
+		var col: Color = Color(1.0, 0.92, 0.55) if cap_is_antibody else GameConstants.COLORS_LIGHT[colors[i]]
 		action_lines.append({
 			"x": p_top.x,
 			"y_top": p_top.y,
 			"y_bot": p_bot.y,
 			"width": GameConstants.CELL_SIZE * 0.78,
 			"alpha": 0.42,
-			"color": GameConstants.COLORS_LIGHT[colors[i]],
+			"color": col,
 			"life": 0.09,
 			"max_life": 0.09,
 		})
@@ -541,21 +544,21 @@ func _trigger_antibody(cells: Array[Vector2i]) -> void:
 				best_a = any_hits[c]
 				target_color = c
 
-	# If nothing touched directly, clear whichever remaining virus color has the most left!
-	if target_color < 0:
-		var counts: Array[int] = _count_viruses_by_color()
-		var best_rem: int = 0
-		for c in range(3):
-			if counts[c] > best_rem:
-				best_rem = counts[c]
-				target_color = c
-
-	# Pop the antibody capsule itself with a golden burst.
+	# Pop the antibody orb itself.
 	for pos in cells:
 		_spawn_pop_particles(_cell_center(pos.x, pos.y), maxi(0, target_color), true)
 
 	fever = 0.0
 	if target_color < 0:
+		# Whiffed! Touched no color, so it fizzles harmlessly.
+		MenuSfx.play_back()
+		popups.append({
+			"pos": _cell_center(cells[0].x, cells[0].y),
+			"text": "WHIFF!",
+			"life": 0.95,
+			"max_life": 0.95,
+			"color": Color(0.82, 0.86, 0.96),
+		})
 		_emit_stats()
 		_spawn_capsule()
 		return
@@ -1096,10 +1099,10 @@ func _draw_ghost_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, ghost_r, cap_rot)
 	var colors: Array[int] = [cap_color_a, cap_color_b]
 	if cap_is_antibody:
-		# Rapidly cycle both halves through all 3 pathogen colors so the ghost feels prismatic!
+		# Rapidly cycle through all 3 pathogen colors so the single-cell ghost feels prismatic!
 		var base_idx: int = int(floor(anim_time * 9.0)) % 3
-		colors = [base_idx, (base_idx + 1) % 3]
-	for i in range(2):
+		colors = [base_idx]
+	for i in range(cells.size()):
 		var center: Vector2 = _cell_center(cells[i].x, cells[i].y)
 		var col: Color = GameConstants.COLORS[colors[i]]
 		col.a = 0.30 if cap_is_antibody else 0.22
@@ -1111,37 +1114,34 @@ func _draw_ghost_capsule() -> void:
 
 func _draw_active_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
+	if cap_is_antibody:
+		var center: Vector2 = _cell_center(cells[0].x, cells[0].y)
+		_draw_antibody_orb(self, center, GameConstants.CELL_SIZE * 0.42, 1.0)
+		return
 	var center: Vector2 = (_cell_center(cells[0].x, cells[0].y) + _cell_center(cells[1].x, cells[1].y)) * 0.5
 	var half_span: float = GameConstants.CELL_SIZE * 0.5
 	# Flip vector matches cap_rot 0=(1,0), 1=(0,1), 2=(-1,0), 3=(0,-1) pointing from A to B.
 	var dir: Vector2 = Vector2(cos(visual_rot_angle), sin(visual_rot_angle)) * half_span
 	var p0: Vector2 = center - dir
 	var p1: Vector2 = center + dir
-	if cap_is_antibody:
-		_draw_antibody_capsule(self, p0, p1, GameConstants.CELL_SIZE * 0.41, 1.0)
-	else:
-		_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
-		_draw_pill_half(p0, cap_color_a, 1.0)
-		_draw_pill_half(p1, cap_color_b, 1.0)
+	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
+	_draw_pill_half(p0, cap_color_a, 1.0)
+	_draw_pill_half(p1, cap_color_b, 1.0)
 
 
-func _draw_antibody_capsule(canvas: CanvasItem, p0: Vector2, p1: Vector2, r: float, alpha: float) -> void:
+func _draw_antibody_orb(canvas: CanvasItem, center: Vector2, r: float, alpha: float) -> void:
 	var pulse: float = 0.5 + 0.5 * sin(anim_time * 10.0)
 	var gold := Color(1.0, 0.88, 0.36, alpha)
 	var pearl := Color(0.98, 0.99, 1.0, alpha)
-	var glow := Color(1.0, 0.92, 0.48, (0.28 + 0.22 * pulse) * alpha)
-	var mid: Vector2 = (p0 + p1) * 0.5
-	canvas.draw_line(p0, p1, glow, r * 2.55, true)
-	canvas.draw_line(p0, p1, gold, r * 2.0, true)
-	canvas.draw_circle(p0, r, gold)
-	canvas.draw_circle(p1, r, gold)
-	canvas.draw_circle(p0, r * 0.82, pearl)
-	canvas.draw_circle(p1, r * 0.82, pearl)
-	# Crisp Y-shaped antibody emblem centered across the capsule.
+	var glow := Color(1.0, 0.92, 0.48, (0.28 + 0.24 * pulse) * alpha)
+	canvas.draw_circle(center, r * 1.28, glow)
+	canvas.draw_circle(center, r, gold)
+	canvas.draw_circle(center, r * 0.82, pearl)
+	# Crisp Y-shaped antibody emblem centered inside the orb.
 	var stem_col := Color(0.95, 0.62, 0.08, alpha)
-	canvas.draw_line(mid + Vector2(0.0, 6.0), mid, stem_col, 2.6, true)
-	canvas.draw_line(mid, mid + Vector2(-5.5, -5.5), stem_col, 2.6, true)
-	canvas.draw_line(mid, mid + Vector2(5.5, -5.5), stem_col, 2.6, true)
+	canvas.draw_line(center + Vector2(0.0, r * 0.42), center, stem_col, 2.6, true)
+	canvas.draw_line(center, center + Vector2(-r * 0.38, -r * 0.38), stem_col, 2.6, true)
+	canvas.draw_line(center, center + Vector2(r * 0.38, -r * 0.38), stem_col, 2.6, true)
 
 
 func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
@@ -1211,7 +1211,7 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 	db.a = core_alpha
 
 	if cap_is_antibody:
-		_draw_antibody_capsule(canvas, p0, p1, base_r, core_alpha)
+		_draw_antibody_orb(canvas, center, base_r, core_alpha)
 		return
 
 	canvas.draw_line(p0, center, ca, base_r * 1.9, true)
