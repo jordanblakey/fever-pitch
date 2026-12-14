@@ -32,7 +32,7 @@ var next_color_a: int = 0
 var next_color_b: int = 1
 
 ## Throw animation state.
-const THROW_DURATION: float = 0.34
+const THROW_DURATION: float = 0.52
 var throw_timer: float = 0.0
 var throw_from: Vector2 = Vector2.ZERO
 var throw_ctrl: Vector2 = Vector2.ZERO
@@ -213,14 +213,16 @@ func _spawn_capsule() -> void:
 		_set_state(GameConstants.State.GAME_OVER)
 		return
 
-	# Toss the capsule in a smooth spinning arc from off-screen right into the bottle neck.
+	# Toss the capsule in a soaring arc from the lower-right corner behind the UI into the bottle neck.
 	var p0: Vector2 = _cell_center(cap_col, cap_row)
 	var p1: Vector2 = _cell_center(cap_col + 1, cap_row)
 	throw_to = (p0 + p1) * 0.5
-	var o: Vector2 = _board_origin()
-	var board_w: float = GameConstants.COLS * GameConstants.CELL_SIZE
-	throw_from = Vector2(o.x + board_w + 340.0, o.y - 40.0)
-	throw_ctrl = Vector2(throw_to.x + 170.0, throw_to.y - 165.0)
+	var vp_size: Vector2 = get_viewport_rect().size
+	var board_global: Vector2 = global_position
+	var local_end: Vector2 = board_global + throw_to
+	var local_start: Vector2 = Vector2(vp_size.x - 36.0, vp_size.y - 24.0)
+	throw_from = local_start - board_global
+	throw_ctrl = Vector2(local_end.x + 260.0, minf(local_end.y - 310.0, -40.0)) - board_global
 	throw_timer = 0.0
 	_set_state(GameConstants.State.THROWING)
 
@@ -728,9 +730,7 @@ func _draw() -> void:
 	_draw_grid_lines()
 	_draw_locked_cells()
 
-	if state == GameConstants.State.THROWING:
-		_draw_thrown_capsule()
-	elif state == GameConstants.State.FALLING:
+	if state == GameConstants.State.FALLING:
 		if GameConstants.show_ghost:
 			_draw_ghost_capsule()
 		_draw_active_capsule()
@@ -844,21 +844,60 @@ func _draw_active_capsule() -> void:
 	_draw_pill_half(p1, cap_color_b, 1.0)
 
 
-func _draw_thrown_capsule() -> void:
+func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
+	if state != GameConstants.State.THROWING:
+		return
 	var t: float = clampf(throw_timer / THROW_DURATION, 0.0, 1.0)
 	var omt: float = 1.0 - t
-	# Quadratic Bezier arc from off-screen right into the bottle neck.
-	var center: Vector2 = (omt * omt) * throw_from + (2.0 * omt * t) * throw_ctrl + (t * t) * throw_to
+	# Quadratic Bezier arc converted into viewport/canvas space.
+	var local_center: Vector2 = (omt * omt) * throw_from + (2.0 * omt * t) * throw_ctrl + (t * t) * throw_to
+	var center: Vector2 = global_position + local_center
 	# Smooth 2 full spins landing perfectly horizontal at angle 0.
 	var spin_t: float = 1.0 - pow(1.0 - t, 2.2)
 	var angle: float = spin_t * TAU * 2.0
-	var half_span: float = GameConstants.CELL_SIZE * 0.5
+	# Depth-of-field feel: starts smaller and softly blurred in the background, sharpens into the neck.
+	var focus: float = smoothstep(0.15, 0.92, t)
+	var scale_f: float = lerpf(0.62, 1.0, focus)
+	var blur_amt: float = 1.0 - focus
+	var half_span: float = GameConstants.CELL_SIZE * 0.5 * scale_f
 	var dir: Vector2 = Vector2(cos(angle), sin(angle)) * half_span
 	var p0: Vector2 = center - dir
 	var p1: Vector2 = center + dir
-	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
-	_draw_pill_half(p0, cap_color_a, 1.0)
-	_draw_pill_half(p1, cap_color_b, 1.0)
+	var base_r: float = GameConstants.CELL_SIZE * 0.41 * scale_f
+
+	# Layered translucent halo passes simulate an out-of-focus bokeh blur (Web-safe, no shader needed).
+	if blur_amt > 0.04:
+		var passes: int = 4
+		for i in range(passes, 0, -1):
+			var spread: float = float(i) * blur_amt * 5.5
+			var a: float = (0.12 + 0.08 * focus) / float(i)
+			var col_a: Color = GameConstants.COLORS[cap_color_a]
+			var col_b: Color = GameConstants.COLORS[cap_color_b]
+			col_a.a = a
+			col_b.a = a
+			canvas.draw_line(p0, center, col_a, (base_r + spread) * 2.0, true)
+			canvas.draw_line(center, p1, col_b, (base_r + spread) * 2.0, true)
+
+	var core_alpha: float = lerpf(0.48, 1.0, focus)
+	var ca: Color = GameConstants.COLORS[cap_color_a]
+	var cb: Color = GameConstants.COLORS[cap_color_b]
+	var da: Color = GameConstants.COLORS_DARK[cap_color_a]
+	var db: Color = GameConstants.COLORS_DARK[cap_color_b]
+	var la: Color = GameConstants.COLORS_LIGHT[cap_color_a]
+	var lb: Color = GameConstants.COLORS_LIGHT[cap_color_b]
+	ca.a = core_alpha
+	cb.a = core_alpha
+	da.a = core_alpha
+	db.a = core_alpha
+
+	canvas.draw_line(p0, center, ca, base_r * 1.9, true)
+	canvas.draw_line(center, p1, cb, base_r * 1.9, true)
+	canvas.draw_circle(p0, base_r, da)
+	canvas.draw_circle(p0 + Vector2(0.0, -1.5 * scale_f), base_r * 0.86, ca)
+	canvas.draw_circle(p0 + Vector2(-base_r * 0.28, -base_r * 0.3), base_r * 0.25, Color(la.r, la.g, la.b, 0.72 * core_alpha))
+	canvas.draw_circle(p1, base_r, db)
+	canvas.draw_circle(p1 + Vector2(0.0, -1.5 * scale_f), base_r * 0.86, cb)
+	canvas.draw_circle(p1 + Vector2(-base_r * 0.28, -base_r * 0.3), base_r * 0.25, Color(lb.r, lb.g, lb.b, 0.72 * core_alpha))
 
 
 func _draw_capsule_bridge(p0: Vector2, p1: Vector2, color_a: int, color_b: int) -> void:

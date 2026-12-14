@@ -10,6 +10,7 @@ enum PauseView {
 }
 
 @onready var pattern_bg: PatternBackground = $Background
+@onready var throw_layer: Control = $ThrowLayer
 @onready var board: Board = $CenterArea/Board
 @onready var next_preview: NextPreview = $MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextPreview
 @onready var score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreValue
@@ -76,6 +77,7 @@ func _ready() -> void:
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
+	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))
 
 	primary_btn.pressed.connect(_on_primary_pressed)
 	secondary_btn.pressed.connect(_on_secondary_pressed)
@@ -139,6 +141,7 @@ func _process(delta: float) -> void:
 	if absf(target_fever - displayed_fever) < 0.05:
 		displayed_fever = target_fever
 	_apply_fever_visuals(displayed_fever)
+	throw_layer.queue_redraw()
 
 
 func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, _chain: int) -> void:
