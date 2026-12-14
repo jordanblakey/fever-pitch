@@ -93,7 +93,7 @@ func _ready() -> void:
 		note_tip.add_theme_font_override("font", hand_font)
 	note_tip.add_theme_font_size_override("font_size", 18)
 	note_tip.add_theme_color_override("font_color", Color(0.14, 0.28, 0.62, 0.92))
-	note_tip.rotation = deg_to_rad(-1.6)
+	note_tip.rotation = deg_to_rad(-15.0)
 	note_tip.pivot_offset = Vector2(0.0, 12.0)
 
 	board.stats_changed.connect(_on_stats_changed)
