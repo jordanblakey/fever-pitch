@@ -100,7 +100,11 @@ func _ready() -> void:
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
-	board.strains_changed.connect(petri_dish.set_strains)
+	board.strains_changed.connect(func(strains: Array[Dictionary]) -> void:
+		petri_dish.set_strains(strains)
+		var note: Dictionary = MicroFacts.get_note_for_level(board.level)
+		pause_microscopy.set_round_strains(strains, int(note.get("strain", 0)))
+	)
 	board.strain_eradicated.connect(petri_dish.mark_eradicated)
 	board.next_antibody_changed.connect(next_preview.set_antibody)
 	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))

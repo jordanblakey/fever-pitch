@@ -25,7 +25,14 @@ var _bg_group: CanvasGroup
 var _corner_group: CanvasGroup
 var _drifters: Array[Dictionary] = []
 var _corners: Array[Dictionary] = []
+var _round_strains: Array[Dictionary] = []
+var _featured_slot: int = 0
 var _rng := RandomNumberGenerator.new()
+
+
+func set_round_strains(strains: Array[Dictionary], featured_slot: int = 0) -> void:
+	_round_strains = strains.duplicate()
+	_featured_slot = clampi(featured_slot, 0, maxi(0, _round_strains.size() - 1))
 
 
 func _ready() -> void:
@@ -112,12 +119,20 @@ func _reset_offscreen() -> void:
 		if rect_sz.x > 10.0 and rect_sz.y > 10.0:
 			vp = rect_sz
 
-	# Randomize shapes, colors, sizes, delays, and off-screen start positions on every pause!
+	# Randomize positions, sizes, and delays — showcasing this round's strains (led by the featured strain!).
+	var has_round: bool = not _round_strains.is_empty()
 	for i in range(_drifters.size()):
 		var d: Dictionary = _drifters[i]
 		var node: SpecimenDrawer = d["node"]
-		node.shape = _rng.randi_range(0, 6)
-		node.color_idx = _rng.randi_range(0, 2)
+		if has_round:
+			# ~50% featured strain, ~50% the other 2 active strains from this round.
+			var pick_slot: int = _featured_slot if (i % 2 == 0) else _rng.randi_range(0, _round_strains.size() - 1)
+			var s: Dictionary = _round_strains[pick_slot]
+			node.shape = int(s["shape"])
+			node.color_idx = int(s["color_idx"])
+		else:
+			node.shape = _rng.randi_range(0, 6)
+			node.color_idx = _rng.randi_range(0, 2)
 		node.radius = _rng.randf_range(54.0, 108.0)
 		d["delay"] = _rng.randf_range(0.0, 3.2)
 		d["phase"] = _rng.randf_range(0.0, TAU)
@@ -139,8 +154,15 @@ func _reset_offscreen() -> void:
 	for c in _corners:
 		var idx: int = int(c["idx"])
 		var node: SpecimenDrawer = c["node"]
-		node.shape = _rng.randi_range(0, 6)
-		node.color_idx = _rng.randi_range(0, 2)
+		if has_round:
+			# Corner heroes: 2 featured strains + the other 2 active strains from this round!
+			var pick_slot: int = _featured_slot if idx < 2 else (idx - 1) % _round_strains.size()
+			var s: Dictionary = _round_strains[pick_slot]
+			node.shape = int(s["shape"])
+			node.color_idx = int(s["color_idx"])
+		else:
+			node.shape = _rng.randi_range(0, 6)
+			node.color_idx = _rng.randi_range(0, 2)
 		node.radius = _rng.randf_range(60.0, 86.0)
 		c["delay"] = _rng.randf_range(0.08, 1.55)
 		c["phase"] = _rng.randf_range(0.0, TAU)
