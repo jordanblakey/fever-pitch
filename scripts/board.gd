@@ -430,23 +430,16 @@ func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
 	for i in range(2):
 		var p_top: Vector2 = _cell_center(start_cells[i].x, start_cells[i].y)
 		var p_bot: Vector2 = _cell_center(end_cells[i].x, end_cells[i].y)
-		var col: Color = GameConstants.COLORS[colors[i]]
-		# Main glowing trail plus a couple thin anime-style speed streaks.
-		for k in range(3):
-			var offset_x: float = (float(k) - 1.0) * (GameConstants.CELL_SIZE * 0.24)
-			var w: float = (GameConstants.CELL_SIZE * 0.56) if k == 1 else 2.5
-			var a: float = 0.22 if k == 1 else 0.58
-			var streak_col: Color = col if k == 1 else GameConstants.COLORS_LIGHT[colors[i]]
-			action_lines.append({
-				"x": p_top.x + offset_x,
-				"y_top": p_top.y,
-				"y_bot": p_bot.y,
-				"width": w,
-				"alpha": a,
-				"color": streak_col,
-				"life": 0.09,
-				"max_life": 0.09,
-			})
+		action_lines.append({
+			"x": p_top.x,
+			"y_top": p_top.y,
+			"y_bot": p_bot.y,
+			"width": GameConstants.CELL_SIZE * 0.78,
+			"alpha": 0.42,
+			"color": GameConstants.COLORS_LIGHT[colors[i]],
+			"life": 0.09,
+			"max_life": 0.09,
+		})
 
 
 func _get_ghost_row() -> int:
@@ -1096,8 +1089,12 @@ func _draw_action_lines() -> void:
 		var col: Color = line["color"]
 		col.a = float(line["alpha"]) * fade
 		var x: float = float(line["x"])
-		var w: float = float(line["width"]) * lerpf(0.55, 1.0, fade)
-		draw_line(Vector2(x, float(line["y_top"])), Vector2(x, float(line["y_bot"])), col, w, true)
+		var y_top: float = float(line["y_top"])
+		var y_bot: float = float(line["y_bot"])
+		var w: float = float(line["width"])
+		draw_line(Vector2(x, y_top), Vector2(x, y_bot), col, w, true)
+		draw_circle(Vector2(x, y_top), w * 0.5, col)
+		draw_circle(Vector2(x, y_bot), w * 0.5, col)
 
 
 func _draw_particles() -> void:
