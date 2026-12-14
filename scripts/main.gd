@@ -25,6 +25,7 @@ enum PauseView {
 @onready var note_kicker: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/Kicker
 @onready var note_title: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/NoteTitle
 @onready var note_body: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteBody
+@onready var note_science: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteScience
 @onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
@@ -114,7 +115,8 @@ func _ready() -> void:
 	board.strains_changed.connect(func(strains: Array[Dictionary]) -> void:
 		petri_dish.set_strains(strains)
 		var note: Dictionary = MicroFacts.get_note_for_level(board.level)
-		pause_microscopy.set_round_strains(strains, int(note.get("strain", 0)))
+		var featured_slot: int = int(note.get("strain", 0)) % 3
+		pause_microscopy.set_round_strains(strains, featured_slot)
 	)
 	board.strain_eradicated.connect(petri_dish.mark_eradicated)
 	board.next_antibody_changed.connect(next_preview.set_antibody)
@@ -265,12 +267,14 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		last_bg_level = level
 		pattern_bg.set_level(level)
 		var note: Dictionary = MicroFacts.get_note_for_level(level)
-		var strain: int = int(note["strain"])
-		micro_icon.set_strain(strain)
+		var strain_color: int = int(note.get("color", int(note.get("strain", 0)) % 3))
+		var strain_shape: int = int(note.get("shape", 0))
+		micro_icon.set_specimen(strain_shape, strain_color)
 		note_kicker.text = "LAB NOTE  |  LVL %d" % level
 		note_title.text = String(note["title"])
-		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain])
+		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain_color])
 		note_body.text = String(note["fact"])
+		note_science.text = MicroFacts.get_science_for_level(level)
 		note_tip.text = MicroFacts.get_tip_for_level(level)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
@@ -421,6 +425,7 @@ func _launch_spin_case(case_id: String, qa_title: String, qa_body: String, qa_ti
 	note_title.text = qa_title
 	note_title.add_theme_color_override("font_color", Color(0.55, 0.14, 0.22, 1.0))
 	note_body.text = qa_body
+	note_science.text = "Slow fall mode active (1.8s/row)."
 	note_tip.text = qa_tip
 
 

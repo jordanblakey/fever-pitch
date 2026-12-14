@@ -1,108 +1,64 @@
 class_name MicroFacts
 extends RefCounted
 
-## Bite-sized epidemiology & microbiology field notes (100% ASCII), one per level.
+## 20 dedicated pathogen Lab Notes mapped 1:1 to Strains.ROSTER[0..19] (100% ASCII).
+## Each note pairs with its exact strain index (featured_idx) and silhouette shape.
 const NOTES: Array[Dictionary] = [
-	{
-		"title": "SPIKE PROTEINS",
-		"fact": "Coronaviruses wear club-shaped spike proteins to latch onto host cells, earning their crown-like name.",
-		"strain": 0,
-	},
-	{
-		"title": "H & N SPIKES (FLU)",
-		"fact": "Influenza wears two proteins: H helps it enter cells, and N helps new viruses escape. That is where names like H1N1 come from!",
-		"strain": 1,
-	},
-	{
-		"title": "GEOMETRIC CAPSIDS",
-		"fact": "Adenoviruses pack their DNA inside a 20-sided icosahedron tipped with knobbed docking fibers.",
-		"strain": 2,
-	},
-	{
-		"title": "WHY A FEVER?",
-		"fact": "Raising your body temperature helps immune cells move faster and slows down many heat-sensitive viruses.",
-		"strain": 0,
-	},
-	{
-		"title": "PHAGE THERAPY",
-		"fact": "Doctors sometimes use harmless bacteriophages to wipe out antibiotic-resistant bacterial infections.",
-		"strain": 1,
-	},
-	{
-		"title": "SOAP VS ENVELOPES",
-		"fact": "Soap molecules wedge into a virus's fatty outer lipid layer and pop it apart within about 20 seconds.",
-		"strain": 0,
-	},
-	{
-		"title": "WHAT IS R0?",
-		"fact": "R0 (R-naught) estimates how many people one infected person passes a virus to in a fresh population.",
-		"strain": 2,
-	},
-	{
-		"title": "TINY HIJACKERS",
-		"fact": "Viruses cannot copy themselves alone; they borrow a host cell's own ribosomes like a rented factory.",
-		"strain": 0,
-	},
-	{
-		"title": "MOST ABUNDANT",
-		"fact": "There are roughly 10^31 bacteriophages on Earth, outnumbering almost every other biological entity.",
-		"strain": 1,
-	},
-	{
-		"title": "STURDY SHELLS",
-		"fact": "Non-enveloped viruses like adenoviruses lack a fatty coat, so they survive longer on dry surfaces.",
-		"strain": 2,
-	},
-	{
-		"title": "ANTIBODY TAGS",
-		"fact": "Y-shaped antibodies lock onto viral spikes to block cell entry and flag invaders for cleanup.",
-		"strain": 0,
-	},
-	{
-		"title": "HERD IMMUNITY",
-		"fact": "When enough people are immune, transmission chains hit dead ends and protect vulnerable neighbors.",
-		"strain": 2,
-	},
-	{
-		"title": "FLU'S 8 SEGMENTS",
-		"fact": "Influenza stores its genome in 8 separate RNA segments, so two strains can swap pieces like a deck of cards.",
-		"strain": 1,
-	},
-	{
-		"title": "ANTIGENIC DRIFT",
-		"fact": "Small copying typos gradually reshape surface proteins, letting some RNA viruses evade old memory.",
-		"strain": 0,
-	},
-	{
-		"title": "COLD & STURDY",
-		"fact": "Cool, dry winter air keeps respiratory droplets suspended longer and slows mucosal clearance.",
-		"strain": 2,
-	},
-	{
-		"title": "OCEAN CLEANUP",
-		"fact": "Marine phages recycle huge amounts of carbon every day by turning over ocean bacteria.",
-		"strain": 1,
-	},
-	{
-		"title": "INTERFERON ALARM",
-		"fact": "Infected cells release interferons to warn nearby cells to lock down before the virus arrives.",
-		"strain": 0,
-	},
-	{
-		"title": "VECTOR BIOLOGY",
-		"fact": "Many viruses ride between hosts inside vectors like mosquitoes, ticks, or contaminated water.",
-		"strain": 2,
-	},
-	{
-		"title": "HOST SPECIFICITY",
-		"fact": "Most bacteriophages are picky specialists that only recognize a single species of bacteria.",
-		"strain": 1,
-	},
-	{
-		"title": "MEMORY CELLS",
-		"fact": "After clearing a bug, B and T memory cells stand guard so future encounters end much faster.",
-		"strain": 0,
-	},
+	{"title": "SARS-COV-2",    "fact": "Wears club-shaped spike proteins to latch onto host cells, earning its crown-like coronavirus name.",             "strain": 0,  "shape": 0, "color": 0},
+	{"title": "INFLUENZA A",   "fact": "Uses H spikes to enter cells and N stalks to escape, inspiring names like H1N1 and H3N2.",                       "strain": 1,  "shape": 1, "color": 1},
+	{"title": "ADENOVIRUS",    "fact": "Packs its DNA inside a sturdy 20-sided icosahedron tipped with knobbed docking fibers.",                         "strain": 2,  "shape": 2, "color": 2},
+	{"title": "RHINOVIRUS",    "fact": "The leading cause of the common cold; it thrives in the slightly cooler air of your nasal passages.",            "strain": 3,  "shape": 4, "color": 0},
+	{"title": "NOROVIRUS",     "fact": "Extremely contagious and hardy on surfaces; just a handful of viral particles can spark an outbreak.",           "strain": 4,  "shape": 4, "color": 1},
+	{"title": "ROTAVIRUS",     "fact": "Named after the Latin word for wheel because its double-layered capsid looks like a spoked tire.",               "strain": 5,  "shape": 5, "color": 2},
+	{"title": "MEASLES",       "fact": "One of the most contagious human viruses known, with an R0 estimated between 12 and 18.",                        "strain": 6,  "shape": 0, "color": 0},
+	{"title": "MUMPS",         "fact": "Targets salivary glands and spreads through respiratory droplets; sharply reduced by the MMR vaccine.",          "strain": 7,  "shape": 0, "color": 1},
+	{"title": "RUBELLA",       "fact": "Also called German measles; usually mild in kids, it is kept in check worldwide through vaccination.",           "strain": 8,  "shape": 6, "color": 2},
+	{"title": "RABIES",        "fact": "Has an unmistakable bullet-shaped rhabdovirus profile and travels silently along nerve pathways.",               "strain": 9,  "shape": 3, "color": 0},
+	{"title": "DENGUE",        "fact": "A mosquito-borne flavivirus with four serotypes, thriving in warm tropical climates worldwide.",                 "strain": 10, "shape": 6, "color": 1},
+	{"title": "ZIKA",          "fact": "First identified in Uganda's Zika Forest in 1947; spread primarily by daytime-biting Aedes mosquitoes.",         "strain": 11, "shape": 6, "color": 2},
+	{"title": "POLIOVIRUS",    "fact": "A tiny non-enveloped enterovirus brought to the brink of global eradication by vaccination campaigns.",            "strain": 12, "shape": 4, "color": 0},
+	{"title": "RSV",           "fact": "Stands for Respiratory Syncytial Virus because it causes infected airway cells to fuse together.",              "strain": 13, "shape": 1, "color": 1},
+	{"title": "PARAINFLUENZA", "fact": "A common respiratory virus unrelated to true flu, known for causing croup in young children.",                 "strain": 14, "shape": 1, "color": 2},
+	{"title": "WEST NILE",     "fact": "Cycles naturally between birds and mosquitoes; most human infections pass with mild or no symptoms.",            "strain": 15, "shape": 6, "color": 0},
+	{"title": "YELLOW FEVER",  "fact": "One of the earliest human viruses discovered; a single vaccine dose can protect for decades.",                   "strain": 16, "shape": 6, "color": 1},
+	{"title": "CHIKUNGUNYA",   "fact": "Its name comes from a Kimakonde word meaning to become contorted, describing its aching joint symptoms.",        "strain": 17, "shape": 6, "color": 2},
+	{"title": "HEPATITIS A",   "fact": "A hardy liver-targeting virus spread through contaminated food or water and prevented by a vaccine.",            "strain": 18, "shape": 4, "color": 0},
+	{"title": "EPSTEIN-BARR",  "fact": "A herpesvirus carried quietly by most adults worldwide; best known for causing mononucleosis.",                "strain": 19, "shape": 2, "color": 1},
+]
+
+## Middle paragraph: general immunology & epidemiology science notes (100% ASCII).
+const SCIENCE_NOTES: Array[String] = [
+	"Why a fever? Raising body heat speeds immune cells up and slows many viruses.",
+	"Soap molecules wedge into fatty viral envelopes and pop them in ~20 seconds.",
+	"Phages are friends! Bacteriophages hunt bacteria, not human cells.",
+	"R0 (R-naught) estimates how many people one case infects in a fresh group.",
+	"Herd immunity breaks transmission chains to protect vulnerable neighbors.",
+	"Y-shaped antibodies lock onto viral spikes to block entry and flag cleanup.",
+	"Non-enveloped viruses lack a fatty coat, lasting longer on dry surfaces.",
+	"Phage therapy uses harmless phages against antibiotic-resistant bacteria.",
+	"Infected cells release interferons to warn neighbors to lock down early.",
+	"After clearing a bug, B and T memory cells stand guard for next time.",
+	"Viruses can't copy alone - they hijack host ribosomes like a rented shop.",
+	"There are roughly 10^31 bacteriophages on Earth, mostly in the oceans.",
+	"Targeted antivirals block replication rather than killing host cells directly.",
+	"Cool, dry winter air keeps droplets suspended longer and slows clearance.",
+	"Small copying typos gradually reshape surface proteins (antigenic drift).",
+]
+
+## Bottom margin note (handwritten blue ink): crisp gameplay tips (100% ASCII).
+const TIPS: Array[String] = [
+	"Match 4 antiviral doses of the same color to neutralize a strain.",
+	"Only virus clears, chains, and multi-line combos heat the Fever Meter.",
+	"Hit 50% fever for 2x score! Drop speed ramps up as heat climbs.",
+	"At 100% fever, earn a 1x1 Antibody Orb to wipe one whole strain.",
+	"Antibody priority: down, up, left, right. Miss all four = WHIFF!",
+	"Rotate or slide a grounded pill to stall lock delay for tight tucks.",
+	"Chains count even on pill-only follow-up clears, heating the meter!",
+	"Antibody wipes never refill fever - earn the next one with skill.",
+	"Watch the viruses: only ones that would actually clear freak out!",
+	"Hard drop with Space (or D-Pad Up / Y) for instant placement.",
+	"Watch the Petri dish: each strain pops out once fully eradicated!",
+	"You can spin vertical into the neck - just clear a match or lose!",
 ]
 
 
@@ -111,21 +67,9 @@ static func get_note_for_level(level: int) -> Dictionary:
 	return NOTES[idx]
 
 
-## Second paragraph: concise gameplay tips & general immunology factoids (100% ASCII).
-const TIPS: Array[String] = [
-	"Match 4 antiviral doses of the same color to neutralize a strain.",
-	"Only virus clears, chains, and multi-line combos heat up the Fever Meter.",
-	"Hit 50% fever for 2x score! Fall speed ramps up smoothly as heat climbs.",
-	"At 100% fever, earn a 1x1 Antibody Orb to wipe every cell of one strain.",
-	"Antibody priority is down, up, left, then right. Miss all four and you whiff!",
-	"Rotate or slide a grounded capsule to stall its lock delay for tight tucks.",
-	"Real fever helps immune cells move faster while slowing viral replication.",
-	"Fun fact: bacteriophages mostly hunt bacteria, not us - no phages in this bottle!",
-	"Chains count even on pill-only follow-up clears, boosting your Fever Meter.",
-	"Antibody wipes never refill fever - you always earn the next one with skill.",
-	"Notice the Petri dish: each strain pops out with a fanfare once eradicated!",
-	"Targeted antivirals need a full therapeutic dose (4 in a row) to pop a bug.",
-]
+static func get_science_for_level(level: int) -> String:
+	var idx: int = maxi(0, level - 1) % SCIENCE_NOTES.size()
+	return SCIENCE_NOTES[idx]
 
 
 static func get_tip_for_level(level: int) -> String:
