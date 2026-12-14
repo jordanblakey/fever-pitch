@@ -70,6 +70,7 @@ var arr_timer: float = 0.0
 ## Active clear list & visual effects.
 var clearing_cells: Array[Vector2i] = []
 var last_match_lines: int = 0
+var predicted_panic_cells: Dictionary = {}
 var particles: Array[Dictionary] = []
 var delayed_pops: Array[Dictionary] = []
 var popups: Array[Dictionary] = []
@@ -1173,6 +1174,7 @@ func _draw() -> void:
 
 	_draw_bottle()
 	_draw_action_lines()
+	_update_predicted_panic()
 	_draw_locked_cells()
 
 	if state == GameConstants.State.FALLING:
@@ -1491,6 +1493,43 @@ func _draw_pill_half(center: Vector2, color_idx: int, alpha: float) -> void:
 	draw_circle(center + Vector2(-radius * 0.28, -radius * 0.30), radius * 0.25, Color(light.r, light.g, light.b, 0.72 * alpha))
 
 
+func _update_predicted_panic() -> void:
+	predicted_panic_cells.clear()
+	if state != GameConstants.State.FALLING:
+		return
+	var ghost_r: int = _get_ghost_row()
+	var ghost_cells: Array[Vector2i] = _get_capsule_cells(cap_col, ghost_r, cap_rot)
+	if cap_is_antibody:
+		var target_c: int = _get_antibody_target_color(ghost_cells)
+		if target_c >= 0:
+			for r in range(GameConstants.ROWS):
+				for c in range(GameConstants.COLS):
+					var cell: Dictionary = grid[r][c]
+					if cell["kind"] == GameConstants.CellKind.VIRUS and cell["color"] == target_c:
+						predicted_panic_cells[Vector2i(c, r)] = true
+		return
+
+	# Simulate dropping regular capsule halves at the ghost landing spot and check real 4-in-a-row clears!
+	var saved_lines: int = last_match_lines
+	var temp_placed: Array[Vector2i] = []
+	var colors: Array[int] = [cap_color_a, cap_color_b]
+	for i in range(ghost_cells.size()):
+		var pos: Vector2i = ghost_cells[i]
+		if _is_inside(pos.x, pos.y) and grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.EMPTY:
+			grid[pos.y][pos.x] = {"kind": GameConstants.CellKind.HALF, "color": colors[i], "pair_id": -1}
+			temp_placed.append(pos)
+
+	var matched: Array[Vector2i] = _find_matches()
+	for pos in matched:
+		if grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.VIRUS:
+			predicted_panic_cells[pos] = true
+
+	# Restore the board cleanly.
+	for pos in temp_placed:
+		grid[pos.y][pos.x] = _make_empty_cell()
+	last_match_lines = saved_lines
+
+
 func _get_virus_emote(grid_pos: Vector2i) -> int:
 	# 0 = idle/signature, 1 = panicked/scared, 2 = smug/laughing
 	if state == GameConstants.State.GAME_OVER:
@@ -1499,18 +1538,8 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 		return 1
 	if fever >= 75.0:
 		return 1
-	if state == GameConstants.State.FALLING:
-		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
-		if cap_is_antibody:
-			# Diegetic Antibody tell: panic ONLY for the exact color that would clear at the ghost landing spot!
-			var ghost_cells: Array[Vector2i] = _get_capsule_cells(cap_col, _get_ghost_row(), cap_rot)
-			var predicted_color: int = _get_antibody_target_color(ghost_cells)
-			return 1 if (predicted_color >= 0 and my_color == predicted_color) else 0
-		var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
-		var colors: Array[int] = [cap_color_a, cap_color_b]
-		for i in range(cells.size()):
-			if colors[i] == my_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
-				return 1
+	if state == GameConstants.State.FALLING and predicted_panic_cells.has(grid_pos):
+		return 1
 	return 0
 
 
