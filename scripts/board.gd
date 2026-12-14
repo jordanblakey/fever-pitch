@@ -616,7 +616,7 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 	_check_matches_or_spawn()
 
 
-func _trigger_antibody(cells: Array[Vector2i]) -> void:
+func _get_antibody_target_color(cells: Array[Vector2i]) -> int:
 	# Deterministic priority: vertical (down, then up), then left, then right.
 	var dirs: Array[Vector2i] = [
 		Vector2i(0, 1),
@@ -624,17 +624,18 @@ func _trigger_antibody(cells: Array[Vector2i]) -> void:
 		Vector2i(-1, 0),
 		Vector2i(1, 0),
 	]
-	var target_color: int = -1
 	for pos in cells:
 		for d in dirs:
 			var np: Vector2i = pos + d
 			if _is_inside(np.x, np.y):
 				var nc: int = int(grid[np.y][np.x]["color"])
 				if nc >= 0 and nc <= 2:
-					target_color = nc
-					break
-		if target_color >= 0:
-			break
+					return nc
+	return -1
+
+
+func _trigger_antibody(cells: Array[Vector2i]) -> void:
+	var target_color: int = _get_antibody_target_color(cells)
 
 	# Pop the antibody orb itself.
 	for pos in cells:
@@ -1499,12 +1500,16 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 	if fever >= 75.0:
 		return 1
 	if state == GameConstants.State.FALLING:
+		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
+		if cap_is_antibody:
+			# Diegetic Antibody tell: panic ONLY for the exact color that would clear at the ghost landing spot!
+			var ghost_cells: Array[Vector2i] = _get_capsule_cells(cap_col, _get_ghost_row(), cap_rot)
+			var predicted_color: int = _get_antibody_target_color(ghost_cells)
+			return 1 if (predicted_color >= 0 and my_color == predicted_color) else 0
 		var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
 		var colors: Array[int] = [cap_color_a, cap_color_b]
-		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
 		for i in range(cells.size()):
-			var threatens_color: bool = cap_is_antibody or (colors[i] == my_color)
-			if threatens_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
+			if colors[i] == my_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
 				return 1
 	return 0
 
