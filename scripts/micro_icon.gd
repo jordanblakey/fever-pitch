@@ -40,30 +40,34 @@ func _draw() -> void:
 			draw_circle(pos, r, dark)
 			draw_circle(pos, r * 0.85, col)
 			draw_circle(pos + Vector2(-5.0, -5.5), 2.5, Color(light.r, light.g, light.b, 0.6))
-		1: # T4 Bacteriophage (friendly helper!)
-			var head_c: Vector2 = pos + Vector2(0.0, -4.5)
-			var head_r: float = 11.5
-			var neck_top: Vector2 = head_c + Vector2(0.0, 8.5)
-			var neck_bot: Vector2 = pos + Vector2(0.0, 11.5)
-			draw_line(neck_top, neck_bot, dark, 5.5, true)
-			draw_line(neck_top, neck_bot, col, 2.8, true)
-			for side in [-1.0, 1.0]:
-				for tier in [0.0, 1.0]:
-					var swing: float = sin(_time * 4.5 + tier * 1.4 + side) * 1.6
-					var knee: Vector2 = neck_bot + Vector2(side * (9.5 + tier * 3.0), -1.5 + swing * 0.4)
-					var foot: Vector2 = neck_bot + Vector2(side * (15.5 + tier * 2.5), 6.5 + swing)
-					draw_line(neck_bot, knee, dark, 2.2, true)
-					draw_line(knee, foot, dark, 2.0, true)
-					draw_circle(foot, 1.4, col)
-			var hex := PackedVector2Array()
-			var hex_in := PackedVector2Array()
-			for i in range(6):
-				var a: float = float(i) * (TAU / 6.0) - PI * 0.5
-				hex.append(head_c + Vector2(cos(a), sin(a)) * head_r)
-				hex_in.append(head_c + Vector2(cos(a), sin(a)) * (head_r * 0.82))
-			draw_colored_polygon(hex, dark)
-			draw_colored_polygon(hex_in, col)
-			draw_circle(head_c + Vector2(-3.5, -4.0), 2.0, Color(light.r, light.g, light.b, 0.65))
+		1: # Influenza (Flu)
+			var rx: float = 19.0
+			var ry: float = 14.0
+			for i in range(10):
+				var a: float = float(i) * (TAU / 10.0) + _time * 0.2
+				var base := pos + Vector2(cos(a) * rx * 0.82, sin(a) * ry * 0.82)
+				var tip := pos + Vector2(cos(a) * (rx + 5.5), sin(a) * (ry + 5.5))
+				draw_line(base, tip, dark, 2.4, true)
+				if i % 2 == 0:
+					var perp := Vector2(-sin(a), cos(a)) * 2.8
+					draw_colored_polygon(PackedVector2Array([
+						tip + Vector2(cos(a), sin(a)) * 2.2,
+						tip - Vector2(cos(a), sin(a)) * 1.8 + perp,
+						tip - Vector2(cos(a), sin(a)) * 1.8 - perp,
+					]), col)
+				else:
+					var perp := Vector2(-sin(a), cos(a)) * 3.0
+					draw_line(tip - perp, tip + perp, dark, 3.6, true)
+					draw_line(tip - perp, tip + perp, col, 2.0, true)
+			var pts := PackedVector2Array()
+			var pts_in := PackedVector2Array()
+			for i in range(16):
+				var a: float = float(i) * (TAU / 16.0)
+				pts.append(pos + Vector2(cos(a) * rx, sin(a) * ry))
+				pts_in.append(pos + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.84))
+			draw_colored_polygon(pts, dark)
+			draw_colored_polygon(pts_in, col)
+			draw_circle(pos + Vector2(-6.0, -5.0), 2.3, Color(light.r, light.g, light.b, 0.6))
 		_: # Adenovirus
 			var verts := PackedVector2Array()
 			var verts_in := PackedVector2Array()

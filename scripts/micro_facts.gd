@@ -9,8 +9,8 @@ const NOTES: Array[Dictionary] = [
 		"strain": 0,
 	},
 	{
-		"title": "PHAGES ARE FRIENDS",
-		"fact": "Bacteriophages look like tiny lunar landers and mostly hunt bacteria, not human cells.",
+		"title": "H & N SPIKES (FLU)",
+		"fact": "Influenza wears two proteins: H helps it enter cells, and N helps new viruses escape. That is where names like H1N1 come from!",
 		"strain": 1,
 	},
 	{
@@ -64,8 +64,8 @@ const NOTES: Array[Dictionary] = [
 		"strain": 2,
 	},
 	{
-		"title": "INJECTION SYRINGE",
-		"fact": "A T4 phage contracts its tail sheath like a spring to inject its DNA straight through a bacterial wall.",
+		"title": "FLU'S 8 SEGMENTS",
+		"fact": "Influenza stores its genome in 8 separate RNA segments, so two strains can swap pieces like a deck of cards.",
 		"strain": 1,
 	},
 	{

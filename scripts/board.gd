@@ -1074,38 +1074,41 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 			draw_circle(pos, r * 0.85, col)
 			draw_circle(pos + Vector2(-r * 0.32, -r * 0.36), 2.5, Color(light.r, light.g, light.b, 0.55))
 
-		1: # Yellow / Amber: T4 Bacteriophage (hexagonal capsid head + scurrying spider legs)
-			var head_c: Vector2 = pos + Vector2(0.0, -r * 0.24)
-			var head_r: float = r * 0.74
-			var neck_top: Vector2 = head_c + Vector2(0.0, head_r * 0.75)
-			var neck_bot: Vector2 = pos + Vector2(0.0, r * 0.62)
-			# Tail sheath & collar.
-			draw_line(neck_top, neck_bot, dark, 6.0, true)
-			draw_line(neck_top, neck_bot, col, 3.2, true)
-			# 4 articulated tail fibers (wiggling legs).
-			for side in [-1.0, 1.0]:
-				for tier in [0.0, 1.0]:
-					var swing: float = sin(phase * 1.6 + tier * 1.4 + side) * 2.2
-					var knee: Vector2 = neck_bot + Vector2(side * (r * (0.58 + tier * 0.16)), -r * (0.10 - tier * 0.18) + swing * 0.5)
-					var foot: Vector2 = neck_bot + Vector2(side * (r * (0.95 + tier * 0.18)), r * (0.42 + tier * 0.08) + swing)
-					draw_line(neck_bot, knee, dark, 2.4, true)
-					draw_line(knee, foot, dark, 2.2, true)
-					draw_circle(foot, 1.5, col)
-			# Hexagonal capsid head.
-			var hex := PackedVector2Array()
-			for i in range(6):
-				var a: float = float(i) * (TAU / 6.0) - PI * 0.5
-				hex.append(head_c + Vector2(cos(a), sin(a)) * head_r)
-			draw_colored_polygon(hex, dark)
-			var hex_in := PackedVector2Array()
-			for i in range(6):
-				var a: float = float(i) * (TAU / 6.0) - PI * 0.5
-				hex_in.append(head_c + Vector2(cos(a), sin(a)) * (head_r * 0.82))
-			draw_colored_polygon(hex_in, col)
-			draw_circle(head_c + Vector2(-head_r * 0.28, -head_r * 0.34), 2.1, Color(light.r, light.g, light.b, 0.65))
-			# Shift face center up onto the phage head.
-			pos = head_c
-			r = head_r * 0.92
+		1: # Yellow / Amber: Influenza (Flu) — tilted ovoid with alternating HA (spike) & NA (T-stalk) proteins
+			var tilt: float = sin(phase * 0.7) * 0.14
+			draw_set_transform(pos, tilt, Vector2.ONE)
+			var rx: float = r * 1.06
+			var ry: float = r * 0.78
+			# Alternating HA (pointed spike) and NA (flat square-cap mushroom) glycoproteins.
+			for i in range(10):
+				var a: float = float(i) * (TAU / 10.0)
+				var base := Vector2(cos(a) * rx * 0.82, sin(a) * ry * 0.82)
+				var tip := Vector2(cos(a) * (rx + 5.2), sin(a) * (ry + 5.2))
+				draw_line(base, tip, dark, 2.5, true)
+				if i % 2 == 0:
+					# HA spike triangle tip.
+					var perp := Vector2(-sin(a), cos(a)) * 2.8
+					draw_colored_polygon(PackedVector2Array([
+						tip + Vector2(cos(a), sin(a)) * 2.2,
+						tip - Vector2(cos(a), sin(a)) * 1.8 + perp,
+						tip - Vector2(cos(a), sin(a)) * 1.8 - perp,
+					]), col)
+				else:
+					# NA flat T-cap.
+					var perp := Vector2(-sin(a), cos(a)) * 3.0
+					draw_line(tip - perp, tip + perp, dark, 3.6, true)
+					draw_line(tip - perp, tip + perp, col, 2.0, true)
+			# Slightly squashed ovoid envelope.
+			var pts := PackedVector2Array()
+			var pts_in := PackedVector2Array()
+			for i in range(16):
+				var a: float = float(i) * (TAU / 16.0)
+				pts.append(Vector2(cos(a) * rx, sin(a) * ry))
+				pts_in.append(Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.84))
+			draw_colored_polygon(pts, dark)
+			draw_colored_polygon(pts_in, col)
+			draw_circle(Vector2(-rx * 0.34, -ry * 0.36), 2.3, Color(light.r, light.g, light.b, 0.6))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		_: # Mint / Cyan: Adenovirus (faceted icosahedron + long knobbed antenna fibers)
 			var sides: int = 6
