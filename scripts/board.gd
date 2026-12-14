@@ -444,8 +444,8 @@ func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
 				"width": w,
 				"alpha": a,
 				"color": streak_col,
-				"life": 0.20,
-				"max_life": 0.20,
+				"life": 0.09,
+				"max_life": 0.09,
 			})
 
 
@@ -1092,12 +1092,12 @@ func _draw_clearing_flash() -> void:
 func _draw_action_lines() -> void:
 	for line in action_lines:
 		var t: float = clampf(line["life"] / line["max_life"], 0.0, 1.0)
+		var fade: float = t * t
 		var col: Color = line["color"]
-		col.a = float(line["alpha"]) * t
-		var y_top: float = lerpf(float(line["y_bot"]), float(line["y_top"]), t)
+		col.a = float(line["alpha"]) * fade
 		var x: float = float(line["x"])
-		var w: float = float(line["width"]) * lerpf(0.35, 1.0, t)
-		draw_line(Vector2(x, y_top), Vector2(x, float(line["y_bot"])), col, w, true)
+		var w: float = float(line["width"]) * lerpf(0.55, 1.0, fade)
+		draw_line(Vector2(x, float(line["y_top"])), Vector2(x, float(line["y_bot"])), col, w, true)
 
 
 func _draw_particles() -> void:
