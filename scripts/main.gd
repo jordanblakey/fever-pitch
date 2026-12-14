@@ -21,6 +21,8 @@ enum PauseView {
 @onready var virus_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/VirusValue
 @onready var fever_bar: ProgressBar = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverBar
 @onready var fever_status: Label = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverStatus
+@onready var left_panel: VBoxContainer = $MainLayout/LeftPanel
+@onready var lab_note_card: Control = $MainLayout/LeftPanel/LabNoteCard
 @onready var micro_icon: MicroIcon = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/MicroIcon
 @onready var note_kicker: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/Kicker
 @onready var note_title: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/NoteTitle
@@ -77,6 +79,7 @@ enum PauseView {
 @onready var antibody_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3/AntibodyBtn
 @onready var spin_lab_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/SpinLabBackButton
 
+var _clipboard_lifted: bool = false
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
 var pause_view: PauseView = PauseView.MENU
@@ -317,9 +320,27 @@ func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
 	next_preview.set_capsule(color_a, color_b)
 
 
+func _set_clipboard_lifted(lifted: bool) -> void:
+	if lifted == _clipboard_lifted:
+		return
+	_clipboard_lifted = lifted
+	if lifted:
+		var g_rect: Rect2 = lab_note_card.get_global_rect()
+		lab_note_card.reparent(overlay, false)
+		overlay.move_child(lab_note_card, 0)
+		lab_note_card.top_level = true
+		lab_note_card.global_position = g_rect.position
+		lab_note_card.size = g_rect.size
+	else:
+		lab_note_card.top_level = false
+		lab_note_card.reparent(left_panel, false)
+		left_panel.move_child(lab_note_card, mini(3, left_panel.get_child_count() - 1))
+
+
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
 	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
+	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED)
 	pause_menu_box.visible = false
 	settings_box.visible = false
 	controls_box.visible = false
