@@ -75,6 +75,8 @@ const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
 static var show_ghost: bool = true
 static var screen_shake: bool = true
+static var music_enabled: bool = true
+static var sfx_enabled: bool = true
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -86,6 +88,8 @@ static func load_save() -> Dictionary:
 		return {"level": 1, "high_score": 0}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
+	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
+	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
 	return {
 		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
@@ -103,4 +107,6 @@ static func save_settings() -> void:
 	cfg.load(SAVE_PATH)
 	cfg.set_value("settings", "show_ghost", show_ghost)
 	cfg.set_value("settings", "screen_shake", screen_shake)
+	cfg.set_value("settings", "music_enabled", music_enabled)
+	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.save(SAVE_PATH)

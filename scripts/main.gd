@@ -5,6 +5,7 @@ const SPLASH_SCENE_PATH: String = "res://scenes/splash.tscn"
 enum PauseView {
 	MENU,
 	SETTINGS,
+	CONTROLS,
 	DEBUG,
 }
 
@@ -32,9 +33,15 @@ enum PauseView {
 @onready var main_menu_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/MainMenuButton
 
 @onready var settings_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SettingsBox
+@onready var music_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/MusicToggle
+@onready var sfx_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/SfxToggle
 @onready var ghost_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GhostToggle
 @onready var shake_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/ShakeToggle
+@onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
+
+@onready var controls_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox
+@onready var controls_back_btn: Button = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsBackButton
 
 @onready var debug_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/DebugBox
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
@@ -66,10 +73,14 @@ func _ready() -> void:
 	settings_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	main_menu_btn.pressed.connect(_on_main_menu_pressed)
 
-	# Settings wiring.
+	# Settings & Controls wiring.
+	music_toggle.toggled.connect(_on_music_toggled)
+	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	ghost_toggle.toggled.connect(_on_ghost_toggled)
 	shake_toggle.toggled.connect(_on_shake_toggled)
+	controls_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.CONTROLS))
 	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
+	controls_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 
 	# Debug menu is strictly excluded from release builds.
 	if OS.is_debug_build():
@@ -87,6 +98,8 @@ func _ready() -> void:
 	var save_data: Dictionary = GameConstants.load_save()
 	high_score = int(save_data["high_score"])
 	high_score_value.text = "%d" % high_score
+	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
+	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
 	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
 
@@ -132,6 +145,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
 	pause_menu_box.visible = false
 	settings_box.visible = false
+	controls_box.visible = false
 	debug_box.visible = false
 
 	match new_state:
@@ -179,6 +193,7 @@ func _show_pause_view(view: PauseView) -> void:
 
 	pause_menu_box.visible = (view == PauseView.MENU)
 	settings_box.visible = (view == PauseView.SETTINGS)
+	controls_box.visible = (view == PauseView.CONTROLS)
 	debug_box.visible = (view == PauseView.DEBUG and OS.is_debug_build())
 
 	match view:
@@ -189,11 +204,31 @@ func _show_pause_view(view: PauseView) -> void:
 		PauseView.SETTINGS:
 			overlay_title.text = "SETTINGS"
 			overlay_subtitle.text = "Saved automatically."
-			ghost_toggle.grab_focus()
+			music_toggle.grab_focus()
+		PauseView.CONTROLS:
+			overlay_title.text = "CONTROLS"
+			overlay_subtitle.text = "Keyboard layout."
+			controls_back_btn.grab_focus()
 		PauseView.DEBUG:
 			overlay_title.text = "DEBUG"
 			overlay_subtitle.text = "Debug builds only."
 			clear_viruses_btn.grab_focus()
+
+
+func _on_music_toggled(enabled: bool) -> void:
+	GameConstants.music_enabled = enabled
+	var bus_idx: int = AudioServer.get_bus_index("Music")
+	if bus_idx >= 0:
+		AudioServer.set_bus_mute(bus_idx, not enabled)
+	GameConstants.save_settings()
+
+
+func _on_sfx_toggled(enabled: bool) -> void:
+	GameConstants.sfx_enabled = enabled
+	var bus_idx: int = AudioServer.get_bus_index("SFX")
+	if bus_idx >= 0:
+		AudioServer.set_bus_mute(bus_idx, not enabled)
+	GameConstants.save_settings()
 
 
 func _on_ghost_toggled(enabled: bool) -> void:

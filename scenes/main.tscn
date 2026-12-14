@@ -391,7 +391,17 @@ text = "Main Menu"
 [node name="SettingsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
+
+[node name="MusicToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+layout_mode = 2
+button_pressed = true
+text = "Music"
+
+[node name="SfxToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+layout_mode = 2
+button_pressed = true
+text = "SFX"
 
 [node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
 layout_mode = 2
@@ -403,7 +413,36 @@ layout_mode = 2
 button_pressed = true
 text = "Screen Shake"
 
+[node name="ControlsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Controls"
+
 [node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Back"
+
+[node name="ControlsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsInfo" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 1, 0.95)
+theme_override_font_sizes/font_size = 15
+text = "Left / Right or A / D   Move
+Down or S               Soft Drop
+Space                   Hard Drop
+Up / X / W              Rotate CW
+Z                       Rotate CCW
+P / Esc                 Pause / Resume
+R                       Restart Level"
+
+[node name="ControlsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
