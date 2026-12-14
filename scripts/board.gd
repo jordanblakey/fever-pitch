@@ -66,6 +66,7 @@ var arr_timer: float = 0.0
 
 ## Active clear list & visual effects.
 var clearing_cells: Array[Vector2i] = []
+var last_match_lines: int = 0
 var particles: Array[Dictionary] = []
 var delayed_pops: Array[Dictionary] = []
 var popups: Array[Dictionary] = []
@@ -620,6 +621,7 @@ func _check_matches_or_spawn() -> void:
 
 func _find_matches() -> Array[Vector2i]:
 	var marked: Dictionary = {}
+	var lines_found: int = 0
 
 	# Horizontal runs of 4+.
 	for r in range(GameConstants.ROWS):
@@ -633,6 +635,7 @@ func _find_matches() -> Array[Vector2i]:
 			while end_c < GameConstants.COLS and grid[r][end_c]["color"] == color:
 				end_c += 1
 			if end_c - c >= 4:
+				lines_found += 1
 				for k in range(c, end_c):
 					marked[Vector2i(k, r)] = true
 			c = end_c
@@ -649,10 +652,12 @@ func _find_matches() -> Array[Vector2i]:
 			while end_r < GameConstants.ROWS and grid[end_r][c]["color"] == color:
 				end_r += 1
 			if end_r - r >= 4:
+				lines_found += 1
 				for k in range(r, end_r):
 					marked[Vector2i(c, k)] = true
 			r = end_r
 
+	last_match_lines = lines_found
 	var result: Array[Vector2i] = []
 	for pos in marked.keys():
 		result.append(pos)
@@ -719,9 +724,17 @@ func _finish_clear() -> void:
 		antibody_clearing = false
 		fever = 0.0
 	else:
+		var fever_gain: float = 0.0
 		if cleared_viruses > 0:
+			fever_gain += float(cleared_viruses) * 10.5
+		if chain_count >= 2:
+			fever_gain += float(chain_count - 1) * 13.5
+		if last_match_lines >= 2:
+			fever_gain += float(last_match_lines - 1) * 12.0
+		last_match_lines = 0
+		if fever_gain > 0.0:
 			var prev_fever: float = fever
-			fever = minf(100.0, fever + float(cleared_viruses) * 10.5 + float(chain_count - 1) * 13.5)
+			fever = minf(100.0, fever + fever_gain)
 			if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
 				next_is_antibody = true
 				next_antibody_changed.emit(true)
