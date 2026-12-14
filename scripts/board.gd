@@ -107,6 +107,7 @@ func toggle_pause() -> void:
 func _setup_level(target_level: int) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
+	fever = 0.0
 	_generate_viruses(target_level)
 	_roll_next_capsule()
 	_spawn_capsule()
@@ -721,6 +722,14 @@ func debug_max_fever() -> void:
 	if not OS.is_debug_build():
 		return
 	fever = 100.0
+	_emit_stats()
+	queue_redraw()
+
+
+func debug_zero_fever() -> void:
+	if not OS.is_debug_build():
+		return
+	fever = 0.0
 	_emit_stats()
 	queue_redraw()
 

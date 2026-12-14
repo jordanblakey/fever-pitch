@@ -668,6 +668,11 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Max Fever (100%)"
 
+[node name="ZeroFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Zero Fever (0%)"
+
 [node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2

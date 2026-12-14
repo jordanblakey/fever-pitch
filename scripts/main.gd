@@ -58,6 +58,7 @@ enum PauseView {
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
 @onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
 @onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/MaxFeverButton
+@onready var zero_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ZeroFeverButton
 @onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/GameOverDebugButton
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
@@ -111,6 +112,7 @@ func _ready() -> void:
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
+		zero_fever_btn.pressed.connect(board.debug_zero_fever)
 		game_over_debug_btn.pressed.connect(board.debug_trigger_game_over)
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	else:
