@@ -38,7 +38,7 @@ func _draw() -> void:
 
 	# Arrange the 3 strains evenly on an orbit and slowly rotate them CCW around the dish.
 	var orbit_r: float = dish_r * 0.44
-	var orbit_speed: float = 0.035
+	var orbit_speed: float = 0.07
 	var anchors: Array[Vector2] = []
 	for i in range(3):
 		var a: float = -PI * 0.5 + float(i) * (TAU / 3.0) - _time * orbit_speed
