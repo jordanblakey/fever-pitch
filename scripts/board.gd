@@ -312,16 +312,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("move_left"):
-		move_dir = -1
-		das_timer = 0.0
-		arr_timer = 0.0
-		_try_move(-1, 0)
+		if move_dir != -1:
+			move_dir = -1
+			das_timer = 0.0
+			arr_timer = 0.0
+			_try_move(-1, 0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_right"):
-		move_dir = 1
-		das_timer = 0.0
-		arr_timer = 0.0
-		_try_move(1, 0)
+		if move_dir != 1:
+			move_dir = 1
+			das_timer = 0.0
+			arr_timer = 0.0
+			_try_move(1, 0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_released("move_left") and move_dir == -1:
 		move_dir = 1 if Input.is_action_pressed("move_right") else 0
@@ -1070,13 +1072,34 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 	else:
 		# Distinct idle personalities (pure body language!):
 		match color_idx:
-			0: # Covid: ANGRY / SEETHING (clenches inward tighter and shakes harder as it compresses)
+			0: # Covid: ANGRY / SEETHING (randomly spaced clench-trembles alternating with side-to-side head shakes)
 				phase = base_phase * 4.5
-				var clench: float = pow(maxf(0.0, sin(base_phase * 2.2)), 1.6)
-				squash = 1.0 - clench * 0.14
-				flare = 1.0 - clench * 0.16
-				jitter_x = sin(base_phase * 42.0) * clench * 2.1
-				bob = sin(base_phase * 31.0) * clench * 0.8
+				var window_idx: int = int(floor((anim_time + float(seed_offset) * 1.13) / 3.4))
+				var local_t: float = fposmod(anim_time + float(seed_offset) * 1.13, 3.4)
+				# Pseudo-random delay and mode per cell window so viruses never sync up.
+				var h: float = fposmod(sin(float(window_idx * 127 + seed_offset * 311)) * 43758.5453, 1.0)
+				var h2: float = fposmod(sin(float(window_idx * 269 + seed_offset * 193)) * 12731.231, 1.0)
+				var start_delay: float = 0.35 + h * 1.55
+				var dur: float = 0.95
+				if local_t >= start_delay and local_t < start_delay + dur:
+					var u: float = (local_t - start_delay) / dur
+					var env: float = sin(u * PI)
+					if h2 < 0.60:
+						# Idle A: tight clench inward + trembling harder at peak compression.
+						var clench: float = pow(env, 1.2)
+						squash = 1.0 - clench * 0.14
+						flare = 1.0 - clench * 0.16
+						jitter_x = sin(anim_time * 46.0 + float(seed_offset)) * clench * 2.2
+						bob = sin(anim_time * 34.0 + float(seed_offset)) * clench * 0.8
+					else:
+						# Idle B: grumpy side-to-side "nah" head shake.
+						jitter_x = sin(u * TAU * 3.0) * env * 2.6
+						squash = 1.0 - env * 0.04
+						flare = 1.0 - env * 0.06
+				else:
+					# Calm breathing between outbursts.
+					squash = 1.0 + sin(base_phase * 2.2) * 0.03
+					flare = 1.0
 			1: # Flu: EBULLIENT / HYPER (bubbly double-hop bounce + lively wiggle)
 				phase = base_phase * 6.2
 				bob = -absf(sin(phase)) * 3.6
