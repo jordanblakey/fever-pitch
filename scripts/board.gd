@@ -28,6 +28,7 @@ var viruses_left: int = 0
 var active_strains: Array[Dictionary] = []
 var eradicated_colors: Array[bool] = [false, false, false]
 var debug_slow_fall: bool = false
+var debug_spin_case: String = ""
 
 ## Active falling capsule.
 var cap_col: int = GameConstants.SPAWN_COL
@@ -94,6 +95,7 @@ func _ready() -> void:
 
 func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
 	debug_slow_fall = false
+	debug_spin_case = ""
 	level = clampi(start_level, 1, 20)
 	score = 0
 	fever = 0.0
@@ -107,6 +109,8 @@ func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
 
 
 func start_next_level() -> void:
+	debug_slow_fall = false
+	debug_spin_case = ""
 	level = mini(20, level + 1)
 	chain_count = 0
 	clearing_cells.clear()
@@ -990,6 +994,7 @@ func debug_load_spin_case(case_id: String) -> void:
 	popups.clear()
 	action_lines.clear()
 	debug_slow_fall = true
+	debug_spin_case = case_id
 	cap_is_antibody = false
 	next_is_antibody = false
 	antibody_clearing = false
@@ -1012,26 +1017,26 @@ func debug_load_spin_case(case_id: String) -> void:
 
 	match case_id:
 		"overhang":
-			# Ceiling right above the capsule, open space below -> should tuck DOWN (0, 1)!
+			# Alternating checker shelf (never self-matches 4-in-a-row!) right above capsule.
 			for c in range(2, 6):
-				put_single.call(c, 8, 1)
+				put_single.call(c, 8, 1 if c % 2 == 0 else 2)
 			put_virus.call(1, 14, 0)
 			put_virus.call(6, 14, 2)
 			cap_col = 3
 			cap_row = 9
 		"walls":
-			# Tall pillars flanking a wide gap to test left/right wall kicks cleanly.
+			# Alternating-color pillars flanking a wide gap (never self-matches!).
 			for r in range(8, 16):
-				put_single.call(2, r, 1)
-				put_single.call(6, r, 1)
+				put_single.call(2, r, 1 if r % 2 == 0 else 2)
+				put_single.call(6, r, 1 if r % 2 == 0 else 0)
 			put_virus.call(1, 15, 0)
 			cap_col = 5
 			cap_row = 10
 		"chimney":
-			# Tight 1-wide vertical chute in col 4.
+			# Tight 1-wide vertical chute in col 4 (alternating colors, never self-matches!).
 			for r in range(7, 16):
-				put_single.call(3, r, 1)
-				put_single.call(5, r, 1)
+				put_single.call(3, r, 1 if r % 2 == 0 else 0)
+				put_single.call(5, r, 1 if r % 2 == 0 else 2)
 			put_virus.call(4, 15, 2)
 			cap_col = 3
 			cap_row = 5
@@ -1044,8 +1049,8 @@ func debug_load_spin_case(case_id: String) -> void:
 		"neck":
 			# High stack right under bottle neck -> rotate vertical into row -1 (3 reds primed to clear!).
 			for r in range(4, 16):
-				put_single.call(2, r, 1)
-				put_single.call(5, r, 1)
+				put_single.call(2, r, 1 if r % 2 == 0 else 2)
+				put_single.call(5, r, 1 if r % 2 == 0 else 2)
 			put_single.call(3, 3, 0)
 			put_single.call(3, 2, 0)
 			put_virus.call(3, 1, 0)

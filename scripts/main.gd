@@ -167,6 +167,14 @@ func _ready() -> void:
 		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
 		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
 		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
+		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
+		overhang_btn.pressed.connect(func() -> void: _launch_spin_case("overhang", "OVERHANG TUCK", "Rotate horizontal to vertical directly under the yellow shelf.", "Expect: tucks DOWN (0, 1) underneath instead of popping on top."))
+		walls_btn.pressed.connect(func() -> void: _launch_spin_case("walls", "WALL KICKS", "Slide beside either pillar and rotate vertical to horizontal.", "Expect: kicks LEFT first, then RIGHT when space is open."))
+		chimney_btn.pressed.connect(func() -> void: _launch_spin_case("chimney", "1-WIDE CHIMNEY", "Flip vertical and slide down the 1-wide chute in col 4.", "Expect: cannot flip horizontal inside the narrow chute."))
+		floor_btn.pressed.connect(func() -> void: _launch_spin_case("floor", "FLOOR KICK", "Rotate horizontal to vertical while resting on row 15.", "Expect: down is blocked, so it kicks UP (0, -1) cleanly."))
+		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
+		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
+		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
@@ -507,6 +515,9 @@ func _on_main_menu_pressed() -> void:
 
 
 func _on_primary_pressed() -> void:
+	if current_state in [GameConstants.State.GAME_OVER, GameConstants.State.STAGE_CLEAR] and board.debug_spin_case != "":
+		board.debug_load_spin_case(board.debug_spin_case)
+		return
 	match current_state:
 		GameConstants.State.READY:
 			board.start_new_game(1)
@@ -519,6 +530,9 @@ func _on_primary_pressed() -> void:
 
 
 func _on_secondary_pressed() -> void:
+	if current_state in [GameConstants.State.PAUSED, GameConstants.State.STAGE_CLEAR] and board.debug_spin_case != "":
+		board.debug_load_spin_case(board.debug_spin_case)
+		return
 	match current_state:
 		GameConstants.State.PAUSED, GameConstants.State.STAGE_CLEAR:
 			board.start_new_game(board.level, true)
