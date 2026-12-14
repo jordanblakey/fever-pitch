@@ -27,7 +27,7 @@ enum PauseView {
 @onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
-@onready var pause_microscopy: PauseMicroscopy = $Overlay/PauseMicroscopy
+@onready var pause_microscopy: PauseMicroscopy = $PauseMicroscopy
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
 @onready var overlay_subtitle: Label = $Overlay/Center/Card/Margin/VBox/Subtitle
 @onready var level_row: HBoxContainer = $Overlay/Center/Card/Margin/VBox/LevelRow

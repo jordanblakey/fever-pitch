@@ -161,8 +161,8 @@ func _process(delta: float) -> void:
 		_pause_elapsed += delta
 
 	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
-	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.14 * ease_f)
-	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.24 * ease_f)
+	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.24 * ease_f)
+	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.36 * ease_f)
 
 	var vp: Vector2 = size if size.x > 10.0 else Vector2(1280.0, 720.0)
 	for d in _drifters:
