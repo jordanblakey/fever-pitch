@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/petri_dish.gd" id="7_petri"]
 [ext_resource type="Script" path="res://scripts/pause_microscopy.gd" id="8_microscopy"]
 [ext_resource type="Shader" path="res://shaders/pause_blur.gdshader" id="9_blur"]
+[ext_resource type="Script" path="res://scripts/clear_sparkle.gd" id="10_sparkle"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("9_blur")
@@ -357,6 +358,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(1, 1, 1, 1)
+
+[node name="ClearSparkle" type="Control" parent="Overlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_sparkle")
 
 [node name="Center" type="CenterContainer" parent="Overlay"]
 layout_mode = 1

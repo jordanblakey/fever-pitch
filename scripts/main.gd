@@ -31,6 +31,7 @@ enum PauseView {
 @onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
+@onready var clear_sparkle: ClearSparkle = $Overlay/ClearSparkle
 @onready var pause_microscopy: PauseMicroscopy = $PauseMicroscopy
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
 @onready var overlay_subtitle: Label = $Overlay/Center/Card/Margin/VBox/Subtitle
@@ -353,6 +354,7 @@ func _set_clipboard_lifted(lifted: bool) -> void:
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
 	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
+	clear_sparkle.set_active(new_state == GameConstants.State.STAGE_CLEAR)
 	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
 	pause_menu_box.visible = false
 	settings_box.visible = false
