@@ -114,7 +114,9 @@ func _setup_level(target_level: int) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
-	active_strains = Strains.roll_roster(rng)
+	var note: Dictionary = MicroFacts.get_note_for_level(target_level)
+	var featured_idx: int = int(note.get("strain", -1))
+	active_strains = Strains.roll_roster(rng, featured_idx)
 	strains_changed.emit(active_strains)
 	_generate_viruses(target_level)
 	_roll_next_capsule()

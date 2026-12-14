@@ -30,20 +30,33 @@ const ROSTER: Array[Dictionary] = [
 const PERSONALITY_NAMES: Array[String] = ["Seething", "Hyper", "Sleepy"]
 
 
-static func roll_roster(rng: RandomNumberGenerator) -> Array[Dictionary]:
-	var indices: Array[int] = []
+static func roll_roster(rng: RandomNumberGenerator, featured_idx: int = -1) -> Array[Dictionary]:
+	var pool: Array[int] = []
 	for i in range(ROSTER.size()):
-		indices.append(i)
-	# Fisher-Yates shuffle using game RNG.
-	for i in range(indices.size() - 1, 0, -1):
+		if i != featured_idx:
+			pool.append(i)
+	# Fisher-Yates shuffle remaining strains.
+	for i in range(pool.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
-		var tmp: int = indices[i]
-		indices[i] = indices[j]
-		indices[j] = tmp
+		var tmp: int = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+
+	var chosen: Array[int] = [-1, -1, -1]
+	var slot_for_featured: int = -1
+	if featured_idx >= 0 and featured_idx < ROSTER.size():
+		slot_for_featured = featured_idx % 3
+		chosen[slot_for_featured] = featured_idx
+
+	var p_cursor: int = 0
+	for s in range(3):
+		if chosen[s] < 0:
+			chosen[s] = pool[p_cursor]
+			p_cursor += 1
 
 	var result: Array[Dictionary] = []
 	for color_idx in range(3):
-		var base: Dictionary = ROSTER[indices[color_idx]]
+		var base: Dictionary = ROSTER[chosen[color_idx]]
 		var personality: int = rng.randi_range(0, 2)
 		result.append({
 			"name": String(base["name"]),
