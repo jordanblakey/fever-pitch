@@ -80,6 +80,7 @@ enum PauseView {
 @onready var spin_lab_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/SpinLabBackButton
 
 var _clipboard_lifted: bool = false
+var _clipboard_spacer: Control = null
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
 var pause_view: PauseView = PauseView.MENU
@@ -326,15 +327,27 @@ func _set_clipboard_lifted(lifted: bool) -> void:
 	_clipboard_lifted = lifted
 	if lifted:
 		var g_rect: Rect2 = lab_note_card.get_global_rect()
+		var slot_idx: int = lab_note_card.get_index()
+		_clipboard_spacer = Control.new()
+		_clipboard_spacer.custom_minimum_size = g_rect.size
+		_clipboard_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		left_panel.add_child(_clipboard_spacer)
+		left_panel.move_child(_clipboard_spacer, slot_idx)
+
 		lab_note_card.reparent(overlay, false)
 		overlay.move_child(lab_note_card, 0)
 		lab_note_card.top_level = true
 		lab_note_card.global_position = g_rect.position
 		lab_note_card.size = g_rect.size
 	else:
+		var restore_idx: int = mini(3, left_panel.get_child_count())
+		if _clipboard_spacer != null and is_instance_valid(_clipboard_spacer):
+			restore_idx = _clipboard_spacer.get_index()
+			_clipboard_spacer.queue_free()
+			_clipboard_spacer = null
 		lab_note_card.top_level = false
 		lab_note_card.reparent(left_panel, false)
-		left_panel.move_child(lab_note_card, mini(3, left_panel.get_child_count() - 1))
+		left_panel.move_child(lab_note_card, restore_idx)
 
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
