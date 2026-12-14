@@ -138,13 +138,27 @@ func _reset_offscreen() -> void:
 		d["phase"] = _rng.randf_range(0.0, TAU)
 		d["phase_speed"] = _rng.randf_range(0.24, 0.58)
 		var pad: float = node.radius * 1.6
-		var side: int = _rng.randi_range(0, 3)
-		var start_pos: Vector2
-		match side:
-			0: start_pos = Vector2(-pad, _rng.randf_range(60.0, vp.y - 60.0))
-			1: start_pos = Vector2(vp.x + pad, _rng.randf_range(60.0, vp.y - 60.0))
-			2: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), -pad)
-			_: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), vp.y + pad)
+		var my_r: float = node.radius * 1.38
+		var start_pos := Vector2(-pad, 100.0)
+		for _attempt in range(24):
+			var side: int = _rng.randi_range(0, 3)
+			var candidate: Vector2
+			match side:
+				0: candidate = Vector2(-pad, _rng.randf_range(60.0, vp.y - 60.0))
+				1: candidate = Vector2(vp.x + pad, _rng.randf_range(60.0, vp.y - 60.0))
+				2: candidate = Vector2(_rng.randf_range(80.0, vp.x - 80.0), -pad)
+				_: candidate = Vector2(_rng.randf_range(80.0, vp.x - 80.0), vp.y + pad)
+			var overlaps: bool = false
+			for j in range(i):
+				var other: Dictionary = _drifters[j]
+				var other_node: SpecimenDrawer = other["node"]
+				var min_d: float = my_r + other_node.radius * 1.38 + 24.0
+				if candidate.distance_to(other["pos"]) < min_d:
+					overlaps = true
+					break
+			start_pos = candidate
+			if not overlaps:
+				break
 		var target_pt := Vector2(_rng.randf_range(160.0, vp.x - 160.0), _rng.randf_range(110.0, vp.y - 110.0))
 		var speed: float = _rng.randf_range(16.0, 34.0)
 		d["pos"] = start_pos
