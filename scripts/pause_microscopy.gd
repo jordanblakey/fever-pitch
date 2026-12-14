@@ -192,13 +192,13 @@ func _process(delta: float) -> void:
 		if _pause_elapsed < float(da["delay"]):
 			continue
 		var na: SpecimenDrawer = da["node"]
-		var ra: float = na.radius * 1.12
+		var ra: float = na.radius * 1.38
 		for j in range(i + 1, _drifters.size()):
 			var db: Dictionary = _drifters[j]
 			if _pause_elapsed < float(db["delay"]):
 				continue
 			var nb: SpecimenDrawer = db["node"]
-			var rb: float = nb.radius * 1.12
+			var rb: float = nb.radius * 1.38
 			var pa: Vector2 = da["pos"]
 			var pb: Vector2 = db["pos"]
 			var delta_p: Vector2 = pb - pa
