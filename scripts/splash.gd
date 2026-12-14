@@ -97,10 +97,21 @@ func _draw_emblem() -> void:
 	emblem.draw_line(c, p1, cyan, inner_r * 2.0, true)
 	emblem.draw_circle(p1, inner_r, cyan)
 
-	# 3. Single solid white glossy specular bar connecting the two top-left highlight points.
+	# 3. Single translucent rounded-capsule polygon (zero overlapping primitives = uniform alpha!).
 	var spec_a: Vector2 = p0 + Vector2(-7.0, -8.0)
 	var spec_b: Vector2 = p1 + Vector2(-6.0, -8.0)
-	var spec_col := Color(1.0, 1.0, 1.0, 1.0)
-	emblem.draw_line(spec_a, spec_b, spec_col, 5.5, true)
-	emblem.draw_circle(spec_a, 2.75, spec_col)
-	emblem.draw_circle(spec_b, 2.75, spec_col)
+	var spec_r: float = 3.0
+	var s_dir: Vector2 = (spec_b - spec_a).normalized()
+	var s_perp := Vector2(-s_dir.y, s_dir.x)
+	var s_ang: float = s_dir.angle()
+	var spec_poly := PackedVector2Array()
+	var arc_steps: int = 8
+	# Semicircle around spec_b.
+	for i in range(arc_steps + 1):
+		var a: float = s_ang - PI * 0.5 + float(i) * (PI / float(arc_steps))
+		spec_poly.append(spec_b + Vector2(cos(a), sin(a)) * spec_r)
+	# Semicircle around spec_a.
+	for i in range(arc_steps + 1):
+		var a: float = s_ang + PI * 0.5 + float(i) * (PI / float(arc_steps))
+		spec_poly.append(spec_a + Vector2(cos(a), sin(a)) * spec_r)
+	emblem.draw_colored_polygon(spec_poly, Color(1.0, 1.0, 1.0, 0.42))
