@@ -186,6 +186,41 @@ func _process(delta: float) -> void:
 		node.flare = 1.0 + sin(node.phase) * 0.04
 		node.queue_redraw()
 
+	# Soft elastic circle-circle collisions between active meandering specimens.
+	for i in range(_drifters.size()):
+		var da: Dictionary = _drifters[i]
+		if _pause_elapsed < float(da["delay"]):
+			continue
+		var na: SpecimenDrawer = da["node"]
+		var ra: float = na.radius * 1.12
+		for j in range(i + 1, _drifters.size()):
+			var db: Dictionary = _drifters[j]
+			if _pause_elapsed < float(db["delay"]):
+				continue
+			var nb: SpecimenDrawer = db["node"]
+			var rb: float = nb.radius * 1.12
+			var pa: Vector2 = da["pos"]
+			var pb: Vector2 = db["pos"]
+			var delta_p: Vector2 = pb - pa
+			var dist: float = delta_p.length()
+			var min_dist: float = ra + rb
+			if dist > 0.001 and dist < min_dist:
+				var n: Vector2 = delta_p / dist
+				var overlap: float = (min_dist - dist) * 0.5
+				pa -= n * overlap
+				pb += n * overlap
+				da["pos"] = pa
+				db["pos"] = pb
+				na.position = pa
+				nb.position = pb
+				var va: Vector2 = da["vel"]
+				var vb: Vector2 = db["vel"]
+				var rel_vn: float = (vb - va).dot(n)
+				if rel_vn < 0.0:
+					var impulse: Vector2 = n * rel_vn * 0.92
+					da["vel"] = va + impulse
+					db["vel"] = vb - impulse
+
 	for c in _corners:
 		var node: SpecimenDrawer = c["node"]
 		var delay: float = float(c["delay"])
