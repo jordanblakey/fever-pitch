@@ -37,7 +37,7 @@ func _draw() -> void:
 		return
 
 	# Arrange the 3 strains evenly on an orbit and slowly rotate them CCW around the dish.
-	var orbit_r: float = dish_r * 0.44
+	var orbit_r: float = dish_r * 0.46
 	var orbit_speed: float = 0.07
 	var anchors: Array[Vector2] = []
 	for i in range(3):
@@ -58,10 +58,10 @@ func _draw() -> void:
 
 		var motion: Dictionary = Strains.compute_motion(_time, i * 17 + shape * 5, personality, 0)
 		var pos: Vector2 = anchors[i] + motion["offset"] * 0.9
-		var r: float = 16.5 * float(motion["squash"])
+		var r: float = 22.0 * float(motion["squash"])
 
 		# Subtle agar glow pad beneath each specimen.
-		draw_circle(anchors[i], 23.0, Color(col.r, col.g, col.b, 0.11))
+		draw_circle(anchors[i], 29.0, Color(col.r, col.g, col.b, 0.11))
 
 		Strains.draw_shape(
 			self,
@@ -81,7 +81,7 @@ func _draw() -> void:
 		var pad_x: float = 7.0
 		var badge_w: float = text_size.x + pad_x * 2.0
 		var badge_h: float = 16.0
-		var badge_rect := Rect2(anchors[i].x - badge_w * 0.5, anchors[i].y + 20.0, badge_w, badge_h)
+		var badge_rect := Rect2(anchors[i].x - badge_w * 0.5, anchors[i].y + 26.0, badge_w, badge_h)
 
 		var pill := StyleBoxFlat.new()
 		pill.bg_color = Color(0.08, 0.06, 0.14, 0.94)
