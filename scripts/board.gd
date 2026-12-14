@@ -9,6 +9,10 @@ signal next_capsule_changed(color_a: int, color_b: int)
 signal state_changed(new_state: GameConstants.State)
 ## Emitted when the 3 randomized virus strains for the level are rolled.
 signal strains_changed(strains: Array[Dictionary])
+## Emitted once when all viruses of a color are wiped from the bottle.
+signal strain_eradicated(color_idx: int)
+## Emitted when the next capsule switches to/from an Antibody Pill.
+signal next_antibody_changed(is_antibody: bool)
 
 ## Board grid indexed as grid[row][col].
 ## Each cell is a Dictionary: {kind, color, pair_id}.
@@ -22,6 +26,7 @@ var chain_count: int = 0
 var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
 var active_strains: Array[Dictionary] = []
+var eradicated_colors: Array[bool] = [false, false, false]
 
 ## Active falling capsule.
 var cap_col: int = GameConstants.SPAWN_COL
@@ -30,10 +35,12 @@ var cap_rot: int = 0 # 0=right(A-B), 1=down(A top, B bottom), 2=left(B-A), 3=up(
 var visual_rot_angle: float = 0.0
 var cap_color_a: int = 0
 var cap_color_b: int = 1
+var cap_is_antibody: bool = false
 
 ## Next capsule colors.
 var next_color_a: int = 0
 var next_color_b: int = 1
+var next_is_antibody: bool = false
 
 ## Throw animation state.
 const THROW_DURATION: float = 0.62
@@ -114,6 +121,10 @@ func _setup_level(target_level: int) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
+	eradicated_colors = [false, false, false]
+	cap_is_antibody = false
+	next_is_antibody = false
+	next_antibody_changed.emit(false)
 	var note: Dictionary = MicroFacts.get_note_for_level(target_level)
 	var featured_idx: int = int(note.get("strain", -1))
 	active_strains = Strains.roll_roster(rng, featured_idx)
@@ -211,11 +222,14 @@ func _roll_next_capsule() -> void:
 	next_color_a = rng.randi_range(0, 2)
 	next_color_b = rng.randi_range(0, 2)
 	next_capsule_changed.emit(next_color_a, next_color_b)
+	next_antibody_changed.emit(next_is_antibody)
 
 
 func _spawn_capsule() -> void:
 	cap_color_a = next_color_a
 	cap_color_b = next_color_b
+	cap_is_antibody = next_is_antibody
+	next_is_antibody = false
 	cap_col = GameConstants.SPAWN_COL
 	cap_row = GameConstants.SPAWN_ROW
 	cap_rot = 0
@@ -370,9 +384,10 @@ func _process_falling(delta: float) -> void:
 	# Gravity / soft drop.
 	var soft: bool = Input.is_action_pressed("soft_drop")
 	var interval: float = GameConstants.SOFT_DROP_INTERVAL if soft else GameConstants.get_fall_interval(level)
-	# Fever pitch gently speeds up the drop slightly at high fever!
-	if not soft and fever >= 50.0:
-		interval *= 0.85
+	# Graduated fever speedup: ramps smoothly from 1.0x at 0% up to ~1.92x speed at 100%!
+	if not soft and fever > 0.0:
+		var speed_factor: float = lerpf(1.0, 0.52, pow(fever / 100.0, 1.3))
+		interval *= speed_factor
 
 	if _can_place(cap_col, cap_row + 1, cap_rot):
 		lock_timer = 0.0
@@ -470,6 +485,13 @@ func _get_ghost_row() -> int:
 
 func _lock_capsule(from_hard_drop: bool = false) -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
+	if cap_is_antibody:
+		cap_is_antibody = false
+		if not from_hard_drop:
+			MenuSfx.play_lock()
+		_trigger_antibody(cells)
+		return
+
 	var pid: int = next_pair_id
 	next_pair_id += 1
 
@@ -488,6 +510,99 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 		MenuSfx.play_lock()
 	_emit_stats()
 	_check_matches_or_spawn()
+
+
+func _trigger_antibody(cells: Array[Vector2i]) -> void:
+	# Find touched colors on cardinal neighbors (prioritizing viruses, then most common color).
+	var virus_hits: Array[int] = [0, 0, 0]
+	var any_hits: Array[int] = [0, 0, 0]
+	var dirs: Array[Vector2i] = [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]
+	for pos in cells:
+		for d in dirs:
+			var np: Vector2i = pos + d
+			if _is_inside(np.x, np.y):
+				var ncell: Dictionary = grid[np.y][np.x]
+				var nc: int = int(ncell["color"])
+				if nc >= 0 and nc <= 2:
+					any_hits[nc] += 1
+					if ncell["kind"] == GameConstants.CellKind.VIRUS:
+						virus_hits[nc] += 1
+
+	var target_color: int = -1
+	var best_v: int = 0
+	for c in range(3):
+		if virus_hits[c] > best_v:
+			best_v = virus_hits[c]
+			target_color = c
+	if target_color < 0:
+		var best_a: int = 0
+		for c in range(3):
+			if any_hits[c] > best_a:
+				best_a = any_hits[c]
+				target_color = c
+
+	# If nothing touched directly, clear whichever remaining virus color has the most left!
+	if target_color < 0:
+		var counts: Array[int] = _count_viruses_by_color()
+		var best_rem: int = 0
+		for c in range(3):
+			if counts[c] > best_rem:
+				best_rem = counts[c]
+				target_color = c
+
+	# Pop the antibody capsule itself with a golden burst.
+	for pos in cells:
+		_spawn_pop_particles(_cell_center(pos.x, pos.y), maxi(0, target_color), true)
+
+	fever = 0.0
+	if target_color < 0:
+		_emit_stats()
+		_spawn_capsule()
+		return
+
+	# Collect EVERY cell of target_color across the entire bottle!
+	var targets: Array[Vector2i] = []
+	for r in range(GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			if grid[r][c]["color"] == target_color:
+				targets.append(Vector2i(c, r))
+
+	chain_count += 1
+	clearing_cells = targets
+	state_timer = 0.0
+	_set_state(GameConstants.State.CLEARING)
+	shake_strength = maxf(shake_strength, 9.0)
+	MenuSfx.play_antibody_ready()
+	popups.append({
+		"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.38),
+		"text": "ANTIBODY CLEAR!",
+		"life": 1.15,
+		"max_life": 1.15,
+		"color": Color(1.0, 0.94, 0.52),
+	})
+	_emit_stats()
+
+
+func _count_viruses_by_color() -> Array[int]:
+	var counts: Array[int] = [0, 0, 0]
+	for r in range(GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			var cell: Dictionary = grid[r][c]
+			if cell["kind"] == GameConstants.CellKind.VIRUS:
+				var col: int = int(cell["color"])
+				if col >= 0 and col <= 2:
+					counts[col] += 1
+	return counts
+
+
+func _check_eradicated_strains() -> void:
+	var counts: Array[int] = _count_viruses_by_color()
+	for c in range(3):
+		if counts[c] == 0 and not eradicated_colors[c]:
+			eradicated_colors[c] = true
+			strain_eradicated.emit(c)
+			MenuSfx.play_strain_eradicated()
+			shake_strength = maxf(shake_strength, 10.0)
 
 
 func _check_matches_or_spawn() -> void:
@@ -593,15 +708,30 @@ func _finish_clear() -> void:
 				cell["kind"] = GameConstants.CellKind.SINGLE
 				cell["pair_id"] = 0
 
+	var fever_mult: int = 2 if fever >= 50.0 else 1
 	var chain_mult: int = int(pow(2.0, float(chain_count - 1)))
-	var points: int = clearing_cells.size() * GameConstants.MATCH_CELL_BONUS * chain_mult
+	var points: int = clearing_cells.size() * GameConstants.MATCH_CELL_BONUS * chain_mult * fever_mult
 	if cleared_viruses > 0:
-		points += cleared_viruses * GameConstants.VIRUS_BASE_SCORE * chain_mult
+		points += cleared_viruses * GameConstants.VIRUS_BASE_SCORE * chain_mult * fever_mult
 		viruses_left = maxi(0, viruses_left - cleared_viruses)
 		MenuSfx.play_virus_pop()
 
 	score += points
+	var prev_fever: float = fever
 	fever = minf(100.0, fever + 16.0 + float(cleared_viruses) * 14.0 + float(chain_count - 1) * 18.0)
+	if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
+		next_is_antibody = true
+		next_antibody_changed.emit(true)
+		MenuSfx.play_antibody_ready()
+		popups.append({
+			"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.28),
+			"text": "ANTIBODY NEXT!",
+			"life": 1.15,
+			"max_life": 1.15,
+			"color": Color(1.0, 0.94, 0.52),
+		})
+
+	_check_eradicated_strains()
 
 	if clearing_cells.size() > 0:
 		popup_center /= float(clearing_cells.size())
@@ -768,6 +898,10 @@ func debug_max_fever() -> void:
 	if not OS.is_debug_build():
 		return
 	fever = 100.0
+	if not next_is_antibody and not cap_is_antibody:
+		next_is_antibody = true
+		next_antibody_changed.emit(true)
+		MenuSfx.play_antibody_ready()
 	_emit_stats()
 	queue_redraw()
 
@@ -979,9 +1113,31 @@ func _draw_active_capsule() -> void:
 	var dir: Vector2 = Vector2(cos(visual_rot_angle), sin(visual_rot_angle)) * half_span
 	var p0: Vector2 = center - dir
 	var p1: Vector2 = center + dir
-	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
-	_draw_pill_half(p0, cap_color_a, 1.0)
-	_draw_pill_half(p1, cap_color_b, 1.0)
+	if cap_is_antibody:
+		_draw_antibody_capsule(self, p0, p1, GameConstants.CELL_SIZE * 0.41, 1.0)
+	else:
+		_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
+		_draw_pill_half(p0, cap_color_a, 1.0)
+		_draw_pill_half(p1, cap_color_b, 1.0)
+
+
+func _draw_antibody_capsule(canvas: CanvasItem, p0: Vector2, p1: Vector2, r: float, alpha: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(anim_time * 10.0)
+	var gold := Color(1.0, 0.88, 0.36, alpha)
+	var pearl := Color(0.98, 0.99, 1.0, alpha)
+	var glow := Color(1.0, 0.92, 0.48, (0.28 + 0.22 * pulse) * alpha)
+	var mid: Vector2 = (p0 + p1) * 0.5
+	canvas.draw_line(p0, p1, glow, r * 2.55, true)
+	canvas.draw_line(p0, p1, gold, r * 2.0, true)
+	canvas.draw_circle(p0, r, gold)
+	canvas.draw_circle(p1, r, gold)
+	canvas.draw_circle(p0, r * 0.82, pearl)
+	canvas.draw_circle(p1, r * 0.82, pearl)
+	# Crisp Y-shaped antibody emblem centered across the capsule.
+	var stem_col := Color(0.95, 0.62, 0.08, alpha)
+	canvas.draw_line(mid + Vector2(0.0, 6.0), mid, stem_col, 2.6, true)
+	canvas.draw_line(mid, mid + Vector2(-5.5, -5.5), stem_col, 2.6, true)
+	canvas.draw_line(mid, mid + Vector2(5.5, -5.5), stem_col, 2.6, true)
 
 
 func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
@@ -1049,6 +1205,10 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 	cb.a = core_alpha
 	da.a = core_alpha
 	db.a = core_alpha
+
+	if cap_is_antibody:
+		_draw_antibody_capsule(canvas, p0, p1, base_r, core_alpha)
+		return
 
 	canvas.draw_line(p0, center, ca, base_r * 1.9, true)
 	canvas.draw_line(center, p1, cb, base_r * 1.9, true)

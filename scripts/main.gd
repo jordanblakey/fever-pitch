@@ -87,6 +87,8 @@ func _ready() -> void:
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
 	board.strains_changed.connect(petri_dish.set_strains)
+	board.strain_eradicated.connect(petri_dish.mark_eradicated)
+	board.next_antibody_changed.connect(next_preview.set_antibody)
 	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))
 
 	primary_btn.pressed.connect(_on_primary_pressed)
@@ -243,10 +245,10 @@ func _apply_fever_visuals(value: float) -> void:
 		fever_fill_style.bg_color = col
 
 	if value >= 75.0:
-		fever_status.text = "BURNING UP!"
+		fever_status.text = "BURNING UP! (2x Score)"
 		fever_status.modulate = col.lerp(Color.WHITE, 0.15)
 	elif value >= 50.0:
-		fever_status.text = "FEVER PITCH! (+Speed)"
+		fever_status.text = "FEVER PITCH! (2x Score)"
 		fever_status.modulate = col
 	elif value >= 20.0:
 		fever_status.text = "Warming up..."

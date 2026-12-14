@@ -4,16 +4,51 @@ extends Control
 ## Round glossy glass Petri dish displaying the 3 active strains up close with name badges.
 
 var strains: Array[Dictionary] = []
+var eradicated: Array[bool] = [false, false, false]
+var _pop_fx: Array[Dictionary] = []
 var _time: float = 0.0
 
 
 func set_strains(new_strains: Array[Dictionary]) -> void:
 	strains = new_strains
+	eradicated = [false, false, false]
+	_pop_fx.clear()
 	queue_redraw()
+
+
+func mark_eradicated(color_idx: int) -> void:
+	var idx: int = clampi(color_idx, 0, 2)
+	if eradicated[idx]:
+		return
+	eradicated[idx] = true
+	var anchor: Vector2 = _get_anchor(idx)
+	_pop_fx.append({
+		"pos": anchor,
+		"color": GameConstants.COLORS[idx],
+		"light": GameConstants.COLORS_LIGHT[idx],
+		"life": 0.42,
+		"max_life": 0.42,
+	})
+	queue_redraw()
+
+
+func _get_anchor(i: int) -> Vector2:
+	var c := Vector2(size.x * 0.5, size.y * 0.5)
+	var dish_r: float = minf(size.x, size.y) * 0.46
+	var orbit_r: float = dish_r * 0.46
+	var orbit_speed: float = 0.07
+	var a: float = -PI * 0.5 + float(i) * (TAU / 3.0) - _time * orbit_speed
+	return c + Vector2(cos(a), sin(a)) * orbit_r
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	var alive: Array[Dictionary] = []
+	for fx in _pop_fx:
+		fx["life"] -= delta
+		if fx["life"] > 0.0:
+			alive.append(fx)
+	_pop_fx = alive
 	queue_redraw()
 
 
@@ -56,6 +91,14 @@ func _draw() -> void:
 		var dark: Color = GameConstants.COLORS_DARK[color_idx]
 		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
 
+		if eradicated[color_idx]:
+			# Faint cleared agar outline + muted badge once eradicated!
+			draw_arc(anchors[i], 18.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.16), 1.5, true)
+			var clr_txt: String = "CLEAR"
+			var clr_sz: Vector2 = font.get_string_size(clr_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
+			draw_string(font, anchors[i] + Vector2(-clr_sz.x * 0.5, 4.0), clr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(light.r, light.g, light.b, 0.36))
+			continue
+
 		var motion: Dictionary = Strains.compute_motion(_time, i * 17 + shape * 5, personality, 0)
 		var pos: Vector2 = anchors[i] + motion["offset"] * 0.9
 		var r: float = 22.0 * float(motion["squash"])
@@ -92,3 +135,21 @@ func _draw() -> void:
 
 		var text_pos := Vector2(badge_rect.position.x + pad_x, badge_rect.position.y + 12.0)
 		draw_string(font, text_pos, badge, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, light)
+
+	# Big celebratory soap-bubble burst right out of the dish when a strain is wiped out!
+	for fx in _pop_fx:
+		var t: float = 1.0 - clampf(float(fx["life"]) / float(fx["max_life"]), 0.0, 1.0)
+		var inv: float = 1.0 - t
+		var ease_out: float = 1.0 - pow(inv, 2.6)
+		var pos: Vector2 = fx["pos"]
+		var r: float = lerpf(16.0, 56.0, ease_out)
+		var light: Color = fx["light"]
+		var ring_col: Color = light.lerp(Color.WHITE, 0.45)
+		ring_col.a = 0.95 * inv
+		draw_arc(pos, r, 0.0, TAU, 32, ring_col, maxf(1.5, 5.5 * inv), true)
+		var tick_col: Color = light
+		tick_col.a = 0.9 * inv
+		for k in range(8):
+			var a: float = float(k) * (TAU / 8.0)
+			var dir := Vector2(cos(a), sin(a))
+			draw_line(pos + dir * (r + 3.0), pos + dir * (r + 3.0 + 10.0 * inv), tick_col, maxf(1.5, 3.0 * inv), true)
