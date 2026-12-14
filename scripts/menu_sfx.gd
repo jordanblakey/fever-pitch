@@ -16,6 +16,7 @@ var _sfx_lock: AudioStreamWAV
 var _sfx_hard_drop: AudioStreamWAV
 var _sfx_match: AudioStreamWAV
 var _sfx_virus_pop: AudioStreamWAV
+var _sfx_bubble: AudioStreamWAV
 var _sfx_stage_clear: AudioStreamWAV
 var _sfx_game_over: AudioStreamWAV
 var _ready_time_ms: int = 0
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_sfx_hard_drop = _make_tone(240.0, 72.0, 0.08, 0.08)
 	_sfx_match = _make_chime(587.33, 880.0, 0.12, 0.019)
 	_sfx_virus_pop = _make_chime(698.46, 1046.5, 0.09, 0.016)
+	_sfx_bubble = _make_tone(340.0, 860.0, 0.036, 0.032)
 	_sfx_stage_clear = _make_seq([523.25, 659.25, 783.99, 1046.5], 0.085, 0.075)
 	_sfx_game_over = _make_seq([392.0, 329.63, 261.63, 196.0], 0.095, 0.07)
 
@@ -170,6 +172,13 @@ func play_virus_pop() -> void:
 	if not GameConstants.sfx_enabled:
 		return
 	_play_stream(_sfx_virus_pop)
+
+
+func play_bubble_pop(step: int = 0, is_virus: bool = false) -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	var pitch: float = minf(1.85, (1.12 if is_virus else 0.96) + float(step) * 0.09)
+	_play_stream(_sfx_bubble, pitch)
 
 
 func play_stage_clear() -> void:

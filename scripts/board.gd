@@ -56,6 +56,7 @@ var arr_timer: float = 0.0
 ## Active clear list & visual effects.
 var clearing_cells: Array[Vector2i] = []
 var particles: Array[Dictionary] = []
+var delayed_pops: Array[Dictionary] = []
 var popups: Array[Dictionary] = []
 var action_lines: Array[Dictionary] = []
 var shake_strength: float = 0.0
@@ -84,6 +85,7 @@ func start_new_game(start_level: int = 1) -> void:
 	fever = 0.0
 	chain_count = 0
 	particles.clear()
+	delayed_pops.clear()
 	popups.clear()
 	action_lines.clear()
 	clearing_cells.clear()
@@ -543,16 +545,37 @@ func _finish_clear() -> void:
 	var cleared_pair_ids: Dictionary = {}
 	var popup_center: Vector2 = Vector2.ZERO
 
-	for pos in clearing_cells:
+	# Sort matched cells top-to-bottom, left-to-right for staggered bubble pops!
+	var sorted_cells: Array[Vector2i] = clearing_cells.duplicate()
+	sorted_cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		if a.y != b.y:
+			return a.y < b.y
+		return a.x < b.x
+	)
+
+	var pop_idx: int = 0
+	for pos in sorted_cells:
 		var cell: Dictionary = grid[pos.y][pos.x]
 		var color: int = cell["color"]
-		if cell["kind"] == GameConstants.CellKind.VIRUS:
+		var is_virus: bool = (cell["kind"] == GameConstants.CellKind.VIRUS)
+		if is_virus:
 			cleared_viruses += 1
 		if cell["pair_id"] > 0:
 			cleared_pair_ids[cell["pair_id"]] = true
 		var world_p: Vector2 = _cell_center(pos.x, pos.y)
 		popup_center += world_p
-		_spawn_pop_particles(world_p, color, cell["kind"] == GameConstants.CellKind.VIRUS)
+		if pop_idx == 0:
+			_spawn_pop_particles(world_p, color, is_virus)
+			MenuSfx.play_bubble_pop(pop_idx, is_virus)
+		else:
+			delayed_pops.append({
+				"delay": float(pop_idx) * 0.048,
+				"pos": world_p,
+				"color": color,
+				"is_virus": is_virus,
+				"step": pop_idx,
+			})
+		pop_idx += 1
 		grid[pos.y][pos.x] = _make_empty_cell()
 
 	# Break surviving halves of cleared pairs into standalone singles.
@@ -679,6 +702,16 @@ func _update_fx(delta: float) -> void:
 		if p["life"] > 0.0:
 			alive_particles.append(p)
 	particles = alive_particles
+
+	var pending_pops: Array[Dictionary] = []
+	for dp in delayed_pops:
+		dp["delay"] -= delta
+		if dp["delay"] <= 0.0:
+			_spawn_pop_particles(dp["pos"], int(dp["color"]), bool(dp["is_virus"]))
+			MenuSfx.play_bubble_pop(int(dp["step"]), bool(dp["is_virus"]))
+		else:
+			pending_pops.append(dp)
+	delayed_pops = pending_pops
 
 	var alive_popups: Array[Dictionary] = []
 	for pop in popups:
