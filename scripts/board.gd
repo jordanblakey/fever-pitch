@@ -516,33 +516,24 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 
 
 func _trigger_antibody(cells: Array[Vector2i]) -> void:
-	# Find touched colors on cardinal neighbors (prioritizing viruses, then most common color).
-	var virus_hits: Array[int] = [0, 0, 0]
-	var any_hits: Array[int] = [0, 0, 0]
-	var dirs: Array[Vector2i] = [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]
+	# Deterministic priority: vertical (down, then up), then left, then right.
+	var dirs: Array[Vector2i] = [
+		Vector2i(0, 1),
+		Vector2i(0, -1),
+		Vector2i(-1, 0),
+		Vector2i(1, 0),
+	]
+	var target_color: int = -1
 	for pos in cells:
 		for d in dirs:
 			var np: Vector2i = pos + d
 			if _is_inside(np.x, np.y):
-				var ncell: Dictionary = grid[np.y][np.x]
-				var nc: int = int(ncell["color"])
+				var nc: int = int(grid[np.y][np.x]["color"])
 				if nc >= 0 and nc <= 2:
-					any_hits[nc] += 1
-					if ncell["kind"] == GameConstants.CellKind.VIRUS:
-						virus_hits[nc] += 1
-
-	var target_color: int = -1
-	var best_v: int = 0
-	for c in range(3):
-		if virus_hits[c] > best_v:
-			best_v = virus_hits[c]
-			target_color = c
-	if target_color < 0:
-		var best_a: int = 0
-		for c in range(3):
-			if any_hits[c] > best_a:
-				best_a = any_hits[c]
-				target_color = c
+					target_color = nc
+					break
+		if target_color >= 0:
+			break
 
 	# Pop the antibody orb itself.
 	for pos in cells:
