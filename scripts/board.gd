@@ -1138,11 +1138,6 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 	var dark: Color = GameConstants.COLORS_DARK[color_idx]
 	var light: Color = GameConstants.COLORS_LIGHT[color_idx]
 
-	# Subtle danger/alarm halo when threatened (pure body language, no faces).
-	if emote == 1:
-		var pulse: float = 0.5 + 0.5 * sin(phase * 2.4)
-		draw_arc(pos, r * 1.38, 0.0, TAU, 20, Color(light.r, light.g, light.b, 0.25 + 0.30 * pulse), 2.0)
-
 	match color_idx:
 		0: # Red / Coral: SARS-CoV-2 (crown of chunky club spikes + coiled RNA ring)
 			for i in range(8):
@@ -1224,12 +1219,6 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 				tri.append(pos + Vector2(cos(a), sin(a)) * (r * 0.42))
 			draw_colored_polygon(tri, Color(dark.r, dark.g, dark.b, 0.30))
 			draw_circle(pos + Vector2(-r * 0.26, -r * 0.30), 2.4, Color(light.r, light.g, light.b, 0.65))
-
-	# Small vibration lines beside threatened viruses (expressive motion with zero face!).
-	if emote == 1:
-		var line_col := Color(light.r, light.g, light.b, 0.75)
-		draw_line(pos + Vector2(-r * 1.48, -4.0), pos + Vector2(-r * 1.62, 0.0), line_col, 1.8, true)
-		draw_line(pos + Vector2(r * 1.48, -4.0), pos + Vector2(r * 1.62, 0.0), line_col, 1.8, true)
 
 
 func _draw_clearing_flash() -> void:
