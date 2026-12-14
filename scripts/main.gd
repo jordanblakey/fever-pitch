@@ -160,12 +160,12 @@ func _ready() -> void:
 		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
 		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
 		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
-		overhang_btn.pressed.connect(func() -> void: board.debug_load_spin_case("overhang"))
-		walls_btn.pressed.connect(func() -> void: board.debug_load_spin_case("walls"))
-		chimney_btn.pressed.connect(func() -> void: board.debug_load_spin_case("chimney"))
-		floor_btn.pressed.connect(func() -> void: board.debug_load_spin_case("floor"))
-		neck_btn.pressed.connect(func() -> void: board.debug_load_spin_case("neck"))
-		antibody_btn.pressed.connect(func() -> void: board.debug_load_spin_case("antibody"))
+		overhang_btn.pressed.connect(func() -> void: _launch_spin_case("overhang", "OVERHANG TUCK", "Rotate horizontal to vertical directly under the yellow shelf.", "Expect: tucks DOWN (0, 1) underneath instead of popping on top."))
+		walls_btn.pressed.connect(func() -> void: _launch_spin_case("walls", "WALL KICKS", "Slide beside either pillar and rotate vertical to horizontal.", "Expect: kicks LEFT first, then RIGHT when space is open."))
+		chimney_btn.pressed.connect(func() -> void: _launch_spin_case("chimney", "1-WIDE CHIMNEY", "Flip vertical and slide down the 1-wide chute in col 4.", "Expect: cannot flip horizontal inside the narrow chute."))
+		floor_btn.pressed.connect(func() -> void: _launch_spin_case("floor", "FLOOR KICK", "Rotate horizontal to vertical while resting on row 15.", "Expect: down is blocked, so it kicks UP (0, -1) cleanly."))
+		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
+		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
 		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
@@ -403,6 +403,17 @@ func _on_debug_jump_level() -> void:
 		return
 	board.start_new_game(debug_selected_level)
 	GameConstants.save_progress(board.level, high_score)
+
+
+func _launch_spin_case(case_id: String, qa_title: String, qa_body: String, qa_tip: String) -> void:
+	if not OS.is_debug_build():
+		return
+	board.debug_load_spin_case(case_id)
+	note_kicker.text = "QA TEST  |  SLOW FALL"
+	note_title.text = qa_title
+	note_title.add_theme_color_override("font_color", Color(0.55, 0.14, 0.22, 1.0))
+	note_body.text = qa_body
+	note_tip.text = qa_tip
 
 
 func _on_debug_next_level() -> void:
