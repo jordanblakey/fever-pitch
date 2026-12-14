@@ -2,9 +2,10 @@
 
 ## Pending
 - [ ] **Background music loop** — procedural upbeat loop (speeding up in Fever Pitch) routed to the `Music` audio bus so the Settings toggle is live.
-- [ ] **itch.io store polish** — upload [itch_cover.png](store/itch_cover.png) (630x500) and 3-5 screenshots on `jordanblakey/fever-pitch`.
+- [ ] **Cover / key art polish** — iterate on placeholder [itch_cover.png](store/itch_cover.png) (630x500) and grab 3-5 fresh screenshots for `jordanblakey/fever-pitch`.
 
 ## Done
+- [x] **Full Lab Note parity** — expand `MicroFacts` and `MicroIcon` so every one of the 20 pathogens in `Strains.ROSTER` has its own dedicated note and matching silhouette.
 - [x] Bring in CI/CD scaffolding from other projects (`.github/workflows/deploy-itch.yml` + `export_presets.cfg`)
 - [x] Set up `BUTLER_API_KEY` secret in GitHub repo
 - [x] Create `jordanblakey/fever-pitch` project on itch.io and verify live Web + Windows deploy
