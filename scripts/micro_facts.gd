@@ -75,3 +75,25 @@ static func get_science_for_level(level: int) -> String:
 static func get_tip_for_level(level: int) -> String:
 	var idx: int = maxi(0, level - 1) % TIPS.size()
 	return TIPS[idx]
+
+
+## Rotating thematic victory headlines for Stage Clear (100% ASCII).
+const CLEAR_TITLES: Array[String] = [
+	"FEVER BROKEN!",
+	"BOTTLE CLEAR!",
+	"STERILIZED!",
+	"OUTBREAK CONTAINED!",
+	"CLEAN BILL!",
+	"ALL CLEAR, DOC!",
+	"NEGATIVE TEST!",
+	"PATHOGENS PURGED!",
+	"FULL RECOVERY!",
+	"SAMPLE CLEARED!",
+	"CURED!",
+	"IMMUNITY BUILT!",
+]
+
+
+static func get_clear_title(level: int) -> String:
+	var idx: int = maxi(0, level - 1) % CLEAR_TITLES.size()
+	return CLEAR_TITLES[idx]

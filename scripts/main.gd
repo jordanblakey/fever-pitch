@@ -379,7 +379,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		GameConstants.State.STAGE_CLEAR:
 			GameConstants.save_progress(mini(20, board.level + 1), high_score)
 			overlay.visible = true
-			overlay_title.text = "BOTTLE CLEAR!"
+			overlay_title.text = MicroFacts.get_clear_title(board.level)
 			overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]
 			level_row.visible = false
 			primary_btn.visible = true
