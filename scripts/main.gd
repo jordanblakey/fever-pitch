@@ -43,6 +43,7 @@ enum PauseView {
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
 
 @onready var controls_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox
+@onready var controls_tabs: TabContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs
 @onready var controls_back_btn: Button = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsBackButton
 
 @onready var debug_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/DebugBox
@@ -53,9 +54,6 @@ enum PauseView {
 @onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/MaxFeverButton
 @onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/GameOverDebugButton
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
-
-@onready var pause_btn: Button = $MainLayout/RightPanel/ButtonsRow/PauseButton
-@onready var restart_btn: Button = $MainLayout/RightPanel/ButtonsRow/RestartButton
 
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
@@ -81,8 +79,6 @@ func _ready() -> void:
 
 	primary_btn.pressed.connect(_on_primary_pressed)
 	secondary_btn.pressed.connect(_on_secondary_pressed)
-	pause_btn.pressed.connect(board.toggle_pause)
-	restart_btn.pressed.connect(func() -> void: board.start_new_game(board.level))
 
 	# Pause menu wiring.
 	resume_btn.pressed.connect(board.toggle_pause)
@@ -263,7 +259,8 @@ func _show_pause_view(view: PauseView) -> void:
 			music_toggle.grab_focus()
 		PauseView.CONTROLS:
 			overlay_title.text = "CONTROLS"
-			overlay_subtitle.text = "Keyboard layout."
+			overlay_subtitle.text = "Keyboard & gamepad bindings."
+			controls_tabs.current_tab = 0
 			controls_back_btn.grab_focus()
 		PauseView.DEBUG:
 			overlay_title.text = "DEBUG"

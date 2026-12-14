@@ -139,30 +139,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "Cool"
 
-[node name="ControlsCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="ControlsMargin" type="MarginContainer" parent="MainLayout/LeftPanel/ControlsCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 14
-
-[node name="ControlsLabel" type="Label" parent="MainLayout/LeftPanel/ControlsCard/ControlsMargin"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.80, 0.86, 0.96, 0.92)
-theme_override_font_sizes/font_size = 14
-text = "CONTROLS
-Left / Right or A / D   Move
-Down or S               Soft Drop
-Space                   Hard Drop
-Up / X / W              Rotate CW
-Z                       Rotate CCW
-P / Esc                 Pause
-R                       Restart"
-
 [node name="Spacer" type="Control" parent="MainLayout"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -260,22 +236,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.36, 0.46, 1)
 theme_override_font_sizes/font_size = 28
 text = "4"
-
-[node name="ButtonsRow" type="HBoxContainer" parent="MainLayout/RightPanel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="PauseButton" type="Button" parent="MainLayout/RightPanel/ButtonsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Pause (P)"
-
-[node name="RestartButton" type="Button" parent="MainLayout/RightPanel/ButtonsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Restart (R)"
 
 [node name="CenterArea" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -441,17 +401,180 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ControlsInfo" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
+[node name="ControlsTabs" type="TabContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.9, 1, 0.95)
-theme_override_font_sizes/font_size = 15
-text = "Left / Right or A / D   Move
-Down or S               Soft Drop
-Space                   Hard Drop
-Up / X / W              Rotate CW
-Z                       Rotate CCW
-P / Esc                 Pause / Resume
-R                       Restart Level"
+current_tab = 0
+
+[node name="Keyboard" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+metadata/_tab_index = 0
+
+[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="K1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Move"
+
+[node name="V1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Left / Right  or  A / D"
+horizontal_alignment = 2
+
+[node name="K2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Soft Drop"
+
+[node name="V2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "Down  or  S"
+horizontal_alignment = 2
+
+[node name="K3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Hard Drop"
+
+[node name="V3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "Space"
+horizontal_alignment = 2
+
+[node name="K4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Rotate CW"
+
+[node name="V4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "Up / X / W"
+horizontal_alignment = 2
+
+[node name="K5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Rotate CCW"
+
+[node name="V5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "Z"
+horizontal_alignment = 2
+
+[node name="K6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Pause / Resume"
+
+[node name="V6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "P / Esc"
+horizontal_alignment = 2
+
+[node name="K7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Restart Level"
+
+[node name="V7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+layout_mode = 2
+text = "R"
+horizontal_alignment = 2
+
+[node name="Gamepad" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+metadata/_tab_index = 1
+
+[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="G1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Move"
+
+[node name="GV1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "D-Pad / Left Stick"
+horizontal_alignment = 2
+
+[node name="G2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Soft Drop"
+
+[node name="GV2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "D-Pad Down / Stick Down"
+horizontal_alignment = 2
+
+[node name="G3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Hard Drop"
+
+[node name="GV3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "D-Pad Up / Y"
+horizontal_alignment = 2
+
+[node name="G4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Rotate CW"
+
+[node name="GV4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "A / RB"
+horizontal_alignment = 2
+
+[node name="G5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Rotate CCW"
+
+[node name="GV5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "B / X / LB"
+horizontal_alignment = 2
+
+[node name="G6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Pause / Resume"
+
+[node name="GV6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "Start"
+horizontal_alignment = 2
+
+[node name="G7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+text = "Restart Level"
+
+[node name="GV7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+layout_mode = 2
+text = "Back / Select"
+horizontal_alignment = 2
 
 [node name="ControlsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
 custom_minimum_size = Vector2(0, 40)

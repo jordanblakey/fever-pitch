@@ -25,6 +25,7 @@ var _last_hover_ms: int = 0
 func _ready() -> void:
 	_ready_time_ms = Time.get_ticks_msec()
 	_ensure_sfx_bus()
+	_ensure_gamepad_bindings()
 
 	_sfx_hover = _make_tone(660.0, 740.0, 0.038, 0.0055)
 	_sfx_confirm = _make_chime(523.25, 783.99, 0.095, 0.10)
@@ -55,6 +56,41 @@ func _ensure_sfx_bus() -> void:
 		idx = AudioServer.get_bus_count() - 1
 		AudioServer.set_bus_name(idx, BUS_NAME)
 	AudioServer.set_bus_mute(idx, not GameConstants.sfx_enabled)
+
+
+func _ensure_gamepad_bindings() -> void:
+	var add_btn := func(action: String, btn_idx: int) -> void:
+		if not InputMap.has_action(action):
+			return
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = btn_idx
+		if not InputMap.action_has_event(action, ev):
+			InputMap.action_add_event(action, ev)
+
+	var add_axis := func(action: String, axis_idx: int, axis_val: float) -> void:
+		if not InputMap.has_action(action):
+			return
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = axis_idx
+		ev.axis_value = axis_val
+		if not InputMap.action_has_event(action, ev):
+			InputMap.action_add_event(action, ev)
+
+	add_btn.call("move_left", JOY_BUTTON_DPAD_LEFT)
+	add_axis.call("move_left", JOY_AXIS_LEFT_X, -1.0)
+	add_btn.call("move_right", JOY_BUTTON_DPAD_RIGHT)
+	add_axis.call("move_right", JOY_AXIS_LEFT_X, 1.0)
+	add_btn.call("soft_drop", JOY_BUTTON_DPAD_DOWN)
+	add_axis.call("soft_drop", JOY_AXIS_LEFT_Y, 1.0)
+	add_btn.call("hard_drop", JOY_BUTTON_DPAD_UP)
+	add_btn.call("hard_drop", JOY_BUTTON_Y)
+	add_btn.call("rotate_cw", JOY_BUTTON_A)
+	add_btn.call("rotate_cw", JOY_BUTTON_RIGHT_SHOULDER)
+	add_btn.call("rotate_ccw", JOY_BUTTON_B)
+	add_btn.call("rotate_ccw", JOY_BUTTON_X)
+	add_btn.call("rotate_ccw", JOY_BUTTON_LEFT_SHOULDER)
+	add_btn.call("pause", JOY_BUTTON_START)
+	add_btn.call("restart", JOY_BUTTON_BACK)
 
 
 func play_hover() -> void:
