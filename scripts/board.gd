@@ -1362,10 +1362,17 @@ func _draw_action_lines() -> void:
 		var x: float = float(line["x"])
 		var y_top: float = float(line["y_top"])
 		var y_bot: float = float(line["y_bot"])
-		var w: float = float(line["width"])
-		draw_line(Vector2(x, y_top), Vector2(x, y_bot), col, w, true)
-		draw_circle(Vector2(x, y_top), w * 0.5, col)
-		draw_circle(Vector2(x, y_bot), w * 0.5, col)
+		var r: float = float(line["width"]) * 0.5
+		# Single vertical rounded-stadium polygon (zero overlapping endcap alpha!).
+		var poly := PackedVector2Array()
+		var steps: int = 12
+		for i in range(steps + 1):
+			var a: float = PI + float(i) * (PI / float(steps))
+			poly.append(Vector2(x, y_top) + Vector2(cos(a), sin(a)) * r)
+		for i in range(steps + 1):
+			var a: float = float(i) * (PI / float(steps))
+			poly.append(Vector2(x, y_bot) + Vector2(cos(a), sin(a)) * r)
+		draw_colored_polygon(poly, col)
 
 
 func _draw_particles() -> void:
