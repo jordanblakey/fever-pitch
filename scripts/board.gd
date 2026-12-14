@@ -1139,7 +1139,7 @@ func _draw_ghost_capsule() -> void:
 	var s_ang: float = s_dir.angle()
 	var mid: Vector2 = (p0 + p1) * 0.5
 	var gr: float = GameConstants.CELL_SIZE * 0.40
-	var arc_steps: int = 10
+	var arc_steps: int = 24
 	# Half A (left/top rounded cap to midpoint).
 	var poly_a := PackedVector2Array()
 	for i in range(arc_steps + 1):
@@ -1148,7 +1148,7 @@ func _draw_ghost_capsule() -> void:
 	poly_a.append(mid + Vector2(-s_dir.y, s_dir.x) * -gr)
 	poly_a.append(mid + Vector2(-s_dir.y, s_dir.x) * gr)
 	var ca: Color = GameConstants.COLORS[cap_color_a]
-	ca.a = 0.22
+	ca.a = 0.26
 	draw_colored_polygon(poly_a, ca)
 	# Half B (midpoint to right/bottom rounded cap).
 	var poly_b := PackedVector2Array()
@@ -1158,18 +1158,8 @@ func _draw_ghost_capsule() -> void:
 	poly_b.append(mid + Vector2(-s_dir.y, s_dir.x) * gr)
 	poly_b.append(mid + Vector2(-s_dir.y, s_dir.x) * -gr)
 	var cb: Color = GameConstants.COLORS[cap_color_b]
-	cb.a = 0.22
+	cb.a = 0.26
 	draw_colored_polygon(poly_b, cb)
-	# Crisp outer capsule outline tracing both halves cleanly.
-	var outline := PackedVector2Array()
-	for i in range(arc_steps + 1):
-		var a: float = s_ang - PI * 0.5 + float(i) * (PI / float(arc_steps))
-		outline.append(p1 + Vector2(cos(a), sin(a)) * gr)
-	for i in range(arc_steps + 1):
-		var a: float = s_ang + PI * 0.5 + float(i) * (PI / float(arc_steps))
-		outline.append(p0 + Vector2(cos(a), sin(a)) * gr)
-	outline.append(outline[0])
-	draw_polyline(outline, Color(1.0, 1.0, 1.0, 0.22), 2.0, true)
 
 
 func _draw_active_capsule() -> void:
