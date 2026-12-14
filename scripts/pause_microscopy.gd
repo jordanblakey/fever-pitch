@@ -2,10 +2,27 @@ class_name PauseMicroscopy
 extends Control
 
 ## Ambient darkfield microscopy slide footage displayed behind the Pause card.
+## Uses CanvasGroup layers so every specimen draws 100% opaque first, then composites
+## cleanly as a flat silhouette with zero internal alpha overlap!
+
+class SpecimenDrawer extends Node2D:
+	var shape: int = 0
+	var color_idx: int = 0
+	var radius: float = 70.0
+	var phase: float = 0.0
+	var flare: float = 1.0
+
+	func _draw() -> void:
+		var col: Color = GameConstants.COLORS[color_idx]
+		var dark: Color = GameConstants.COLORS_DARK[color_idx]
+		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
+		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0)
 
 var _active: bool = false
 var _fade: float = 0.0
-var _time: float = 0.0
+var _pause_elapsed: float = 0.0
+var _bg_group: CanvasGroup
+var _corner_group: CanvasGroup
 var _drifters: Array[Dictionary] = []
 var _corners: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
@@ -14,126 +31,169 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_bg_group = CanvasGroup.new()
+	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(_bg_group)
+
+	_corner_group = CanvasGroup.new()
+	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(_corner_group)
+
 	_build_specimens()
 
 
 func set_active(active: bool) -> void:
+	if active and not _active:
+		# Every pause starts fresh with specimens drifting lazily in from off-screen!
+		_pause_elapsed = 0.0
+		_reset_offscreen()
 	_active = active
-	if active and _drifters.is_empty():
-		_build_specimens()
 
 
 func _build_specimens() -> void:
+	for child in _bg_group.get_children():
+		child.queue_free()
+	for child in _corner_group.get_children():
+		child.queue_free()
 	_drifters.clear()
 	_corners.clear()
+
+	# 8 large meandering background specimens across all 7 silhouettes.
+	for i in range(8):
+		var drawer := SpecimenDrawer.new()
+		drawer.shape = i % 7
+		drawer.color_idx = i % 3
+		drawer.radius = _rng.randf_range(58.0, 102.0)
+		drawer.phase = _rng.randf_range(0.0, TAU)
+		_bg_group.add_child(drawer)
+		_drifters.append({
+			"node": drawer,
+			"pos": Vector2.ZERO,
+			"vel": Vector2.ZERO,
+			"phase": drawer.phase,
+			"phase_speed": _rng.randf_range(0.25, 0.55),
+			"delay": float(i) * 0.45,
+		})
+
+	# 4 corner hero specimens that slowly float in from outside each corner.
+	var corner_defs: Array[Dictionary] = [
+		{"r": 76.0, "shape": 0, "color_idx": 0, "delay": 0.15},
+		{"r": 70.0, "shape": 1, "color_idx": 1, "delay": 0.55},
+		{"r": 74.0, "shape": 2, "color_idx": 2, "delay": 0.90},
+		{"r": 66.0, "shape": 5, "color_idx": 1, "delay": 1.25},
+	]
+	for idx in range(corner_defs.size()):
+		var def: Dictionary = corner_defs[idx]
+		var drawer := SpecimenDrawer.new()
+		drawer.shape = int(def["shape"])
+		drawer.color_idx = int(def["color_idx"])
+		drawer.radius = float(def["r"])
+		drawer.phase = float(idx) * 1.4
+		_corner_group.add_child(drawer)
+		_corners.append({
+			"node": drawer,
+			"idx": idx,
+			"phase": drawer.phase,
+			"delay": float(def["delay"]),
+		})
+
+	_reset_offscreen()
+
+
+func _reset_offscreen() -> void:
 	var vp := Vector2(1280.0, 720.0)
 	if is_inside_tree():
 		var rect_sz: Vector2 = get_viewport_rect().size
 		if rect_sz.x > 10.0 and rect_sz.y > 10.0:
 			vp = rect_sz
 
-	# 8 huge, soft, blurry background meandering specimens across all 7 silhouettes.
-	for i in range(8):
-		var shape: int = i % 7
-		var color_idx: int = i % 3
-		var r: float = _rng.randf_range(58.0, 108.0)
-		var speed: float = _rng.randf_range(10.0, 24.0)
-		var dir_ang: float = _rng.randf_range(0.0, TAU)
-		_drifters.append({
-			"pos": Vector2(_rng.randf_range(0.0, vp.x), _rng.randf_range(0.0, vp.y)),
-			"vel": Vector2(cos(dir_ang), sin(dir_ang)) * speed,
-			"r": r,
-			"shape": shape,
-			"color_idx": color_idx,
-			"alpha": _rng.randf_range(0.08, 0.14),
-			"phase": _rng.randf_range(0.0, TAU),
-			"phase_speed": _rng.randf_range(0.28, 0.65),
-		})
+	# Place drifters just outside viewport edges pointing lazily inward across the slide.
+	for i in range(_drifters.size()):
+		var d: Dictionary = _drifters[i]
+		var node: SpecimenDrawer = d["node"]
+		var pad: float = node.radius * 1.6
+		var side: int = i % 4
+		var start_pos: Vector2
+		match side:
+			0: start_pos = Vector2(-pad, _rng.randf_range(60.0, vp.y - 60.0))
+			1: start_pos = Vector2(vp.x + pad, _rng.randf_range(60.0, vp.y - 60.0))
+			2: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), -pad)
+			_: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), vp.y + pad)
+		var target_pt := Vector2(_rng.randf_range(180.0, vp.x - 180.0), _rng.randf_range(120.0, vp.y - 120.0))
+		var speed: float = _rng.randf_range(18.0, 32.0)
+		d["pos"] = start_pos
+		d["vel"] = (target_pt - start_pos).normalized() * speed
+		node.position = start_pos
 
-	# 4 slightly crisper hero specimens that gently crowd in from each corner when paused.
-	var corner_defs: Array[Dictionary] = [
-		{"in": Vector2(115.0, 105.0),           "out": Vector2(-130.0, -130.0),         "r": 76.0, "shape": 0, "color_idx": 0},
-		{"in": Vector2(vp.x - 125.0, 118.0),    "out": Vector2(vp.x + 135.0, -125.0),   "r": 70.0, "shape": 1, "color_idx": 1},
-		{"in": Vector2(130.0, vp.y - 108.0),    "out": Vector2(-130.0, vp.y + 130.0),   "r": 74.0, "shape": 2, "color_idx": 2},
-		{"in": Vector2(vp.x - 118.0, vp.y - 112.0), "out": Vector2(vp.x + 135.0, vp.y + 130.0), "r": 66.0, "shape": 5, "color_idx": 1},
-	]
-	for idx in range(corner_defs.size()):
-		var d: Dictionary = corner_defs[idx]
-		_corners.append({
-			"in_pos": d["in"],
-			"out_pos": d["out"],
-			"r": float(d["r"]),
-			"shape": int(d["shape"]),
-			"color_idx": int(d["color_idx"]),
-			"alpha": 0.24,
-			"phase": float(idx) * 1.4,
-		})
+	for c in _corners:
+		var idx: int = int(c["idx"])
+		var node: SpecimenDrawer = c["node"]
+		var pad: float = node.radius * 1.85
+		var out_pos: Vector2
+		var in_pos: Vector2
+		match idx:
+			0:
+				out_pos = Vector2(-pad, -pad)
+				in_pos = Vector2(115.0, 108.0)
+			1:
+				out_pos = Vector2(vp.x + pad, -pad)
+				in_pos = Vector2(vp.x - 122.0, 118.0)
+			2:
+				out_pos = Vector2(-pad, vp.y + pad)
+				in_pos = Vector2(128.0, vp.y - 110.0)
+			_:
+				out_pos = Vector2(vp.x + pad, vp.y + pad)
+				in_pos = Vector2(vp.x - 116.0, vp.y - 112.0)
+		c["out_pos"] = out_pos
+		c["in_pos"] = in_pos
+		node.position = out_pos
 
 
 func _process(delta: float) -> void:
 	var target: float = 1.0 if _active else 0.0
-	_fade = move_toward(_fade, target, delta * (3.2 if _active else 5.0))
+	_fade = move_toward(_fade, target, delta * (2.6 if _active else 6.0))
 	if _fade <= 0.005:
 		visible = false
 		return
 	visible = true
-	_time += delta
+	if _active:
+		_pause_elapsed += delta
+
+	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
+	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.14 * ease_f)
+	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.24 * ease_f)
 
 	var vp: Vector2 = size if size.x > 10.0 else Vector2(1280.0, 720.0)
 	for d in _drifters:
-		var pos: Vector2 = d["pos"]
-		pos += d["vel"] * delta
-		var pad: float = float(d["r"]) * 1.8
-		if pos.x < -pad:
-			pos.x = vp.x + pad
-		elif pos.x > vp.x + pad:
-			pos.x = -pad
-		if pos.y < -pad:
-			pos.y = vp.y + pad
-		elif pos.y > vp.y + pad:
-			pos.y = -pad
-		d["pos"] = pos
+		var node: SpecimenDrawer = d["node"]
+		var delay: float = float(d["delay"])
+		if _pause_elapsed >= delay:
+			var pos: Vector2 = d["pos"]
+			pos += d["vel"] * delta
+			var pad: float = node.radius * 1.8
+			if pos.x < -pad:
+				pos.x = vp.x + pad
+			elif pos.x > vp.x + pad:
+				pos.x = -pad
+			if pos.y < -pad:
+				pos.y = vp.y + pad
+			elif pos.y > vp.y + pad:
+				pos.y = -pad
+			d["pos"] = pos
+			node.position = pos
+		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
+		node.flare = 1.0 + sin(node.phase) * 0.04
+		node.queue_redraw()
 
-	queue_redraw()
-
-
-func _draw() -> void:
-	if _fade <= 0.005:
-		return
-	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.4)
-
-	# 1. Background meandering microscopy bokeh specimens.
-	for d in _drifters:
-		var ci: int = int(d["color_idx"])
-		var r: float = float(d["r"])
-		var alpha: float = float(d["alpha"]) * ease_f
-		var col: Color = GameConstants.COLORS[ci]
-		var dark: Color = GameConstants.COLORS_DARK[ci]
-		var light: Color = GameConstants.COLORS_LIGHT[ci]
-		col.a = alpha
-		dark.a = alpha * 0.72
-		light.a = alpha * 0.85
-		var pos: Vector2 = d["pos"]
-		var phase: float = float(d["phase"]) + _time * float(d["phase_speed"])
-
-		# Soft blurry bokeh halo behind each giant meandering specimen.
-		draw_circle(pos, r * 1.48, Color(col.r, col.g, col.b, alpha * 0.35))
-		Strains.draw_shape(self, pos, r, col, dark, light, int(d["shape"]), phase, 1.0 + sin(phase) * 0.04, 0)
-
-	# 2. Corner crowding hero specimens that slide smoothly in when paused.
 	for c in _corners:
-		var ci: int = int(c["color_idx"])
-		var r: float = float(c["r"])
-		var alpha: float = float(c["alpha"]) * ease_f
-		var col: Color = GameConstants.COLORS[ci]
-		var dark: Color = GameConstants.COLORS_DARK[ci]
-		var light: Color = GameConstants.COLORS_LIGHT[ci]
-		col.a = alpha
-		dark.a = alpha * 0.80
-		light.a = alpha * 0.90
-		var phase: float = float(c["phase"]) + _time * 0.55
-		var bob := Vector2(sin(phase * 0.9) * 10.0, cos(phase * 0.7) * 8.0)
-		var pos: Vector2 = c["out_pos"].lerp(c["in_pos"], ease_f) + bob
-
-		draw_circle(pos, r * 1.42, Color(col.r, col.g, col.b, alpha * 0.25))
-		Strains.draw_shape(self, pos, r, col, dark, light, int(c["shape"]), phase, 1.0 + sin(phase) * 0.05, 0)
+		var node: SpecimenDrawer = c["node"]
+		var delay: float = float(c["delay"])
+		var u: float = clampf((_pause_elapsed - delay) / 3.4, 0.0, 1.0)
+		var glide: float = 1.0 - pow(1.0 - u, 2.6)
+		var phase: float = float(c["phase"]) + _pause_elapsed * 0.52
+		var bob := Vector2(sin(phase * 0.9) * 10.0, cos(phase * 0.7) * 8.0) * glide
+		node.position = c["out_pos"].lerp(c["in_pos"], glide) + bob
+		node.phase = phase
+		node.flare = 1.0 + sin(phase) * 0.045
+		node.queue_redraw()
