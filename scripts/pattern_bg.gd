@@ -1,0 +1,194 @@
+class_name PatternBackground
+extends Control
+
+## 20 distinct animated repeating procedural background patterns, one per level theme.
+
+const PALETTES: Array[Array] = [
+	[Color(0.07, 0.05, 0.13), Color(0.55, 0.35, 0.95)], # 0: Midnight Indigo
+	[Color(0.05, 0.10, 0.14), Color(0.18, 0.78, 0.85)], # 1: Deep Teal
+	[Color(0.12, 0.05, 0.10), Color(0.95, 0.35, 0.55)], # 2: Berry Plum
+	[Color(0.06, 0.11, 0.09), Color(0.28, 0.82, 0.56)], # 3: Emerald Clinic
+	[Color(0.11, 0.08, 0.05), Color(0.96, 0.68, 0.24)], # 4: Warm Amber Lab
+	[Color(0.06, 0.07, 0.15), Color(0.40, 0.60, 0.98)], # 5: Cobalt Night
+	[Color(0.12, 0.06, 0.07), Color(0.96, 0.42, 0.36)], # 6: Crimson Ward
+	[Color(0.09, 0.06, 0.14), Color(0.76, 0.44, 0.96)], # 7: Violet Pulse
+	[Color(0.05, 0.10, 0.11), Color(0.32, 0.86, 0.78)], # 8: Seafoam Glass
+	[Color(0.10, 0.09, 0.06), Color(0.88, 0.78, 0.32)], # 9: Citrine Glow
+	[Color(0.07, 0.06, 0.11), Color(0.68, 0.74, 0.92)], # 10: Slate Mist
+	[Color(0.11, 0.05, 0.08), Color(0.98, 0.45, 0.68)], # 11: Rose Fever
+	[Color(0.05, 0.09, 0.13), Color(0.30, 0.68, 0.96)], # 12: Glacier Blue
+	[Color(0.08, 0.11, 0.06), Color(0.56, 0.88, 0.34)], # 13: Lime Serum
+	[Color(0.12, 0.07, 0.05), Color(0.98, 0.54, 0.28)], # 14: Tangerine Heat
+	[Color(0.08, 0.05, 0.12), Color(0.88, 0.36, 0.82)], # 15: Orchid Lab
+	[Color(0.06, 0.08, 0.12), Color(0.45, 0.82, 0.88)], # 16: Arctic Cyan
+	[Color(0.10, 0.06, 0.09), Color(0.94, 0.52, 0.48)], # 17: Coral Haze
+	[Color(0.06, 0.10, 0.10), Color(0.42, 0.86, 0.66)], # 18: Mint Tonic
+	[Color(0.09, 0.07, 0.13), Color(0.82, 0.66, 0.98)], # 19: Lavender Chill
+]
+
+var pattern_index: int = 0
+var _scroll: Vector2 = Vector2.ZERO
+var _time: float = 0.0
+var _tile: float = 64.0
+var _level_map: Array[int] = []
+
+
+func _ready() -> void:
+	_build_level_map()
+
+
+func _build_level_map() -> void:
+	_level_map.clear()
+	for i in range(20):
+		_level_map.append(i)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_level_map.shuffle()
+
+
+func set_level(level: int) -> void:
+	if _level_map.is_empty():
+		_build_level_map()
+	var idx: int = maxi(0, level - 1) % _level_map.size()
+	pattern_index = _level_map[idx]
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	var angle: float = 0.42 + float(pattern_index % 5) * 0.28
+	var speed: float = 14.0 + float(pattern_index % 3) * 4.0
+	_scroll += Vector2(cos(angle), sin(angle)) * speed * delta
+	_scroll.x = fposmod(_scroll.x, _tile * 2.0)
+	_scroll.y = fposmod(_scroll.y, _tile * 2.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var pal: Array = PALETTES[pattern_index % PALETTES.size()]
+	var bg: Color = pal[0]
+	var accent: Color = pal[1]
+	var fg: Color = Color(accent.r, accent.g, accent.b, 0.085)
+	var fg_soft: Color = Color(accent.r, accent.g, accent.b, 0.048)
+
+	draw_rect(Rect2(Vector2.ZERO, size), bg, true)
+
+	var step: float = _tile
+	var start_x: float = -step * 2.0 + _scroll.x
+	var start_y: float = -step * 2.0 + _scroll.y
+	var end_x: float = size.x + step * 2.0
+	var end_y: float = size.y + step * 2.0
+
+	var y: float = start_y
+	var row: int = 0
+	while y < end_y:
+		var x: float = start_x
+		var col: int = 0
+		while x < end_x:
+			_draw_tile(Vector2(x, y), step, row, col, fg, fg_soft)
+			x += step
+			col += 1
+		y += step
+		row += 1
+
+
+func _draw_tile(pos: Vector2, s: float, row: int, col: int, fg: Color, fg_soft: Color) -> void:
+	var c: Vector2 = pos + Vector2(s * 0.5, s * 0.5)
+	match pattern_index:
+		0: # Polka Dots (offset)
+			var off_x: float = s * 0.5 if row % 2 == 1 else 0.0
+			draw_circle(Vector2(c.x + off_x, c.y), s * 0.16, fg)
+		1: # Diagonal Stripes
+			draw_line(pos + Vector2(0, s), pos + Vector2(s, 0), fg, 8.0)
+			draw_line(pos + Vector2(0, s * 0.5), pos + Vector2(s * 0.5, 0), fg_soft, 5.0)
+		2: # Checkerboard
+			if (row + col) % 2 == 0:
+				draw_rect(Rect2(pos, Vector2(s, s)), fg_soft, true)
+		3: # Medical Crosses / Plus Signs
+			var arm: float = s * 0.22
+			var thick: float = s * 0.11
+			draw_rect(Rect2(c.x - arm, c.y - thick * 0.5, arm * 2.0, thick), fg, true)
+			draw_rect(Rect2(c.x - thick * 0.5, c.y - arm, thick, arm * 2.0), fg, true)
+		4: # Diamonds
+			var d: float = s * 0.34
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(0, -d), c + Vector2(d, 0),
+				c + Vector2(0, d), c + Vector2(-d, 0),
+			]), fg_soft)
+		5: # Concentric Rings
+			draw_arc(c, s * 0.36, 0.0, TAU, 24, fg_soft, 2.0)
+			draw_arc(c, s * 0.20, 0.0, TAU, 18, fg, 2.0)
+		6: # Chevrons
+			draw_line(pos + Vector2(0, s * 0.7), pos + Vector2(s * 0.5, s * 0.25), fg, 3.0)
+			draw_line(pos + Vector2(s * 0.5, s * 0.25), pos + Vector2(s, s * 0.7), fg, 3.0)
+		7: # Honeycomb Hexes
+			var off_y: float = s * 0.5 if col % 2 == 1 else 0.0
+			var hc: Vector2 = c + Vector2(0, off_y)
+			var r: float = s * 0.36
+			var pts := PackedVector2Array()
+			for i in range(7):
+				var a: float = float(i) * (TAU / 6.0)
+				pts.append(hc + Vector2(cos(a), sin(a)) * r)
+			draw_polyline(pts, fg, 2.0)
+		8: # Triangle Mosaic
+			draw_colored_polygon(PackedVector2Array([
+				pos, pos + Vector2(s, 0), pos + Vector2(0, s),
+			]), fg_soft if (row + col) % 2 == 0 else Color(fg_soft.r, fg_soft.g, fg_soft.b, fg_soft.a * 0.45))
+		9: # Mini Floating Capsules
+			var ang: float = 0.65 if (row + col) % 2 == 0 else -0.65
+			var dir: Vector2 = Vector2(cos(ang), sin(ang)) * (s * 0.14)
+			draw_line(c - dir, c, fg, 10.0, true)
+			draw_line(c, c + dir, fg_soft, 10.0, true)
+		10: # 4-Point Starfield Sparkles
+			var d: float = s * (0.18 if (row + col) % 2 == 0 else 0.11)
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(0, -d), c + Vector2(d * 0.3, -d * 0.3),
+				c + Vector2(d, 0), c + Vector2(d * 0.3, d * 0.3),
+				c + Vector2(0, d), c + Vector2(-d * 0.3, d * 0.3),
+				c + Vector2(-d, 0), c + Vector2(-d * 0.3, -d * 0.3),
+			]), fg)
+		11: # Brick Wall
+			var bx: float = s * 0.5 if row % 2 == 1 else 0.0
+			draw_rect(Rect2(pos + Vector2(bx + 3.0, 3.0), Vector2(s - 6.0, s * 0.5 - 6.0)), fg_soft, true)
+			draw_rect(Rect2(pos + Vector2(bx + 3.0, s * 0.5 + 3.0), Vector2(s - 6.0, s * 0.5 - 6.0)), fg, false, 1.5)
+		12: # Basketweave
+			if (row + col) % 2 == 0:
+				draw_rect(Rect2(pos + Vector2(4, 10), Vector2(s - 8, 12)), fg, true)
+				draw_rect(Rect2(pos + Vector2(4, s - 22), Vector2(s - 8, 12)), fg_soft, true)
+			else:
+				draw_rect(Rect2(pos + Vector2(10, 4), Vector2(12, s - 8)), fg, true)
+				draw_rect(Rect2(pos + Vector2(s - 22, 4), Vector2(12, s - 8)), fg_soft, true)
+		13: # Sine Waves
+			var pts := PackedVector2Array()
+			for i in range(9):
+				var t: float = float(i) / 8.0
+				pts.append(pos + Vector2(t * s, s * 0.5 + sin(t * TAU) * s * 0.18))
+			draw_polyline(pts, fg, 2.5)
+		14: # Concentric Squares
+			draw_rect(Rect2(pos + Vector2(8, 8), Vector2(s - 16, s - 16)), fg_soft, false, 2.0)
+			draw_rect(Rect2(pos + Vector2(20, 20), Vector2(s - 40, s - 40)), fg, false, 2.0)
+		15: # Dotted Grid
+			draw_line(pos, pos + Vector2(s, 0), fg_soft, 1.0)
+			draw_line(pos, pos + Vector2(0, s), fg_soft, 1.0)
+			draw_circle(pos, 3.5, fg)
+		16: # Hourglass / Bowtie
+			draw_colored_polygon(PackedVector2Array([
+				pos + Vector2(10, 12), pos + Vector2(s - 10, 12), c,
+			]), fg)
+			draw_colored_polygon(PackedVector2Array([
+				pos + Vector2(10, s - 12), pos + Vector2(s - 10, s - 12), c,
+			]), fg_soft)
+		17: # Offset Slashes
+			if (row + col) % 2 == 0:
+				draw_line(pos + Vector2(12, s - 12), pos + Vector2(s - 12, 12), fg, 3.5)
+			else:
+				draw_line(pos + Vector2(12, 12), pos + Vector2(s - 12, s - 12), fg_soft, 3.5)
+		18: # Seigaiha Arc Scales
+			var ac: Vector2 = pos + Vector2(s * 0.5, s)
+			draw_arc(ac, s * 0.45, PI, TAU, 16, fg_soft, 2.0)
+			draw_arc(ac, s * 0.28, PI, TAU, 12, fg, 2.0)
+		19: # Circuit Nodes
+			draw_line(c, c + Vector2(s * 0.5, 0), fg_soft, 2.0)
+			draw_line(c, c + Vector2(0, s * 0.5), fg_soft, 2.0)
+			draw_circle(c, 5.0, fg)
+			draw_circle(c, 2.2, fg_soft)

@@ -9,6 +9,7 @@ enum PauseView {
 	DEBUG,
 }
 
+@onready var pattern_bg: PatternBackground = $Background
 @onready var board: Board = $CenterArea/Board
 @onready var next_preview: NextPreview = $MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextPreview
 @onready var score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreValue
@@ -62,6 +63,7 @@ var target_fever: float = 0.0
 var displayed_fever: float = 0.0
 var fever_fill_style: StyleBoxFlat
 var ui_time: float = 0.0
+var last_bg_level: int = -1
 
 
 func _ready() -> void:
@@ -146,6 +148,9 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		high_score_value.text = "%d" % high_score
 		GameConstants.save_progress(level, high_score)
 	level_value.text = "%d" % level
+	if level != last_bg_level:
+		last_bg_level = level
+		pattern_bg.set_level(level)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
 
