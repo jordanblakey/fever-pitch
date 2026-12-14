@@ -467,7 +467,7 @@ func _on_primary_pressed() -> void:
 		GameConstants.State.READY:
 			board.start_new_game(1)
 		GameConstants.State.GAME_OVER:
-			board.start_new_game(board.level)
+			board.start_new_game(board.level, true)
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
@@ -477,4 +477,4 @@ func _on_primary_pressed() -> void:
 func _on_secondary_pressed() -> void:
 	match current_state:
 		GameConstants.State.PAUSED, GameConstants.State.STAGE_CLEAR:
-			board.start_new_game(board.level)
+			board.start_new_game(board.level, true)

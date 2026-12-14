@@ -91,7 +91,7 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func start_new_game(start_level: int = 1) -> void:
+func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
 	level = clampi(start_level, 1, 20)
 	score = 0
 	fever = 0.0
@@ -101,14 +101,14 @@ func start_new_game(start_level: int = 1) -> void:
 	popups.clear()
 	action_lines.clear()
 	clearing_cells.clear()
-	_setup_level(level)
+	_setup_level(level, keep_strains)
 
 
 func start_next_level() -> void:
 	level = mini(20, level + 1)
 	chain_count = 0
 	clearing_cells.clear()
-	_setup_level(level)
+	_setup_level(level, false)
 
 
 func toggle_pause() -> void:
@@ -119,7 +119,7 @@ func toggle_pause() -> void:
 		_set_state(GameConstants.State.PAUSED)
 
 
-func _setup_level(target_level: int) -> void:
+func _setup_level(target_level: int, keep_strains: bool = false) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
@@ -128,9 +128,10 @@ func _setup_level(target_level: int) -> void:
 	next_is_antibody = false
 	antibody_clearing = false
 	next_antibody_changed.emit(false)
-	var note: Dictionary = MicroFacts.get_note_for_level(target_level)
-	var featured_idx: int = int(note.get("strain", -1))
-	active_strains = Strains.roll_roster(rng, featured_idx)
+	if not keep_strains or active_strains.is_empty():
+		var note: Dictionary = MicroFacts.get_note_for_level(target_level)
+		var featured_idx: int = int(note.get("strain", -1))
+		active_strains = Strains.roll_roster(rng, featured_idx)
 	strains_changed.emit(active_strains)
 	_generate_viruses(target_level)
 	_roll_next_capsule()
