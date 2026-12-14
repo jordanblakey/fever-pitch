@@ -461,13 +461,33 @@ func _try_rotate(dir: int) -> void:
 		kicks.append(Vector2i(-last_wall_kick_x, 0))
 
 	if going_horiz and dir < 0:
-		# Symmetric CCW horizontal pivot: prefer extending LEFT (col-1, col) before RIGHT (col, col+1).
-		kicks.append_array([
-			Vector2i(-1, 0),
-			Vector2i(0, 0),
-			Vector2i(-1, 1),
-			Vector2i(0, 1),
-		])
+		# Check if near a chimney rim/wall/block before biasing CCW left — never drift in open air!
+		var has_neighbor: bool = (
+			not _is_inside(cap_col - 1, cap_row)
+			or not _is_inside(cap_col + 1, cap_row)
+			or (cap_row >= 0 and (
+				grid[cap_row][cap_col - 1]["kind"] != GameConstants.CellKind.EMPTY
+				or grid[cap_row][cap_col + 1]["kind"] != GameConstants.CellKind.EMPTY
+			))
+			or (cap_row + 1 >= 0 and cap_row + 1 < GameConstants.ROWS and (
+				(cap_col - 1 >= 0 and grid[cap_row + 1][cap_col - 1]["kind"] != GameConstants.CellKind.EMPTY)
+				or (cap_col + 1 < GameConstants.COLS and grid[cap_row + 1][cap_col + 1]["kind"] != GameConstants.CellKind.EMPTY)
+			))
+		)
+		if has_neighbor:
+			kicks.append_array([
+				Vector2i(-1, 0),
+				Vector2i(0, 0),
+				Vector2i(-1, 1),
+				Vector2i(0, 1),
+			])
+		else:
+			kicks.append_array([
+				Vector2i(0, 0),
+				Vector2i(-1, 0),
+				Vector2i(0, 1),
+				Vector2i(-1, 1),
+			])
 	elif going_horiz:
 		# CW horizontal pivot: prefer extending RIGHT (col, col+1) before LEFT (col-1, col).
 		kicks.append_array([
