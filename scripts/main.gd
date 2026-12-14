@@ -7,6 +7,7 @@ enum PauseView {
 	SETTINGS,
 	CONTROLS,
 	DEBUG,
+	SPIN_LAB,
 }
 
 @onready var pattern_bg: PatternBackground = $Background
@@ -63,7 +64,17 @@ enum PauseView {
 @onready var zero_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/ZeroFeverButton
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
 @onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
+@onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
+
+@onready var spin_lab_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SpinLabBox
+@onready var overhang_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1/OverhangBtn
+@onready var walls_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1/WallsBtn
+@onready var chimney_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2/ChimneyBtn
+@onready var floor_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2/FloorBtn
+@onready var neck_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3/NeckBtn
+@onready var antibody_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3/AntibodyBtn
+@onready var spin_lab_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/SpinLabBackButton
 
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
@@ -148,6 +159,14 @@ func _ready() -> void:
 		clear_viruses_btn.focus_neighbor_left = game_over_debug_btn.get_path()
 		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
 		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
+		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
+		overhang_btn.pressed.connect(func() -> void: board.debug_load_spin_case("overhang"))
+		walls_btn.pressed.connect(func() -> void: board.debug_load_spin_case("walls"))
+		chimney_btn.pressed.connect(func() -> void: board.debug_load_spin_case("chimney"))
+		floor_btn.pressed.connect(func() -> void: board.debug_load_spin_case("floor"))
+		neck_btn.pressed.connect(func() -> void: board.debug_load_spin_case("neck"))
+		antibody_btn.pressed.connect(func() -> void: board.debug_load_spin_case("antibody"))
+		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)
@@ -214,6 +233,11 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			MenuSfx.play_back()
 			_show_pause_view(PauseView.MENU)
+			get_viewport().set_input_as_handled()
+	elif pause_view == PauseView.SPIN_LAB:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_show_pause_view(PauseView.DEBUG)
 			get_viewport().set_input_as_handled()
 	elif pause_view == PauseView.DEBUG:
 		if event.is_action_pressed("ui_cancel"):
@@ -288,6 +312,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 	settings_box.visible = false
 	controls_box.visible = false
 	debug_box.visible = false
+	spin_lab_box.visible = false
 
 	match new_state:
 		GameConstants.State.READY:
@@ -330,7 +355,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 
 
 func _show_pause_view(view: PauseView) -> void:
-	if view == PauseView.DEBUG and not OS.is_debug_build():
+	if (view == PauseView.DEBUG or view == PauseView.SPIN_LAB) and not OS.is_debug_build():
 		view = PauseView.MENU
 	pause_view = view
 
@@ -338,6 +363,7 @@ func _show_pause_view(view: PauseView) -> void:
 	settings_box.visible = (view == PauseView.SETTINGS)
 	controls_box.visible = (view == PauseView.CONTROLS)
 	debug_box.visible = (view == PauseView.DEBUG and OS.is_debug_build())
+	spin_lab_box.visible = (view == PauseView.SPIN_LAB and OS.is_debug_build())
 
 	match view:
 		PauseView.MENU:
@@ -359,6 +385,10 @@ func _show_pause_view(view: PauseView) -> void:
 			debug_selected_level = board.level
 			debug_level_label.text = "Level %d" % debug_selected_level
 			debug_level_plus_btn.grab_focus()
+		PauseView.SPIN_LAB:
+			overlay_title.text = "SPIN LAB"
+			overlay_subtitle.text = "Slow fall (1.8s/row) test cases."
+			overhang_btn.grab_focus()
 
 
 func _step_debug_level(delta_lvl: int) -> void:

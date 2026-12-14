@@ -27,6 +27,7 @@ var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
 var active_strains: Array[Dictionary] = []
 var eradicated_colors: Array[bool] = [false, false, false]
+var debug_slow_fall: bool = false
 
 ## Active falling capsule.
 var cap_col: int = GameConstants.SPAWN_COL
@@ -92,6 +93,7 @@ func _ready() -> void:
 
 
 func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
+	debug_slow_fall = false
 	level = clampi(start_level, 1, 20)
 	score = 0
 	fever = 0.0
@@ -395,9 +397,9 @@ func _process_falling(delta: float) -> void:
 
 	# Gravity / soft drop.
 	var soft: bool = Input.is_action_pressed("soft_drop")
-	var interval: float = GameConstants.SOFT_DROP_INTERVAL if soft else GameConstants.get_fall_interval(level)
+	var interval: float = GameConstants.SOFT_DROP_INTERVAL if soft else (1.8 if debug_slow_fall else GameConstants.get_fall_interval(level))
 	# Graduated fever speedup: ramps smoothly from 1.0x at 0% up to ~1.92x speed at 100%!
-	if not soft and fever > 0.0:
+	if not soft and not debug_slow_fall and fever > 0.0:
 		var speed_factor: float = lerpf(1.0, 0.52, pow(fever / 100.0, 1.3))
 		interval *= speed_factor
 
@@ -972,6 +974,106 @@ func debug_skip_to_next_level() -> void:
 	if not OS.is_debug_build():
 		return
 	start_next_level()
+
+
+## Deterministic slow-motion test setups for manual spinning & kick verification (debug only).
+func debug_load_spin_case(case_id: String) -> void:
+	if not OS.is_debug_build():
+		return
+	_init_empty_grid()
+	next_pair_id = 1
+	fever = 0.0
+	eradicated_colors = [false, false, false]
+	clearing_cells.clear()
+	delayed_pops.clear()
+	particles.clear()
+	popups.clear()
+	action_lines.clear()
+	debug_slow_fall = true
+	cap_is_antibody = false
+	next_is_antibody = false
+	antibody_clearing = false
+	next_antibody_changed.emit(false)
+	cap_rot = 0
+	visual_rot_angle = 0.0
+	cap_color_a = 0
+	cap_color_b = 2
+	fall_timer = 0.0
+	lock_timer = 0.0
+	lock_resets = 0
+	chain_count = 0
+
+	var put_single := func(c: int, r: int, col: int) -> void:
+		if _is_inside(c, r):
+			grid[r][c] = {"kind": GameConstants.CellKind.SINGLE, "color": col, "pair_id": 0}
+	var put_virus := func(c: int, r: int, col: int) -> void:
+		if _is_inside(c, r):
+			grid[r][c] = {"kind": GameConstants.CellKind.VIRUS, "color": col, "pair_id": 0}
+
+	match case_id:
+		"overhang":
+			# Ceiling right above the capsule, open space below -> should tuck DOWN (0, 1)!
+			for c in range(2, 6):
+				put_single.call(c, 8, 1)
+			put_virus.call(1, 14, 0)
+			put_virus.call(6, 14, 2)
+			cap_col = 3
+			cap_row = 9
+		"walls":
+			# Tall pillars flanking a wide gap to test left/right wall kicks cleanly.
+			for r in range(8, 16):
+				put_single.call(2, r, 1)
+				put_single.call(6, r, 1)
+			put_virus.call(1, 15, 0)
+			cap_col = 5
+			cap_row = 10
+		"chimney":
+			# Tight 1-wide vertical chute in col 4.
+			for r in range(7, 16):
+				put_single.call(3, r, 1)
+				put_single.call(5, r, 1)
+			put_virus.call(4, 15, 2)
+			cap_col = 3
+			cap_row = 5
+		"floor":
+			# Open bottom floor at row 15 -> horizontal-to-vertical kicks UP (0, -1).
+			put_virus.call(0, 15, 1)
+			put_virus.call(7, 15, 2)
+			cap_col = 3
+			cap_row = 15
+		"neck":
+			# High stack right under bottle neck -> rotate vertical into row -1 (3 reds primed to clear!).
+			for r in range(4, 16):
+				put_single.call(2, r, 1)
+				put_single.call(5, r, 1)
+			put_single.call(3, 3, 0)
+			put_single.call(3, 2, 0)
+			put_virus.call(3, 1, 0)
+			put_single.call(4, 1, 2)
+			put_single.call(4, 2, 1)
+			cap_col = 3
+			cap_row = 0
+		"antibody":
+			# 1x1 Antibody Orb poised over a 3-color cross (down=Red, left=Yellow, right=Cyan).
+			put_virus.call(3, 12, 0)
+			put_virus.call(2, 11, 1)
+			put_virus.call(4, 11, 2)
+			put_virus.call(6, 14, 0)
+			put_virus.call(6, 13, 1)
+			put_virus.call(6, 12, 2)
+			cap_is_antibody = true
+			cap_col = 3
+			cap_row = 9
+
+	viruses_left = 0
+	for r in range(GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			if grid[r][c]["kind"] == GameConstants.CellKind.VIRUS:
+				viruses_left += 1
+	lowest_cap_row = cap_row
+	_emit_stats()
+	_set_state(GameConstants.State.FALLING)
+	queue_redraw()
 
 
 func _board_origin() -> Vector2:

@@ -728,7 +728,71 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Game Over"
 
+[node name="SpinLabButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Spin Lab (Slow Test)"
+
 [node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Back"
+
+[node name="SpinLabBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LabRow1" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OverhangBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Overhang Tuck"
+
+[node name="WallsBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Wall Kicks"
+
+[node name="LabRow2" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChimneyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "1-Wide Chimney"
+
+[node name="FloorBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Floor Kick"
+
+[node name="LabRow3" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NeckBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Neck Rotation"
+
+[node name="AntibodyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Antibody Aim"
+
+[node name="SpinLabBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
