@@ -31,6 +31,14 @@ var cap_color_b: int = 1
 var next_color_a: int = 0
 var next_color_b: int = 1
 
+## Throw animation state.
+const THROW_DURATION: float = 0.34
+var throw_timer: float = 0.0
+var throw_from: Vector2 = Vector2.ZERO
+var throw_ctrl: Vector2 = Vector2.ZERO
+var throw_to: Vector2 = Vector2.ZERO
+var pre_pause_state: GameConstants.State = GameConstants.State.FALLING
+
 ## Timers.
 var fall_timer: float = 0.0
 var lock_timer: float = 0.0
@@ -86,8 +94,9 @@ func start_next_level() -> void:
 
 func toggle_pause() -> void:
 	if state == GameConstants.State.PAUSED:
-		_set_state(GameConstants.State.FALLING)
-	elif state == GameConstants.State.FALLING or state == GameConstants.State.CLEARING or state == GameConstants.State.CASCADING:
+		_set_state(pre_pause_state)
+	elif state == GameConstants.State.THROWING or state == GameConstants.State.FALLING or state == GameConstants.State.CLEARING or state == GameConstants.State.CASCADING:
+		pre_pause_state = state
 		_set_state(GameConstants.State.PAUSED)
 
 
@@ -204,7 +213,16 @@ func _spawn_capsule() -> void:
 		_set_state(GameConstants.State.GAME_OVER)
 		return
 
-	_set_state(GameConstants.State.FALLING)
+	# Toss the capsule in a smooth spinning arc from off-screen right into the bottle neck.
+	var p0: Vector2 = _cell_center(cap_col, cap_row)
+	var p1: Vector2 = _cell_center(cap_col + 1, cap_row)
+	throw_to = (p0 + p1) * 0.5
+	var o: Vector2 = _board_origin()
+	var board_w: float = GameConstants.COLS * GameConstants.CELL_SIZE
+	throw_from = Vector2(o.x + board_w + 340.0, o.y - 40.0)
+	throw_ctrl = Vector2(throw_to.x + 170.0, throw_to.y - 165.0)
+	throw_timer = 0.0
+	_set_state(GameConstants.State.THROWING)
 
 
 func _get_capsule_offsets(rot: int) -> Array[Vector2i]:
@@ -256,6 +274,10 @@ func _process(delta: float) -> void:
 		_emit_stats()
 
 	match state:
+		GameConstants.State.THROWING:
+			throw_timer += delta
+			if throw_timer >= THROW_DURATION:
+				_set_state(GameConstants.State.FALLING)
 		GameConstants.State.FALLING:
 			_process_falling(delta)
 		GameConstants.State.CLEARING:
@@ -706,7 +728,9 @@ func _draw() -> void:
 	_draw_grid_lines()
 	_draw_locked_cells()
 
-	if state == GameConstants.State.FALLING:
+	if state == GameConstants.State.THROWING:
+		_draw_thrown_capsule()
+	elif state == GameConstants.State.FALLING:
 		if GameConstants.show_ghost:
 			_draw_ghost_capsule()
 		_draw_active_capsule()
@@ -815,6 +839,23 @@ func _draw_active_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
 	var p0: Vector2 = _cell_center(cells[0].x, cells[0].y)
 	var p1: Vector2 = _cell_center(cells[1].x, cells[1].y)
+	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
+	_draw_pill_half(p0, cap_color_a, 1.0)
+	_draw_pill_half(p1, cap_color_b, 1.0)
+
+
+func _draw_thrown_capsule() -> void:
+	var t: float = clampf(throw_timer / THROW_DURATION, 0.0, 1.0)
+	var omt: float = 1.0 - t
+	# Quadratic Bezier arc from off-screen right into the bottle neck.
+	var center: Vector2 = (omt * omt) * throw_from + (2.0 * omt * t) * throw_ctrl + (t * t) * throw_to
+	# Smooth 2 full spins landing perfectly horizontal at angle 0.
+	var spin_t: float = 1.0 - pow(1.0 - t, 2.2)
+	var angle: float = spin_t * TAU * 2.0
+	var half_span: float = GameConstants.CELL_SIZE * 0.5
+	var dir: Vector2 = Vector2(cos(angle), sin(angle)) * half_span
+	var p0: Vector2 = center - dir
+	var p1: Vector2 = center + dir
 	_draw_capsule_bridge(p0, p1, cap_color_a, cap_color_b)
 	_draw_pill_half(p0, cap_color_a, 1.0)
 	_draw_pill_half(p1, cap_color_b, 1.0)

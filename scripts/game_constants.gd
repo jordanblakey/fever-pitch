@@ -21,6 +21,7 @@ enum CellKind {
 ## Game states.
 enum State {
 	READY,
+	THROWING,
 	FALLING,
 	CLEARING,
 	CASCADING,
