@@ -193,31 +193,6 @@ func _make_tone(freq_start: float, freq_end: float, duration: float, volume: flo
 	return wav
 
 
-func _make_seq(freqs: Array, note_duration: float, volume: float) -> AudioStreamWAV:
-	var note_samples: int = int(SAMPLE_RATE * note_duration)
-	var total_samples: int = note_samples * freqs.size()
-	var data := PackedByteArray()
-	data.resize(total_samples * 2)
-	var phase: float = 0.0
-
-	for n in range(freqs.size()):
-		var freq: float = float(freqs[n])
-		for i in range(note_samples):
-			var t: float = float(i) / float(maxi(1, note_samples - 1))
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var env: float = minf(1.0, t * 18.0) * pow(1.0 - t, 1.4)
-			var sample: float = sin(phase) * env * volume
-			var idx: int = (n * note_samples + i) * 2
-			data.encode_s16(idx, clampi(int(sample * 32767.0), -32768, 32767))
-
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = SAMPLE_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
-
-
 func _make_chime(freq_a: float, freq_b: float, duration: float, volume: float) -> AudioStreamWAV:
 	var count: int = int(SAMPLE_RATE * duration)
 	var data := PackedByteArray()
