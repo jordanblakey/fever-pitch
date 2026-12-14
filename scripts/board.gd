@@ -42,6 +42,8 @@ var pre_pause_state: GameConstants.State = GameConstants.State.FALLING
 ## Timers.
 var fall_timer: float = 0.0
 var lock_timer: float = 0.0
+var lock_resets: int = 0
+var lowest_cap_row: int = 0
 var state_timer: float = 0.0
 var anim_time: float = 0.0
 
@@ -206,6 +208,8 @@ func _spawn_capsule() -> void:
 	cap_rot = 0
 	fall_timer = 0.0
 	lock_timer = 0.0
+	lock_resets = 0
+	lowest_cap_row = cap_row
 	chain_count = 0
 	_roll_next_capsule()
 
@@ -359,6 +363,9 @@ func _process_falling(delta: float) -> void:
 		if fall_timer >= interval:
 			fall_timer = 0.0
 			cap_row += 1
+			if cap_row > lowest_cap_row:
+				lowest_cap_row = cap_row
+				lock_resets = 0
 			if soft:
 				score += 1
 				_emit_stats()
@@ -368,15 +375,19 @@ func _process_falling(delta: float) -> void:
 			_lock_capsule()
 
 
+func _reset_lock_delay() -> void:
+	if not _can_place(cap_col, cap_row + 1, cap_rot) and lock_resets < GameConstants.MAX_LOCK_RESETS:
+		lock_timer = 0.0
+		lock_resets += 1
+
+
 func _try_move(dx: int, dy: int) -> bool:
 	if _can_place(cap_col + dx, cap_row + dy, cap_rot):
 		cap_col += dx
 		cap_row += dy
 		if dx != 0:
 			MenuSfx.play_move()
-			if not _can_place(cap_col, cap_row + 1, cap_rot):
-				# Small forgiveness when sliding onto a ledge.
-				lock_timer = minf(lock_timer, GameConstants.LOCK_DELAY * 0.4)
+			_reset_lock_delay()
 		return true
 	return false
 
@@ -396,6 +407,7 @@ func _try_rotate(dir: int) -> void:
 			cap_row += kick.y
 			cap_rot = new_rot
 			MenuSfx.play_rotate()
+			_reset_lock_delay()
 			return
 
 

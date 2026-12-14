@@ -57,7 +57,8 @@ const ARR_INTERVAL: float = 0.055
 const SOFT_DROP_INTERVAL: float = 0.045
 const CLEAR_DURATION: float = 0.28
 const CASCADE_INTERVAL: float = 0.11
-const LOCK_DELAY: float = 0.18
+const LOCK_DELAY: float = 0.38
+const MAX_LOCK_RESETS: int = 15
 
 ## Scoring.
 const VIRUS_BASE_SCORE: int = 100
