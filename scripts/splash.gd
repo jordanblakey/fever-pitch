@@ -84,18 +84,19 @@ func _draw_emblem() -> void:
 	var cyan_dark: Color = GameConstants.COLORS_DARK[2]
 	var cyan_light: Color = GameConstants.COLORS_LIGHT[2]
 
-	# Color-matched dark outer outline (matching the virus silhouette style).
+	# 1. Outer dark silhouette layer first (seamless, no overlapping rings inside).
 	emblem.draw_line(p0, c, red_dark, r * 2.0, true)
-	emblem.draw_line(c, p1, cyan_dark, r * 2.0, true)
-	# Inner glossy bridge halves.
-	emblem.draw_line(p0, c, red, r * 1.72, true)
-	emblem.draw_line(c, p1, cyan, r * 1.72, true)
-
-	# End caps.
 	emblem.draw_circle(p0, r, red_dark)
-	emblem.draw_circle(p0 + Vector2(0.0, -2.0), r * 0.86, red)
-	emblem.draw_circle(p0 + Vector2(-7.0, -8.0), 6.0, Color(red_light.r, red_light.g, red_light.b, 0.75))
-
+	emblem.draw_line(c, p1, cyan_dark, r * 2.0, true)
 	emblem.draw_circle(p1, r, cyan_dark)
-	emblem.draw_circle(p1 + Vector2(0.0, -2.0), r * 0.86, cyan)
+
+	# 2. Inner glossy color layer on top.
+	var inner_r: float = r * 0.84
+	emblem.draw_line(p0, c, red, inner_r * 2.0, true)
+	emblem.draw_circle(p0, inner_r, red)
+	emblem.draw_line(c, p1, cyan, inner_r * 2.0, true)
+	emblem.draw_circle(p1, inner_r, cyan)
+
+	# 3. Crisp top-left specular highlights.
+	emblem.draw_circle(p0 + Vector2(-7.0, -8.0), 6.0, Color(red_light.r, red_light.g, red_light.b, 0.75))
 	emblem.draw_circle(p1 + Vector2(-6.0, -8.0), 6.0, Color(cyan_light.r, cyan_light.g, cyan_light.b, 0.75))
