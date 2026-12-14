@@ -84,6 +84,16 @@ func _ready() -> void:
 		fever_bar.add_theme_stylebox_override("fill", fever_fill_style)
 	_apply_fever_visuals(0.0)
 
+	# Style the clipboard margin tip like a quick italic blue-ink handwritten note.
+	var hand_font := FontVariation.new()
+	hand_font.base_font = ThemeDB.fallback_font
+	hand_font.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(-0.24, 1.0), Vector2.ZERO)
+	hand_font.spacing_glyph = 0
+	note_tip.add_theme_font_override("font", hand_font)
+	note_tip.add_theme_color_override("font_color", Color(0.14, 0.28, 0.62, 0.90))
+	note_tip.rotation = deg_to_rad(-1.8)
+	note_tip.pivot_offset = Vector2(0.0, 12.0)
+
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
