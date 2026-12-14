@@ -446,16 +446,21 @@ func _try_rotate(dir: int) -> void:
 	if cap_is_antibody:
 		return
 	var new_rot: int = (cap_rot + dir + 4) % 4
-	# Kick priority:
+	# Direction-aware kick priority:
 	# 1. In-place
-	# 2. Horizontal wall kicks (left, then right)
-	# 3. Downward tuck kick (allows spinning under overhangs in tight spaces)
-	# 4. Upward floor kick (only when tucked/down is blocked)
+	# 2. Downward tuck (keeps capsule under overhangs instead of popping on top)
+	# 3. Horizontal kick matching spin direction (CW -> right, CCW -> left), then opposite
+	# 4. Down-diagonal corner tucks matching spin direction
+	# 5. Upward floor kick (last resort, e.g. bottom floor at row 15)
+	var primary_x: int = 1 if dir > 0 else -1
+	var other_x: int = -primary_x
 	var kicks: Array[Vector2i] = [
 		Vector2i(0, 0),
-		Vector2i(-1, 0),
-		Vector2i(1, 0),
 		Vector2i(0, 1),
+		Vector2i(primary_x, 0),
+		Vector2i(other_x, 0),
+		Vector2i(primary_x, 1),
+		Vector2i(other_x, 1),
 		Vector2i(0, -1),
 	]
 	for kick in kicks:
