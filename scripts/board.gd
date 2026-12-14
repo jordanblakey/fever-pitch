@@ -1303,8 +1303,8 @@ func _draw_ghost_capsule() -> void:
 func _draw_active_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
 	if cap_is_antibody:
-		var center: Vector2 = _cell_center(cells[0].x, cells[0].y)
-		_draw_antibody_orb(self, center, GameConstants.CELL_SIZE * 0.42, 1.0)
+		var orb_center: Vector2 = _cell_center(cells[0].x, cells[0].y)
+		_draw_antibody_orb(self, orb_center, GameConstants.CELL_SIZE * 0.42, 1.0)
 		return
 	var center: Vector2 = (_cell_center(cells[0].x, cells[0].y) + _cell_center(cells[1].x, cells[1].y)) * 0.5
 	var half_span: float = GameConstants.CELL_SIZE * 0.5
@@ -1389,8 +1389,6 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 	var cb: Color = GameConstants.COLORS[cap_color_b]
 	var da: Color = GameConstants.COLORS_DARK[cap_color_a]
 	var db: Color = GameConstants.COLORS_DARK[cap_color_b]
-	var la: Color = GameConstants.COLORS_LIGHT[cap_color_a]
-	var lb: Color = GameConstants.COLORS_LIGHT[cap_color_b]
 	ca.a = core_alpha
 	cb.a = core_alpha
 	da.a = core_alpha
@@ -1443,7 +1441,7 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 		var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
 		var colors: Array[int] = [cap_color_a, cap_color_b]
 		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
-		for i in range(2):
+		for i in range(cells.size()):
 			if colors[i] == my_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
 				return 1
 	return 0

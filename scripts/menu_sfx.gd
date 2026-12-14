@@ -66,7 +66,7 @@ func _ensure_sfx_bus() -> void:
 
 
 func _ensure_gamepad_bindings() -> void:
-	var add_btn := func(action: String, btn_idx: int) -> void:
+	var add_btn := func(action: String, btn_idx: JoyButton) -> void:
 		if not InputMap.has_action(action):
 			return
 		var ev := InputEventJoypadButton.new()
@@ -74,7 +74,7 @@ func _ensure_gamepad_bindings() -> void:
 		if not InputMap.action_has_event(action, ev):
 			InputMap.action_add_event(action, ev)
 
-	var add_axis := func(action: String, axis_idx: int, axis_val: float) -> void:
+	var add_axis := func(action: String, axis_idx: JoyAxis, axis_val: float) -> void:
 		if not InputMap.has_action(action):
 			return
 		var ev := InputEventJoypadMotion.new()
