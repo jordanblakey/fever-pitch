@@ -720,7 +720,7 @@ func _finish_clear() -> void:
 		fever = 0.0
 	else:
 		var prev_fever: float = fever
-		fever = minf(100.0, fever + 16.0 + float(cleared_viruses) * 14.0 + float(chain_count - 1) * 18.0)
+		fever = minf(100.0, fever + 12.0 + float(cleared_viruses) * 10.5 + float(chain_count - 1) * 13.5)
 		if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
 			next_is_antibody = true
 			next_antibody_changed.emit(true)
