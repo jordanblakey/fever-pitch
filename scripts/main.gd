@@ -55,11 +55,11 @@ enum PauseView {
 @onready var debug_level_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelLabel
 @onready var debug_level_plus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelPlus
 @onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
-@onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearVirusesButton
 @onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
-@onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/MaxFeverButton
-@onready var zero_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ZeroFeverButton
-@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/GameOverDebugButton
+@onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/MaxFeverButton
+@onready var zero_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/ZeroFeverButton
+@onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
+@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
 var high_score: int = 0
@@ -116,6 +116,14 @@ func _ready() -> void:
 		debug_level_plus_btn.focus_neighbor_right = jump_level_btn.get_path()
 		jump_level_btn.focus_neighbor_left = debug_level_plus_btn.get_path()
 		jump_level_btn.focus_neighbor_right = debug_level_minus_btn.get_path()
+		max_fever_btn.focus_neighbor_right = zero_fever_btn.get_path()
+		max_fever_btn.focus_neighbor_left = zero_fever_btn.get_path()
+		zero_fever_btn.focus_neighbor_left = max_fever_btn.get_path()
+		zero_fever_btn.focus_neighbor_right = max_fever_btn.get_path()
+		clear_viruses_btn.focus_neighbor_right = game_over_debug_btn.get_path()
+		clear_viruses_btn.focus_neighbor_left = game_over_debug_btn.get_path()
+		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
+		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		max_fever_btn.pressed.connect(board.debug_max_fever)

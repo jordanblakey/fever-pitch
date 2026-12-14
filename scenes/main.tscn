@@ -629,54 +629,65 @@ theme_override_constants/separation = 10
 
 [node name="DebugLevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 8
 
 [node name="DebugLevelMinus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
-custom_minimum_size = Vector2(44, 38)
+custom_minimum_size = Vector2(46, 38)
 layout_mode = 2
 text = "-"
 
 [node name="DebugLevelLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
-custom_minimum_size = Vector2(86, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Level 1"
 horizontal_alignment = 1
 
 [node name="DebugLevelPlus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
-custom_minimum_size = Vector2(44, 38)
+custom_minimum_size = Vector2(46, 38)
 layout_mode = 2
 text = "+"
 
 [node name="JumpLevelButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
-custom_minimum_size = Vector2(68, 38)
+custom_minimum_size = Vector2(72, 38)
 layout_mode = 2
 text = "Jump"
-
-[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-text = "Clear All Viruses"
 
 [node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Skip to Next Level"
 
-[node name="MaxFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 layout_mode = 2
-text = "Max Fever (100%)"
+theme_override_constants/separation = 8
 
-[node name="ZeroFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="MaxFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Zero Fever (0%)"
+size_flags_horizontal = 3
+text = "Fever 100%"
 
-[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="ZeroFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Trigger Game Over"
+size_flags_horizontal = 3
+text = "Fever 0%"
+
+[node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Clear Viruses"
+
+[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Game Over"
 
 [node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 custom_minimum_size = Vector2(0, 40)
