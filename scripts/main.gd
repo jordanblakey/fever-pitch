@@ -58,9 +58,19 @@ enum PauseView {
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
 var pause_view: PauseView = PauseView.MENU
+var target_fever: float = 0.0
+var displayed_fever: float = 0.0
+var fever_fill_style: StyleBoxFlat
+var ui_time: float = 0.0
 
 
 func _ready() -> void:
+	var existing_fill: StyleBox = fever_bar.get_theme_stylebox("fill")
+	if existing_fill is StyleBoxFlat:
+		fever_fill_style = existing_fill.duplicate() as StyleBoxFlat
+		fever_bar.add_theme_stylebox_override("fill", fever_fill_style)
+	_apply_fever_visuals(0.0)
+
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
 	board.state_changed.connect(_on_state_changed)
@@ -120,6 +130,15 @@ func _ready() -> void:
 		_on_state_changed(GameConstants.State.READY)
 
 
+func _process(delta: float) -> void:
+	ui_time += delta
+	var speed: float = 7.5 if target_fever > displayed_fever else 4.5
+	displayed_fever = lerpf(displayed_fever, target_fever, clampf(delta * speed, 0.0, 1.0))
+	if absf(target_fever - displayed_fever) < 0.05:
+		displayed_fever = target_fever
+	_apply_fever_visuals(displayed_fever)
+
+
 func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, _chain: int) -> void:
 	score_value.text = "%d" % score
 	if score > high_score:
@@ -128,17 +147,37 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		GameConstants.save_progress(level, high_score)
 	level_value.text = "%d" % level
 	virus_value.text = "%d" % viruses_left
-	fever_bar.value = fever
+	target_fever = clampf(fever, 0.0, 100.0)
 
-	if fever >= 75.0:
+
+func _apply_fever_visuals(value: float) -> void:
+	fever_bar.value = value
+	var t: float = clampf(value / 100.0, 0.0, 1.0)
+	var col: Color
+	if t < 0.33:
+		col = Color(0.24, 0.78, 0.96).lerp(Color(1.0, 0.80, 0.22), t / 0.33)
+	elif t < 0.66:
+		col = Color(1.0, 0.80, 0.22).lerp(Color(1.0, 0.48, 0.18), (t - 0.33) / 0.33)
+	else:
+		col = Color(1.0, 0.48, 0.18).lerp(Color(1.0, 0.22, 0.34), (t - 0.66) / 0.34)
+
+	# Subtle bright heat pulse when burning up!
+	if value >= 75.0:
+		var pulse: float = 0.5 + 0.5 * sin(ui_time * 9.0)
+		col = col.lerp(Color(1.0, 0.72, 0.55), pulse * 0.28)
+
+	if fever_fill_style != null:
+		fever_fill_style.bg_color = col
+
+	if value >= 75.0:
 		fever_status.text = "BURNING UP!"
-		fever_status.modulate = Color(1.0, 0.35, 0.35)
-	elif fever >= 50.0:
+		fever_status.modulate = col.lerp(Color.WHITE, 0.15)
+	elif value >= 50.0:
 		fever_status.text = "FEVER PITCH! (+Speed)"
-		fever_status.modulate = Color(1.0, 0.68, 0.25)
-	elif fever >= 20.0:
+		fever_status.modulate = col
+	elif value >= 20.0:
 		fever_status.text = "Warming up..."
-		fever_status.modulate = Color(1.0, 0.88, 0.55)
+		fever_status.modulate = col
 	else:
 		fever_status.text = "Cool"
 		fever_status.modulate = Color(0.65, 0.82, 0.96)
