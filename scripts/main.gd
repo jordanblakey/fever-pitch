@@ -359,30 +359,17 @@ func _on_debug_next_level() -> void:
 
 
 func _make_toggle_texture(is_on: bool) -> ImageTexture:
-	var w: int = 58
-	var h: int = 30
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var r: float = float(h) * 0.5
-	var track_col := Color(0.22, 0.78, 0.44, 1.0) if is_on else Color(0.36, 0.38, 0.44, 1.0)
-	var border_col := track_col.darkened(0.22)
-	var knob_x: float = (float(w) - r) if is_on else r
-	var knob_y: float = r
-	var knob_r: float = r - 4.0
-
-	for y in range(h):
-		for x in range(w):
-			var px: float = float(x) + 0.5
-			var py: float = float(y) + 0.5
-			# Distance to capsule track centerline.
-			var cx: float = clampf(px, r, float(w) - r)
-			var track_dist: float = Vector2(px - cx, py - r).length()
-			if track_dist <= r:
-				var col: Color = track_col if track_dist <= r - 1.5 else border_col
-				var knob_dist: float = Vector2(px - knob_x, py - knob_y).length()
-				if knob_dist <= knob_r:
-					col = Color(0.98, 0.99, 1.0, 1.0)
-				img.set_pixel(x, y, col)
+	var track: String = "#38c770" if is_on else "#5c6170"
+	var border: String = "#229650" if is_on else "#3e424d"
+	var knob_x: String = "43" if is_on else "15"
+	var svg: String = """<svg xmlns="http://www.w3.org/2000/svg" width="58" height="30" viewBox="0 0 58 30">
+<rect x="1" y="1" width="56" height="28" rx="14" ry="14" fill="%s" stroke="%s" stroke-width="2"/>
+<circle cx="%s" cy="15" r="10.5" fill="#fafcff"/>
+</svg>""" % [track, border, knob_x]
+	var img := Image.new()
+	var err: Error = img.load_svg_from_string(svg, 1.0)
+	if err != OK:
+		img = Image.create(58, 30, false, Image.FORMAT_RGBA8)
 	return ImageTexture.create_from_image(img)
 
 
