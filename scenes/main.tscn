@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/board.gd" id="2_board"]
 [ext_resource type="Script" path="res://scripts/next_preview.gd" id="3_preview"]
 [ext_resource type="Script" path="res://scripts/pattern_bg.gd" id="4_pattern_bg"]
+[ext_resource type="Script" path="res://scripts/micro_icon.gd" id="5_micro_icon"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.13, 0.10, 0.22, 0.9)
@@ -138,6 +139,56 @@ show_percentage = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "Cool"
+
+[node name="LabNoteCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="LabMargin" type="MarginContainer" parent="MainLayout/LeftPanel/LabNoteCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="LabVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MicroIcon" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+script = ExtResource("5_micro_icon")
+
+[node name="TitleVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Kicker" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.74, 0.92, 0.8)
+theme_override_font_sizes/font_size = 11
+text = "LAB NOTE"
+
+[node name="NoteTitle" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 15
+text = "SPIKE PROTEINS"
+autowrap_mode = 2
+
+[node name="NoteBody" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 0.98, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "Coronaviruses wear club-shaped spike proteins to latch onto host cells, earning their crown-like name."
+autowrap_mode = 2
 
 [node name="Spacer" type="Control" parent="MainLayout"]
 layout_mode = 2

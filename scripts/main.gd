@@ -19,6 +19,10 @@ enum PauseView {
 @onready var virus_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/VirusValue
 @onready var fever_bar: ProgressBar = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverBar
 @onready var fever_status: Label = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverStatus
+@onready var micro_icon: MicroIcon = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/MicroIcon
+@onready var note_kicker: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/Kicker
+@onready var note_title: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/NoteTitle
+@onready var note_body: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteBody
 
 @onready var overlay: ColorRect = $Overlay
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
@@ -154,6 +158,13 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 	if level != last_bg_level:
 		last_bg_level = level
 		pattern_bg.set_level(level)
+		var note: Dictionary = MicroFacts.get_note_for_level(level)
+		var strain: int = int(note["strain"])
+		micro_icon.set_strain(strain)
+		note_kicker.text = "LAB NOTE  |  LVL %d" % level
+		note_title.text = String(note["title"])
+		note_title.modulate = GameConstants.COLORS_LIGHT[strain]
+		note_body.text = String(note["fact"])
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
 
