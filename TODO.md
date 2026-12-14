@@ -3,9 +3,7 @@
 ## Pending
 - [ ] **Background music loop** — procedural upbeat loop (speeding up in Fever Pitch) routed to the `Music` audio bus so the Settings toggle is live.
 - [ ] **itch.io store polish** — upload [itch_cover.png](store/itch_cover.png) (630x500) and 3-5 screenshots on `jordanblakey/fever-pitch`.
-- [ ] **Security hygiene** — rotate/regenerate `BUTLER_API_KEY` on itch.io and update the GitHub repo secret (since the earlier key was visible in a screenshot).
 - [ ] **Full Lab Note parity** — expand `MicroFacts` and `MicroIcon` so every one of the 20 pathogens in `Strains.ROSTER` has its own dedicated note and matching silhouette.
-- [ ] **Clean up unused `restart` action** — dead `restart={...}` entry left in `project.godot` after we removed the manual `R` shortcut ("maneuver of shame"); harmless, easy to delete anytime.
 
 ## Done
 - [x] Bring in CI/CD scaffolding from other projects (`.github/workflows/deploy-itch.yml` + `export_presets.cfg`)
