@@ -480,16 +480,6 @@ layout_mode = 2
 text = "P / Esc"
 horizontal_alignment = 2
 
-[node name="K7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
-text = "Restart Level"
-
-[node name="V7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
-layout_mode = 2
-text = "R"
-horizontal_alignment = 2
-
 [node name="Gamepad" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs"]
 visible = false
 layout_mode = 2
@@ -564,16 +554,6 @@ text = "Pause / Resume"
 [node name="GV6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
 layout_mode = 2
 text = "Start"
-horizontal_alignment = 2
-
-[node name="G7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
-text = "Restart Level"
-
-[node name="GV7" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
-layout_mode = 2
-text = "Back / Select"
 horizontal_alignment = 2
 
 [node name="ControlsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]

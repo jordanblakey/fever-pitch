@@ -306,11 +306,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed("restart"):
-		start_new_game(level)
-		get_viewport().set_input_as_handled()
-		return
-
 	if state != GameConstants.State.FALLING:
 		return
 

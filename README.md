@@ -14,7 +14,6 @@ Match 4 or more capsules and viruses of the same color horizontally or verticall
 | `↑` / `X` / `W` | Rotate clockwise |
 | `Z` | Rotate counter-clockwise |
 | `P` / `Esc` | Pause |
-| `R` | Restart level |
 
 ## Running Locally
 

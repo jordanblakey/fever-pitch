@@ -90,7 +90,6 @@ func _ensure_gamepad_bindings() -> void:
 	add_btn.call("rotate_ccw", JOY_BUTTON_X)
 	add_btn.call("rotate_ccw", JOY_BUTTON_LEFT_SHOULDER)
 	add_btn.call("pause", JOY_BUTTON_START)
-	add_btn.call("restart", JOY_BUTTON_BACK)
 
 
 func play_hover() -> void:
