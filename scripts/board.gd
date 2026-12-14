@@ -893,7 +893,7 @@ func _draw_locked_cells() -> void:
 			var cell: Dictionary = grid[r][c]
 			match cell["kind"]:
 				GameConstants.CellKind.VIRUS:
-					_draw_virus(_cell_center(c, r), cell["color"], r * 7 + c * 13)
+					_draw_virus(_cell_center(c, r), cell["color"], r * 7 + c * 13, Vector2i(c, r))
 				GameConstants.CellKind.HALF, GameConstants.CellKind.SINGLE:
 					_draw_pill_half(_cell_center(c, r), cell["color"], 1.0)
 
@@ -1027,46 +1027,160 @@ func _draw_pill_half(center: Vector2, color_idx: int, alpha: float) -> void:
 	draw_circle(center + Vector2(-radius * 0.28, -radius * 0.30), radius * 0.25, Color(light.r, light.g, light.b, 0.72 * alpha))
 
 
-func _draw_virus(center: Vector2, color_idx: int, seed_offset: int) -> void:
-	var phase: float = anim_time * 4.5 + float(seed_offset) * 0.65
-	var bob: float = sin(phase) * 1.8
-	var squash: float = 1.0 + sin(phase * 2.0) * 0.06
-	var pos: Vector2 = center + Vector2(0.0, bob)
-	var r: float = GameConstants.CELL_SIZE * 0.36 * squash
+func _get_virus_emote(grid_pos: Vector2i) -> int:
+	# 0 = idle/signature, 1 = panicked/scared, 2 = smug/laughing
+	if state == GameConstants.State.GAME_OVER:
+		return 2
+	if clearing_cells.has(grid_pos):
+		return 1
+	if fever >= 75.0:
+		return 1
+	if state == GameConstants.State.FALLING:
+		var cells: Array[Vector2i] = _get_capsule_cells(cap_col, cap_row, cap_rot)
+		var colors: Array[int] = [cap_color_a, cap_color_b]
+		var my_color: int = grid[grid_pos.y][grid_pos.x]["color"]
+		for i in range(2):
+			if colors[i] == my_color and abs(cells[i].x - grid_pos.x) <= 1 and grid_pos.y >= cells[i].y and grid_pos.y - cells[i].y <= 4:
+				return 1
+	return 0
+
+
+func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Vector2i) -> void:
+	var emote: int = _get_virus_emote(grid_pos)
+	var speed: float = 11.0 if emote == 1 else (3.8 if color_idx == 2 else 5.2)
+	var phase: float = anim_time * speed + float(seed_offset) * 0.65
+	var jitter_x: float = sin(phase * 2.7) * 1.4 if emote == 1 else 0.0
+	var bob: float = sin(phase) * (2.2 if emote == 1 else 1.8)
+	var squash: float = 1.0 + sin(phase * 2.0) * (0.09 if emote == 1 else 0.06)
+	var pos: Vector2 = center + Vector2(jitter_x, bob)
+	var r: float = GameConstants.CELL_SIZE * 0.34 * squash
 
 	var col: Color = GameConstants.COLORS[color_idx]
 	var dark: Color = GameConstants.COLORS_DARK[color_idx]
 	var light: Color = GameConstants.COLORS_LIGHT[color_idx]
+	var blink: bool = (emote == 0 and fposmod(anim_time + float(seed_offset) * 0.37, 4.2) > 4.05)
 
-	# Little virus spikes/nubbins around the body.
-	for i in range(6):
-		var a: float = float(i) * (TAU / 6.0) + sin(phase * 0.5) * 0.25
-		var spike_pos: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.92)
-		draw_circle(spike_pos, 4.2, dark)
-		draw_circle(spike_pos, 2.6, col)
+	match color_idx:
+		0: # Red / Coral: SARS-CoV-2 (crown of chunky club-shaped spike proteins)
+			for i in range(8):
+				var a: float = float(i) * (TAU / 8.0) + sin(phase * 0.4) * 0.16
+				var dir: Vector2 = Vector2(cos(a), sin(a))
+				var stalk_start: Vector2 = pos + dir * (r * 0.72)
+				var stalk_end: Vector2 = pos + dir * (r * 1.18)
+				draw_line(stalk_start, stalk_end, dark, 3.0, true)
+				draw_circle(stalk_end, 4.0, dark)
+				draw_circle(stalk_end, 2.7, col)
+			draw_circle(pos, r, dark)
+			draw_circle(pos, r * 0.85, col)
+			draw_circle(pos + Vector2(-r * 0.32, -r * 0.36), 2.5, Color(light.r, light.g, light.b, 0.55))
 
-	# Body.
-	draw_circle(pos, r, dark)
-	draw_circle(pos, r * 0.85, col)
+		1: # Yellow / Amber: T4 Bacteriophage (hexagonal capsid head + scurrying spider legs)
+			var head_c: Vector2 = pos + Vector2(0.0, -r * 0.24)
+			var head_r: float = r * 0.74
+			var neck_top: Vector2 = head_c + Vector2(0.0, head_r * 0.75)
+			var neck_bot: Vector2 = pos + Vector2(0.0, r * 0.62)
+			# Tail sheath & collar.
+			draw_line(neck_top, neck_bot, dark, 6.0, true)
+			draw_line(neck_top, neck_bot, col, 3.2, true)
+			# 4 articulated tail fibers (wiggling legs).
+			for side in [-1.0, 1.0]:
+				for tier in [0.0, 1.0]:
+					var swing: float = sin(phase * 1.6 + tier * 1.4 + side) * 2.2
+					var knee: Vector2 = neck_bot + Vector2(side * (r * (0.58 + tier * 0.16)), -r * (0.10 - tier * 0.18) + swing * 0.5)
+					var foot: Vector2 = neck_bot + Vector2(side * (r * (0.95 + tier * 0.18)), r * (0.42 + tier * 0.08) + swing)
+					draw_line(neck_bot, knee, dark, 2.4, true)
+					draw_line(knee, foot, dark, 2.2, true)
+					draw_circle(foot, 1.5, col)
+			# Hexagonal capsid head.
+			var hex := PackedVector2Array()
+			for i in range(6):
+				var a: float = float(i) * (TAU / 6.0) - PI * 0.5
+				hex.append(head_c + Vector2(cos(a), sin(a)) * head_r)
+			draw_colored_polygon(hex, dark)
+			var hex_in := PackedVector2Array()
+			for i in range(6):
+				var a: float = float(i) * (TAU / 6.0) - PI * 0.5
+				hex_in.append(head_c + Vector2(cos(a), sin(a)) * (head_r * 0.82))
+			draw_colored_polygon(hex_in, col)
+			draw_circle(head_c + Vector2(-head_r * 0.28, -head_r * 0.34), 2.1, Color(light.r, light.g, light.b, 0.65))
+			# Shift face center up onto the phage head.
+			pos = head_c
+			r = head_r * 0.92
 
-	# Eyes.
-	var eye_offset_x: float = r * 0.34
-	var eye_y: float = -r * 0.14
-	draw_circle(pos + Vector2(-eye_offset_x, eye_y), 3.6, Color.WHITE)
-	draw_circle(pos + Vector2(eye_offset_x, eye_y), 3.6, Color.WHITE)
-	var pupil_shift: float = sin(phase * 0.8) * 1.0
-	draw_circle(pos + Vector2(-eye_offset_x + pupil_shift, eye_y + 0.5), 1.8, Color(0.09, 0.07, 0.14))
-	draw_circle(pos + Vector2(eye_offset_x + pupil_shift, eye_y + 0.5), 1.8, Color(0.09, 0.07, 0.14))
+		_: # Mint / Cyan: Adenovirus (faceted icosahedron + long knobbed antenna fibers)
+			var sides: int = 6
+			var verts := PackedVector2Array()
+			var verts_in := PackedVector2Array()
+			for i in range(sides):
+				var a: float = float(i) * (TAU / float(sides)) + phase * 0.12
+				var dir: Vector2 = Vector2(cos(a), sin(a))
+				var tip: Vector2 = pos + dir * (r * 1.30)
+				draw_line(pos + dir * (r * 0.72), tip, dark, 2.2, true)
+				draw_circle(tip, 2.6, light)
+				draw_arc(tip, 2.6, 0.0, TAU, 10, dark, 1.1)
+				verts.append(pos + dir * (r * 0.92))
+				verts_in.append(pos + dir * (r * 0.76))
+			draw_colored_polygon(verts, dark)
+			draw_colored_polygon(verts_in, col)
+			draw_circle(pos + Vector2(-r * 0.26, -r * 0.32), 2.2, Color(light.r, light.g, light.b, 0.6))
 
-	# Cheeky grin.
-	draw_line(
-		pos + Vector2(-r * 0.28, r * 0.30),
-		pos + Vector2(r * 0.28, r * 0.30),
-		dark,
-		2.2
-	)
-	# Tiny brow glint.
-	draw_circle(pos + Vector2(-r * 0.38, -r * 0.45), 2.0, Color(light.r, light.g, light.b, 0.7))
+	# Expressive eyes & mouth matching strain personality + live emote.
+	var eye_x: float = r * 0.34
+	var eye_y: float = -r * 0.10
+	var pupil_shift: float = sin(phase * (1.8 if emote == 1 else 0.8)) * 1.0
+	var left_eye: Vector2 = pos + Vector2(-eye_x, eye_y)
+	var right_eye: Vector2 = pos + Vector2(eye_x, eye_y)
+
+	if emote == 2:
+		# Smug / laughing ^ ^ eyes.
+		for ec in [left_eye, right_eye]:
+			draw_line(ec + Vector2(-3.2, 1.5), ec + Vector2(0.0, -2.2), dark, 2.2, true)
+			draw_line(ec + Vector2(0.0, -2.2), ec + Vector2(3.2, 1.5), dark, 2.2, true)
+	elif blink:
+		draw_line(left_eye + Vector2(-3.2, 0.0), left_eye + Vector2(3.2, 0.0), dark, 2.0, true)
+		draw_line(right_eye + Vector2(-3.2, 0.0), right_eye + Vector2(3.2, 0.0), dark, 2.0, true)
+	else:
+		var eye_r: float = 4.0 if emote == 1 else 3.4
+		draw_circle(left_eye, eye_r, Color.WHITE)
+		draw_circle(right_eye, eye_r, Color.WHITE)
+		var pr: float = 1.4 if emote == 1 else 1.8
+		draw_circle(left_eye + Vector2(pupil_shift, 0.4), pr, Color(0.08, 0.06, 0.14))
+		draw_circle(right_eye + Vector2(pupil_shift, 0.4), pr, Color(0.08, 0.06, 0.14))
+		# Strain signature brows!
+		if color_idx == 0 and emote == 0:
+			# Covid: smug angled angry brows.
+			draw_line(left_eye + Vector2(-3.5, -4.2), left_eye + Vector2(2.8, -2.2), dark, 2.0, true)
+			draw_line(right_eye + Vector2(-2.8, -2.2), right_eye + Vector2(3.5, -4.2), dark, 2.0, true)
+		elif emote == 1:
+			# Panicked raised brows.
+			draw_line(left_eye + Vector2(-3.2, -4.2), left_eye + Vector2(2.8, -5.8), dark, 1.8, true)
+			draw_line(right_eye + Vector2(-2.8, -5.8), right_eye + Vector2(3.2, -4.2), dark, 1.8, true)
+
+	# Mouth.
+	if emote == 1:
+		# Panicked little "O" mouth + sweat drop.
+		draw_circle(pos + Vector2(0.0, r * 0.34), 2.8, dark)
+		draw_circle(pos + Vector2(0.0, r * 0.34), 1.4, Color(0.98, 0.72, 0.72))
+		var sweat: Vector2 = pos + Vector2(r * 0.65, -r * 0.35 + sin(phase * 1.8) * 1.5)
+		draw_circle(sweat, 2.2, Color(0.65, 0.92, 1.0, 0.9))
+	elif emote == 2:
+		# Big cheeky grin.
+		draw_arc(pos + Vector2(0.0, r * 0.22), r * 0.30, 0.15, PI - 0.15, 10, dark, 2.3)
+	elif color_idx == 0:
+		# Covid: cocky tilted smirk.
+		draw_line(pos + Vector2(-r * 0.26, r * 0.34), pos + Vector2(r * 0.30, r * 0.22), dark, 2.1, true)
+	elif color_idx == 1:
+		# Phage: tiny twitchy zigzag grin.
+		var my: float = r * 0.32
+		draw_polyline(PackedVector2Array([
+			pos + Vector2(-r * 0.30, my),
+			pos + Vector2(-r * 0.10, my + 2.0),
+			pos + Vector2(r * 0.10, my - 1.5),
+			pos + Vector2(r * 0.30, my + 1.0),
+		]), dark, 1.9)
+	else:
+		# Adenovirus: chill goofy wavy smile.
+		draw_arc(pos + Vector2(0.0, r * 0.22), r * 0.26, 0.2, PI - 0.2, 10, dark, 2.0)
 
 
 func _draw_clearing_flash() -> void:
