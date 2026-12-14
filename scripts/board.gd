@@ -1070,13 +1070,13 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 	else:
 		# Distinct idle personalities (pure body language!):
 		match color_idx:
-			0: # Covid: ANGRY / SEETHING (tight tense tremble + bristling puffs)
-				phase = base_phase * 7.2
-				var burst: float = maxf(0.0, sin(base_phase * 2.1))
-				jitter_x = sin(phase * 3.4) * (0.35 + 1.05 * burst)
-				bob = -burst * 1.2
-				squash = 1.0 + burst * 0.09 + sin(phase * 1.6) * 0.025
-				flare = 1.0 + burst * 0.11
+			0: # Covid: ANGRY / SEETHING (clenches inward tighter and shakes harder as it compresses)
+				phase = base_phase * 4.5
+				var clench: float = pow(maxf(0.0, sin(base_phase * 2.2)), 1.6)
+				squash = 1.0 - clench * 0.14
+				flare = 1.0 - clench * 0.16
+				jitter_x = sin(base_phase * 42.0) * clench * 2.1
+				bob = sin(base_phase * 31.0) * clench * 0.8
 			1: # Flu: EBULLIENT / HYPER (bubbly double-hop bounce + lively wiggle)
 				phase = base_phase * 6.2
 				bob = -absf(sin(phase)) * 3.6
