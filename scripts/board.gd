@@ -58,6 +58,7 @@ var fall_timer: float = 0.0
 var lock_timer: float = 0.0
 var lock_resets: int = 0
 var lowest_cap_row: int = 0
+var last_wall_kick_x: int = 0
 var state_timer: float = 0.0
 var anim_time: float = 0.0
 
@@ -248,6 +249,7 @@ func _spawn_capsule() -> void:
 	lock_timer = 0.0
 	lock_resets = 0
 	lowest_cap_row = cap_row
+	last_wall_kick_x = 0
 	chain_count = 0
 	_roll_next_capsule()
 
@@ -413,6 +415,7 @@ func _process_falling(delta: float) -> void:
 		if fall_timer >= interval:
 			fall_timer = 0.0
 			cap_row += 1
+			last_wall_kick_x = 0
 			if cap_row > lowest_cap_row:
 				lowest_cap_row = cap_row
 				lock_resets = 0
@@ -436,6 +439,7 @@ func _try_move(dx: int, dy: int) -> bool:
 		cap_col += dx
 		cap_row += dy
 		if dx != 0:
+			last_wall_kick_x = 0
 			MenuSfx.play_move()
 			_reset_lock_delay()
 		return true
@@ -454,7 +458,11 @@ func _try_rotate(dir: int) -> void:
 	# 5. Upward floor kick (last resort, e.g. bottom floor at row 15)
 	var primary_x: int = 1 if dir > 0 else -1
 	var other_x: int = -primary_x
-	var kicks: Array[Vector2i] = [
+	var kicks: Array[Vector2i] = []
+	# If the previous rotation kicked sideways off a wall/pillar, prefer returning flush to it.
+	if last_wall_kick_x != 0 and (new_rot == 1 or new_rot == 3):
+		kicks.append(Vector2i(-last_wall_kick_x, 0))
+	kicks.append_array([
 		Vector2i(0, 0),
 		Vector2i(0, 1),
 		Vector2i(primary_x, 0),
@@ -462,12 +470,13 @@ func _try_rotate(dir: int) -> void:
 		Vector2i(primary_x, 1),
 		Vector2i(other_x, 1),
 		Vector2i(0, -1),
-	]
+	])
 	for kick in kicks:
 		if _can_place(cap_col + kick.x, cap_row + kick.y, new_rot):
 			cap_col += kick.x
 			cap_row += kick.y
 			cap_rot = new_rot
+			last_wall_kick_x = kick.x
 			MenuSfx.play_rotate()
 			_reset_lock_delay()
 			return
