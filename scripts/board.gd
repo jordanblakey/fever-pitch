@@ -1041,10 +1041,14 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int) -> void:
 func _draw_clearing_flash() -> void:
 	if clearing_cells.is_empty():
 		return
-	var flash: float = 0.5 + 0.5 * sin(anim_time * 42.0)
+	var progress: float = clampf(state_timer / GameConstants.CLEAR_DURATION, 0.0, 1.0)
+	var pulse: float = 0.5 + 0.5 * sin(anim_time * 36.0)
 	for pos in clearing_cells:
-		var rect: Rect2 = _cell_rect(pos.x, pos.y).grow(-3.0)
-		draw_rect(rect, Color(1.0, 1.0, 1.0, 0.45 + 0.45 * flash), true)
+		var center: Vector2 = _cell_center(pos.x, pos.y)
+		var r: float = GameConstants.CELL_SIZE * 0.42 * lerpf(1.0, 0.55, progress)
+		# Soft rounded pop ring + warm translucent core instead of a harsh square.
+		draw_circle(center, r, Color(1.0, 1.0, 1.0, (0.28 + 0.34 * pulse) * (1.0 - progress * 0.5)))
+		draw_arc(center, r * 1.12, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.55 * (1.0 - progress)), 2.5)
 
 
 func _draw_particles() -> void:
