@@ -719,19 +719,20 @@ func _finish_clear() -> void:
 		antibody_clearing = false
 		fever = 0.0
 	else:
-		var prev_fever: float = fever
-		fever = minf(100.0, fever + 12.0 + float(cleared_viruses) * 10.5 + float(chain_count - 1) * 13.5)
-		if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
-			next_is_antibody = true
-			next_antibody_changed.emit(true)
-			MenuSfx.play_antibody_ready()
-			popups.append({
-				"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.28),
-				"text": "ANTIBODY NEXT!",
-				"life": 1.15,
-				"max_life": 1.15,
-				"color": Color(1.0, 0.94, 0.52),
-			})
+		if cleared_viruses > 0:
+			var prev_fever: float = fever
+			fever = minf(100.0, fever + float(cleared_viruses) * 10.5 + float(chain_count - 1) * 13.5)
+			if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
+				next_is_antibody = true
+				next_antibody_changed.emit(true)
+				MenuSfx.play_antibody_ready()
+				popups.append({
+					"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.28),
+					"text": "ANTIBODY NEXT!",
+					"life": 1.15,
+					"max_life": 1.15,
+					"color": Color(1.0, 0.94, 0.52),
+				})
 
 	_check_eradicated_strains()
 
