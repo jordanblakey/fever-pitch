@@ -48,6 +48,10 @@ func set_active(active: bool) -> void:
 		# Every pause starts fresh with specimens drifting lazily in from off-screen!
 		_pause_elapsed = 0.0
 		_reset_offscreen()
+	elif not active:
+		# Hide immediately on unpause so giant viruses never briefly flash unblurred.
+		_fade = 0.0
+		visible = false
 	_active = active
 
 
