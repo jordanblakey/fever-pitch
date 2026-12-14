@@ -310,7 +310,7 @@ func _process(delta: float) -> void:
 
 	# Gentle fever cooling outside active clears.
 	if fever > 0.0 and state == GameConstants.State.FALLING:
-		fever = maxf(0.0, fever - delta * 2.4)
+		fever = maxf(0.0, fever - delta * 1.2)
 		_emit_stats()
 
 	match state:
