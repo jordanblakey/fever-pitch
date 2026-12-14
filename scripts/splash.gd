@@ -99,8 +99,3 @@ func _draw_emblem() -> void:
 	emblem.draw_circle(p1, r, cyan_dark)
 	emblem.draw_circle(p1 + Vector2(0.0, -2.0), r * 0.86, cyan)
 	emblem.draw_circle(p1 + Vector2(-6.0, -8.0), 6.0, Color(cyan_light.r, cyan_light.g, cyan_light.b, 0.75))
-
-	# Center seam.
-	var dir: Vector2 = (p1 - p0).normalized()
-	var perp: Vector2 = Vector2(-dir.y, dir.x) * (r * 0.82)
-	emblem.draw_line(c - perp, c + perp, Color(0.08, 0.06, 0.14, 0.5), 3.0)
