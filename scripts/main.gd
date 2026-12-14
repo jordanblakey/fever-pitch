@@ -71,8 +71,8 @@ var fever_fill_style: StyleBoxFlat
 var ui_time: float = 0.0
 var last_bg_level: int = -1
 var debug_selected_level: int = 1
-var _toggle_on_tex: ImageTexture
-var _toggle_off_tex: ImageTexture
+var _toggle_on_tex: Texture2D
+var _toggle_off_tex: Texture2D
 
 
 func _ready() -> void:
@@ -358,7 +358,7 @@ func _on_debug_next_level() -> void:
 	GameConstants.save_progress(board.level, high_score)
 
 
-func _make_toggle_texture(is_on: bool) -> ImageTexture:
+func _make_toggle_texture(is_on: bool) -> Texture2D:
 	var track: String = "#38c770" if is_on else "#5c6170"
 	var border: String = "#229650" if is_on else "#3e424d"
 	var knob_x: String = "43" if is_on else "15"
@@ -366,11 +366,7 @@ func _make_toggle_texture(is_on: bool) -> ImageTexture:
 <rect x="1" y="1" width="56" height="28" rx="14" ry="14" fill="%s" stroke="%s" stroke-width="2"/>
 <circle cx="%s" cy="15" r="10.5" fill="#fafcff"/>
 </svg>""" % [track, border, knob_x]
-	var img := Image.new()
-	var err: Error = img.load_svg_from_string(svg, 1.0)
-	if err != OK:
-		img = Image.create(58, 30, false, Image.FORMAT_RGBA8)
-	return ImageTexture.create_from_image(img)
+	return DPITexture.create_from_string(svg, 1.0)
 
 
 func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
