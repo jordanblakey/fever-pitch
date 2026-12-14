@@ -91,6 +91,21 @@ func _ensure_gamepad_bindings() -> void:
 	add_btn.call("rotate_ccw", JOY_BUTTON_LEFT_SHOULDER)
 	add_btn.call("pause", JOY_BUTTON_START)
 
+	# Ensure UI focus navigation & selection work seamlessly on gamepads (desktop & Web).
+	for ui_act in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+		if InputMap.has_action(ui_act):
+			InputMap.action_set_deadzone(ui_act, 0.5)
+	add_btn.call("ui_up", JOY_BUTTON_DPAD_UP)
+	add_axis.call("ui_up", JOY_AXIS_LEFT_Y, -1.0)
+	add_btn.call("ui_down", JOY_BUTTON_DPAD_DOWN)
+	add_axis.call("ui_down", JOY_AXIS_LEFT_Y, 1.0)
+	add_btn.call("ui_left", JOY_BUTTON_DPAD_LEFT)
+	add_axis.call("ui_left", JOY_AXIS_LEFT_X, -1.0)
+	add_btn.call("ui_right", JOY_BUTTON_DPAD_RIGHT)
+	add_axis.call("ui_right", JOY_AXIS_LEFT_X, 1.0)
+	add_btn.call("ui_accept", JOY_BUTTON_A)
+	add_btn.call("ui_cancel", JOY_BUTTON_B)
+
 
 func play_hover() -> void:
 	if not GameConstants.sfx_enabled:
