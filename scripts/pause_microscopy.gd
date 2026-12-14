@@ -112,20 +112,26 @@ func _reset_offscreen() -> void:
 		if rect_sz.x > 10.0 and rect_sz.y > 10.0:
 			vp = rect_sz
 
-	# Place drifters just outside viewport edges pointing lazily inward across the slide.
+	# Randomize shapes, colors, sizes, delays, and off-screen start positions on every pause!
 	for i in range(_drifters.size()):
 		var d: Dictionary = _drifters[i]
 		var node: SpecimenDrawer = d["node"]
+		node.shape = _rng.randi_range(0, 6)
+		node.color_idx = _rng.randi_range(0, 2)
+		node.radius = _rng.randf_range(54.0, 108.0)
+		d["delay"] = _rng.randf_range(0.0, 3.2)
+		d["phase"] = _rng.randf_range(0.0, TAU)
+		d["phase_speed"] = _rng.randf_range(0.24, 0.58)
 		var pad: float = node.radius * 1.6
-		var side: int = i % 4
+		var side: int = _rng.randi_range(0, 3)
 		var start_pos: Vector2
 		match side:
 			0: start_pos = Vector2(-pad, _rng.randf_range(60.0, vp.y - 60.0))
 			1: start_pos = Vector2(vp.x + pad, _rng.randf_range(60.0, vp.y - 60.0))
 			2: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), -pad)
 			_: start_pos = Vector2(_rng.randf_range(80.0, vp.x - 80.0), vp.y + pad)
-		var target_pt := Vector2(_rng.randf_range(180.0, vp.x - 180.0), _rng.randf_range(120.0, vp.y - 120.0))
-		var speed: float = _rng.randf_range(18.0, 32.0)
+		var target_pt := Vector2(_rng.randf_range(160.0, vp.x - 160.0), _rng.randf_range(110.0, vp.y - 110.0))
+		var speed: float = _rng.randf_range(16.0, 34.0)
 		d["pos"] = start_pos
 		d["vel"] = (target_pt - start_pos).normalized() * speed
 		node.position = start_pos
@@ -133,22 +139,29 @@ func _reset_offscreen() -> void:
 	for c in _corners:
 		var idx: int = int(c["idx"])
 		var node: SpecimenDrawer = c["node"]
+		node.shape = _rng.randi_range(0, 6)
+		node.color_idx = _rng.randi_range(0, 2)
+		node.radius = _rng.randf_range(60.0, 86.0)
+		c["delay"] = _rng.randf_range(0.08, 1.55)
+		c["phase"] = _rng.randf_range(0.0, TAU)
 		var pad: float = node.radius * 1.85
+		var jx: float = _rng.randf_range(75.0, 210.0)
+		var jy: float = _rng.randf_range(70.0, 175.0)
 		var out_pos: Vector2
 		var in_pos: Vector2
 		match idx:
 			0:
 				out_pos = Vector2(-pad, -pad)
-				in_pos = Vector2(115.0, 108.0)
+				in_pos = Vector2(jx, jy)
 			1:
 				out_pos = Vector2(vp.x + pad, -pad)
-				in_pos = Vector2(vp.x - 122.0, 118.0)
+				in_pos = Vector2(vp.x - jx, jy)
 			2:
 				out_pos = Vector2(-pad, vp.y + pad)
-				in_pos = Vector2(128.0, vp.y - 110.0)
+				in_pos = Vector2(jx, vp.y - jy)
 			_:
 				out_pos = Vector2(vp.x + pad, vp.y + pad)
-				in_pos = Vector2(vp.x - 116.0, vp.y - 112.0)
+				in_pos = Vector2(vp.x - jx, vp.y - jy)
 		c["out_pos"] = out_pos
 		c["in_pos"] = in_pos
 		node.position = out_pos
