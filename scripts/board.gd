@@ -41,6 +41,7 @@ var cap_is_antibody: bool = false
 var next_color_a: int = 0
 var next_color_b: int = 1
 var next_is_antibody: bool = false
+var antibody_clearing: bool = false
 
 ## Throw animation state.
 const THROW_DURATION: float = 0.62
@@ -124,6 +125,7 @@ func _setup_level(target_level: int) -> void:
 	eradicated_colors = [false, false, false]
 	cap_is_antibody = false
 	next_is_antibody = false
+	antibody_clearing = false
 	next_antibody_changed.emit(false)
 	var note: Dictionary = MicroFacts.get_note_for_level(target_level)
 	var featured_idx: int = int(note.get("strain", -1))
@@ -562,6 +564,7 @@ func _trigger_antibody(cells: Array[Vector2i]) -> void:
 				targets.append(Vector2i(c, r))
 
 	chain_count += 1
+	antibody_clearing = true
 	clearing_cells = targets
 	state_timer = 0.0
 	_set_state(GameConstants.State.CLEARING)
@@ -711,19 +714,24 @@ func _finish_clear() -> void:
 		MenuSfx.play_virus_pop()
 
 	score += points
-	var prev_fever: float = fever
-	fever = minf(100.0, fever + 16.0 + float(cleared_viruses) * 14.0 + float(chain_count - 1) * 18.0)
-	if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
-		next_is_antibody = true
-		next_antibody_changed.emit(true)
-		MenuSfx.play_antibody_ready()
-		popups.append({
-			"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.28),
-			"text": "ANTIBODY NEXT!",
-			"life": 1.15,
-			"max_life": 1.15,
-			"color": Color(1.0, 0.94, 0.52),
-		})
+	if antibody_clearing:
+		# Antibody clears never refill the Fever Meter — reset cleanly to 0!
+		antibody_clearing = false
+		fever = 0.0
+	else:
+		var prev_fever: float = fever
+		fever = minf(100.0, fever + 16.0 + float(cleared_viruses) * 14.0 + float(chain_count - 1) * 18.0)
+		if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
+			next_is_antibody = true
+			next_antibody_changed.emit(true)
+			MenuSfx.play_antibody_ready()
+			popups.append({
+				"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.28),
+				"text": "ANTIBODY NEXT!",
+				"life": 1.15,
+				"max_life": 1.15,
+				"color": Color(1.0, 0.94, 0.52),
+			})
 
 	_check_eradicated_strains()
 
