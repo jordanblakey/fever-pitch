@@ -68,7 +68,7 @@ func _ready() -> void:
 	primary_btn.pressed.connect(_on_primary_pressed)
 	secondary_btn.pressed.connect(_on_secondary_pressed)
 	pause_btn.pressed.connect(board.toggle_pause)
-	restart_btn.pressed.connect(func() -> void: board.start_new_game(int(level_spin.value)))
+	restart_btn.pressed.connect(func() -> void: board.start_new_game(board.level))
 
 	# Pause menu wiring.
 	resume_btn.pressed.connect(board.toggle_pause)
@@ -260,8 +260,10 @@ func _on_main_menu_pressed() -> void:
 
 func _on_primary_pressed() -> void:
 	match current_state:
-		GameConstants.State.READY, GameConstants.State.GAME_OVER:
-			board.start_new_game(int(level_spin.value))
+		GameConstants.State.READY:
+			board.start_new_game(1)
+		GameConstants.State.GAME_OVER:
+			board.start_new_game(board.level)
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
