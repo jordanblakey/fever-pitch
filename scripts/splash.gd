@@ -63,7 +63,7 @@ func _on_exit_pressed() -> void:
 
 func _draw_emblem() -> void:
 	var center: Vector2 = emblem.size * 0.5
-	var pulse: float = 0.92 + 0.08 * sin(elapsed * 5.0)
+	var pulse: float = 0.92 + 0.08 * sin(elapsed * 1.25)
 	var bob: float = sin(elapsed * 3.2) * 4.0
 	var c: Vector2 = center + Vector2(0.0, bob)
 
