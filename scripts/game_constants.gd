@@ -69,3 +69,26 @@ static func get_fall_interval(level: int) -> float:
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
 	return mini(84, 4 + (level - 1) * 4)
+
+## Lightweight save state & scene-handoff flags.
+const SAVE_PATH: String = "user://save.cfg"
+static var pending_start_level: int = 0
+
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+static func load_save() -> Dictionary:
+	var cfg := ConfigFile.new()
+	var err: Error = cfg.load(SAVE_PATH)
+	if err != OK:
+		return {"level": 1, "high_score": 0}
+	return {
+		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
+		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
+	}
+
+static func save_progress(level: int, high_score: int) -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "level", maxi(1, level))
+	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.save(SAVE_PATH)

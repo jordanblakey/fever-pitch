@@ -34,7 +34,18 @@ func _ready() -> void:
 	pause_btn.pressed.connect(board.toggle_pause)
 	restart_btn.pressed.connect(func() -> void: board.start_new_game(int(level_spin.value)))
 
-	_on_state_changed(GameConstants.State.READY)
+	var save_data: Dictionary = GameConstants.load_save()
+	high_score = int(save_data["high_score"])
+	high_score_value.text = "%d" % high_score
+
+	if GameConstants.pending_start_level > 0:
+		var start_level: int = GameConstants.pending_start_level
+		GameConstants.pending_start_level = 0
+		level_spin.value = start_level
+		board.start_new_game(start_level)
+		GameConstants.save_progress(start_level, high_score)
+	else:
+		_on_state_changed(GameConstants.State.READY)
 
 
 func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, _chain: int) -> void:
@@ -42,6 +53,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 	if score > high_score:
 		high_score = score
 		high_score_value.text = "%d" % high_score
+		GameConstants.save_progress(level, high_score)
 	level_value.text = "%d" % level
 	virus_value.text = "%d" % viruses_left
 	fever_bar.value = fever
@@ -83,6 +95,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			secondary_btn.visible = true
 			secondary_btn.text = "RESTART"
 		GameConstants.State.STAGE_CLEAR:
+			GameConstants.save_progress(mini(20, board.level + 1), high_score)
 			overlay.visible = true
 			overlay_title.text = "BOTTLE CLEAR!"
 			overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]

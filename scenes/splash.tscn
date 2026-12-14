@@ -30,7 +30,7 @@ grow_vertical = 2
 
 [node name="Content" type="VBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="Emblem" type="Control" parent="Center/Content"]
 custom_minimum_size = Vector2(220, 130)
@@ -51,9 +51,26 @@ theme_override_font_sizes/font_size = 18
 text = "A FALLING CAPSULE PUZZLE"
 horizontal_alignment = 1
 
-[node name="Hint" type="Label" parent="Center/Content"]
+[node name="MenuButtons" type="VBoxContainer" parent="Center/Content"]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.68, 0.84, 0.62)
-theme_override_font_sizes/font_size = 13
-text = "Placeholder splash  |  Press any key to skip"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="NewGameButton" type="Button" parent="Center/Content/MenuButtons"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="Center/Content/MenuButtons"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Continue"
+
+[node name="ExitButton" type="Button" parent="Center/Content/MenuButtons"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Exit Game"

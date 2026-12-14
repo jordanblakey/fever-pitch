@@ -2,53 +2,59 @@ extends Control
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 const FADE_IN_TIME: float = 0.35
-const HOLD_TIME: float = 1.45
-const FADE_OUT_TIME: float = 0.35
 
 @onready var content: VBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/Emblem
+@onready var new_game_btn: Button = $Center/Content/MenuButtons/NewGameButton
+@onready var continue_btn: Button = $Center/Content/MenuButtons/ContinueButton
+@onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
 
 var elapsed: float = 0.0
-var leaving: bool = false
+var save_level: int = 1
 
 
 func _ready() -> void:
 	content.modulate.a = 0.0
 	emblem.draw.connect(_draw_emblem)
 
+	new_game_btn.pressed.connect(_on_new_game_pressed)
+	continue_btn.pressed.connect(_on_continue_pressed)
+	exit_btn.pressed.connect(_on_exit_pressed)
+
+	if GameConstants.has_save():
+		var data: Dictionary = GameConstants.load_save()
+		save_level = int(data["level"])
+		continue_btn.disabled = false
+		continue_btn.text = "Continue (Level %d)" % save_level
+	else:
+		continue_btn.disabled = true
+		continue_btn.text = "Continue"
+
+	new_game_btn.grab_focus()
+
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	emblem.queue_redraw()
 
-	if leaving:
-		return
-
 	if elapsed < FADE_IN_TIME:
 		content.modulate.a = clampf(elapsed / FADE_IN_TIME, 0.0, 1.0)
-	elif elapsed < FADE_IN_TIME + HOLD_TIME:
-		content.modulate.a = 1.0
-	elif elapsed < FADE_IN_TIME + HOLD_TIME + FADE_OUT_TIME:
-		var t: float = (elapsed - FADE_IN_TIME - HOLD_TIME) / FADE_OUT_TIME
-		content.modulate.a = clampf(1.0 - t, 0.0, 1.0)
 	else:
-		_go_to_main()
+		content.modulate.a = 1.0
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if leaving:
-		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		_go_to_main()
-	elif event is InputEventMouseButton and event.pressed:
-		_go_to_main()
-
-
-func _go_to_main() -> void:
-	if leaving:
-		return
-	leaving = true
+func _on_new_game_pressed() -> void:
+	GameConstants.pending_start_level = 1
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+
+func _on_continue_pressed() -> void:
+	GameConstants.pending_start_level = save_level
+	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+
+func _on_exit_pressed() -> void:
+	get_tree().quit()
 
 
 func _draw_emblem() -> void:
