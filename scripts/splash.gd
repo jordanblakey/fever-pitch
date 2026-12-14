@@ -37,8 +37,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	# Slowly spin end-over-end with a gentle variable zero-G drift.
-	spin_angle += delta * (0.55 + 0.32 * sin(elapsed * 0.85))
+	# Slowly spin end-over-end while bobbing.
+	spin_angle += delta * 0.55
 	emblem.queue_redraw()
 
 	if elapsed < FADE_IN_TIME:
