@@ -176,9 +176,11 @@ func _input(event: InputEvent) -> void:
 	if current_state != GameConstants.State.PAUSED:
 		return
 	if pause_view == PauseView.CONTROLS:
-		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+		var prev_tab: bool = event.is_action_pressed("ui_left") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_SHOULDER)
+		var next_tab: bool = event.is_action_pressed("ui_right") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
+		if prev_tab or next_tab:
 			var count: int = controls_tabs.get_tab_count()
-			var dir: int = 1 if event.is_action_pressed("ui_right") else -1
+			var dir: int = 1 if next_tab else -1
 			controls_tabs.current_tab = (controls_tabs.current_tab + dir + count) % count
 			MenuSfx.play_hover()
 			get_viewport().set_input_as_handled()
