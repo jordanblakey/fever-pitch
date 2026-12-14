@@ -5,6 +5,7 @@ const FADE_IN_TIME: float = 0.35
 
 @onready var content: VBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/Emblem
+@onready var fade_overlay: ColorRect = $FadeOverlay
 @onready var new_game_btn: Button = $Center/Content/MenuButtons/NewGameButton
 @onready var continue_btn: Button = $Center/Content/MenuButtons/ContinueButton
 @onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
@@ -15,7 +16,9 @@ var save_level: int = 1
 
 
 func _ready() -> void:
-	content.modulate.a = 0.0
+	content.modulate.a = 1.0
+	fade_overlay.modulate.a = 1.0
+	fade_overlay.visible = true
 	emblem.draw.connect(_draw_emblem)
 
 	new_game_btn.pressed.connect(_on_new_game_pressed)
@@ -42,9 +45,10 @@ func _process(delta: float) -> void:
 	emblem.queue_redraw()
 
 	if elapsed < FADE_IN_TIME:
-		content.modulate.a = clampf(elapsed / FADE_IN_TIME, 0.0, 1.0)
+		fade_overlay.modulate.a = clampf(1.0 - elapsed / FADE_IN_TIME, 0.0, 1.0)
 	else:
-		content.modulate.a = 1.0
+		fade_overlay.modulate.a = 0.0
+		fade_overlay.visible = false
 
 
 func _on_new_game_pressed() -> void:
