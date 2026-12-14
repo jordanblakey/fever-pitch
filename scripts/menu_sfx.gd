@@ -35,8 +35,8 @@ func _ready() -> void:
 	_sfx_rotate = _make_tone(390.0, 540.0, 0.04, 0.035)
 	_sfx_lock = _make_tone(185.0, 92.0, 0.055, 0.06)
 	_sfx_hard_drop = _make_tone(240.0, 72.0, 0.08, 0.08)
-	_sfx_match = _make_chime(587.33, 880.0, 0.12, 0.075)
-	_sfx_virus_pop = _make_chime(698.46, 1046.5, 0.09, 0.065)
+	_sfx_match = _make_chime(587.33, 880.0, 0.12, 0.019)
+	_sfx_virus_pop = _make_chime(698.46, 1046.5, 0.09, 0.016)
 	_sfx_stage_clear = _make_seq([523.25, 659.25, 783.99, 1046.5], 0.085, 0.075)
 	_sfx_game_over = _make_seq([392.0, 329.63, 261.63, 196.0], 0.095, 0.07)
 
