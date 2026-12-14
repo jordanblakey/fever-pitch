@@ -378,8 +378,7 @@ func _on_debug_jump_level() -> void:
 func _on_debug_next_level() -> void:
 	if not OS.is_debug_build():
 		return
-	board.debug_skip_to_next_level()
-	GameConstants.save_progress(board.level, high_score)
+	board.debug_clear_all_viruses()
 
 
 func _make_toggle_texture(is_on: bool) -> Texture2D:

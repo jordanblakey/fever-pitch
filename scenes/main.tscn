@@ -694,7 +694,7 @@ text = "Jump"
 [node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Skip to Next Level"
+text = "Win Current Level"
 
 [node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 layout_mode = 2

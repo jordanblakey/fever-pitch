@@ -431,12 +431,19 @@ func _try_move(dx: int, dy: int) -> bool:
 
 
 func _try_rotate(dir: int) -> void:
+	if cap_is_antibody:
+		return
 	var new_rot: int = (cap_rot + dir + 4) % 4
-	# Try in-place, then left kick, right kick, up kick.
+	# Kick priority:
+	# 1. In-place
+	# 2. Horizontal wall kicks (left, then right)
+	# 3. Downward tuck kick (allows spinning under overhangs in tight spaces)
+	# 4. Upward floor kick (only when tucked/down is blocked)
 	var kicks: Array[Vector2i] = [
 		Vector2i(0, 0),
 		Vector2i(-1, 0),
 		Vector2i(1, 0),
+		Vector2i(0, 1),
 		Vector2i(0, -1),
 	]
 	for kick in kicks:
