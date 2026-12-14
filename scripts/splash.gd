@@ -84,9 +84,12 @@ func _draw_emblem() -> void:
 	var cyan_dark: Color = GameConstants.COLORS_DARK[2]
 	var cyan_light: Color = GameConstants.COLORS_LIGHT[2]
 
-	# Bridge halves.
-	emblem.draw_line(p0, c, red, r * 1.9, true)
-	emblem.draw_line(c, p1, cyan, r * 1.9, true)
+	# Color-matched dark outer outline (matching the virus silhouette style).
+	emblem.draw_line(p0, c, red_dark, r * 2.0, true)
+	emblem.draw_line(c, p1, cyan_dark, r * 2.0, true)
+	# Inner glossy bridge halves.
+	emblem.draw_line(p0, c, red, r * 1.72, true)
+	emblem.draw_line(c, p1, cyan, r * 1.72, true)
 
 	# End caps.
 	emblem.draw_circle(p0, r, red_dark)
