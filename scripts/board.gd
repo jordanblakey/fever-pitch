@@ -1120,19 +1120,21 @@ func _draw_ghost_capsule() -> void:
 	if ghost_r == cap_row:
 		return
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, ghost_r, cap_rot)
-	var colors: Array[int] = [cap_color_a, cap_color_b]
+	var r: float = GameConstants.CELL_SIZE * 0.41
 	if cap_is_antibody:
 		# Rapidly cycle through all 3 pathogen colors so the single-cell ghost feels prismatic!
 		var base_idx: int = int(floor(anim_time * 9.0)) % 3
-		colors = [base_idx]
-	for i in range(cells.size()):
-		var center: Vector2 = _cell_center(cells[i].x, cells[i].y)
-		var col: Color = GameConstants.COLORS[colors[i]]
-		col.a = 0.30 if cap_is_antibody else 0.22
-		draw_circle(center, GameConstants.CELL_SIZE * 0.36, col)
-		var outline: Color = GameConstants.COLORS_LIGHT[colors[i]]
-		outline.a = 0.58 if cap_is_antibody else 0.38
-		draw_arc(center, GameConstants.CELL_SIZE * 0.36, 0.0, TAU, 24, outline, 2.5 if cap_is_antibody else 2.0)
+		var center: Vector2 = _cell_center(cells[0].x, cells[0].y)
+		var col: Color = GameConstants.COLORS[base_idx]
+		col.a = 0.30
+		draw_circle(center, r * 0.90, col)
+		var outline: Color = GameConstants.COLORS_LIGHT[base_idx]
+		outline.a = 0.62
+		draw_arc(center, r * 0.90, 0.0, TAU, 24, outline, 2.5)
+		return
+	var p0: Vector2 = _cell_center(cells[0].x, cells[0].y)
+	var p1: Vector2 = _cell_center(cells[1].x, cells[1].y)
+	GameConstants.draw_capsule(self, p0, p1, cap_color_a, cap_color_b, r, 0.24)
 
 
 func _draw_active_capsule() -> void:
