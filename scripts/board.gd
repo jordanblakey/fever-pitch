@@ -759,63 +759,74 @@ func _draw_bottle() -> void:
 	var w: float = GameConstants.COLS * GameConstants.CELL_SIZE
 	var h: float = GameConstants.ROWS * GameConstants.CELL_SIZE
 
-	# Subtle fever glow behind bottle when fever rises.
-	if fever > 15.0:
-		var glow_alpha: float = clampf((fever - 15.0) / 85.0, 0.0, 1.0) * 0.24
-		var pulse: float = 0.85 + 0.15 * sin(anim_time * 6.0)
-		var glow_rect: Rect2 = Rect2(o.x - 16.0, o.y - 16.0, w + 32.0, h + 32.0)
-		draw_rect(glow_rect, Color(1.0, 0.36, 0.30, glow_alpha * pulse), true)
-
-	# Bottle interior background.
-	draw_rect(Rect2(o.x - 9.0, o.y - 9.0, w + 18.0, h + 18.0), Color(0.11, 0.09, 0.20, 0.96), true)
-
-	# Bottle neck.
-	var neck_w: float = GameConstants.CELL_SIZE * 2.5
-	var neck_x: float = o.x + (w - neck_w) * 0.5
-	var neck_y: float = o.y - NECK_HEIGHT + 4.0
-	draw_rect(Rect2(neck_x, neck_y, neck_w, NECK_HEIGHT), Color(0.11, 0.09, 0.20, 0.96), true)
-
-	# Bottle glass border (chunky bevelled shell).
-	var border_col: Color = Color(0.62, 0.78, 0.96, 0.90)
-	var border_outer: Color = Color(0.24, 0.34, 0.52, 0.75)
-	var border_w: float = 8.0
-	var outer_w: float = 12.0
 	var wall_l: float = o.x - 10.0
 	var wall_r: float = o.x + w + 10.0
 	var wall_t: float = o.y - 10.0
 	var wall_b: float = o.y + h + 10.0
+	var corner_r: float = 26.0
+	var neck_w: float = GameConstants.CELL_SIZE * 2.5
+	var neck_x: float = o.x + (w - neck_w) * 0.5
+	var neck_r: float = neck_x + neck_w
+	var neck_y: float = o.y - NECK_HEIGHT + 4.0
 
-	# Outer shadow bevel.
-	draw_line(Vector2(wall_l, wall_t), Vector2(wall_l, wall_b), border_outer, outer_w)
-	draw_line(Vector2(wall_r, wall_t), Vector2(wall_r, wall_b), border_outer, outer_w)
-	draw_line(Vector2(wall_l, wall_b), Vector2(wall_r, wall_b), border_outer, outer_w)
-	draw_line(Vector2(wall_l, wall_t), Vector2(neck_x, wall_t), border_outer, outer_w)
-	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(wall_r, wall_t), border_outer, outer_w)
-	draw_line(Vector2(neck_x, wall_t), Vector2(neck_x, neck_y), border_outer, outer_w)
-	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(neck_x + neck_w, neck_y), border_outer, outer_w)
+	# Subtle fever glow behind bottle when fever rises.
+	if fever > 15.0:
+		var glow_alpha: float = clampf((fever - 15.0) / 85.0, 0.0, 1.0) * 0.24
+		var pulse: float = 0.85 + 0.15 * sin(anim_time * 6.0)
+		var glow_style := StyleBoxFlat.new()
+		glow_style.bg_color = Color(1.0, 0.36, 0.30, glow_alpha * pulse)
+		glow_style.set_corner_radius_all(34)
+		draw_style_box(glow_style, Rect2(wall_l - 12.0, wall_t - 12.0, (wall_r - wall_l) + 24.0, (wall_b - wall_t) + 24.0))
 
-	# Main thick glass walls.
-	draw_line(Vector2(wall_l, wall_t), Vector2(wall_l, wall_b), border_col, border_w)
-	draw_line(Vector2(wall_r, wall_t), Vector2(wall_r, wall_b), border_col, border_w)
-	draw_line(Vector2(wall_l, wall_b), Vector2(wall_r, wall_b), border_col, border_w)
-	draw_line(Vector2(wall_l, wall_t), Vector2(neck_x, wall_t), border_col, border_w)
-	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(wall_r, wall_t), border_col, border_w)
-	draw_line(Vector2(neck_x, wall_t), Vector2(neck_x, neck_y), border_col, border_w)
-	draw_line(Vector2(neck_x + neck_w, wall_t), Vector2(neck_x + neck_w, neck_y), border_col, border_w)
+	# Rounded bottle interior fill.
+	var body_style := StyleBoxFlat.new()
+	body_style.bg_color = Color(0.11, 0.09, 0.20, 0.96)
+	body_style.set_corner_radius_all(int(corner_r))
+	draw_style_box(body_style, Rect2(wall_l, wall_t, wall_r - wall_l, wall_b - wall_t))
 
-	# Rounded corner caps so thick joints stay crisp.
-	for corner in [
-		Vector2(wall_l, wall_t), Vector2(wall_r, wall_t),
-		Vector2(wall_l, wall_b), Vector2(wall_r, wall_b),
-		Vector2(neck_x, wall_t), Vector2(neck_x + neck_w, wall_t),
-	]:
-		draw_circle(corner, border_w * 0.5, border_col)
+	# Bottle neck interior.
+	draw_rect(Rect2(neck_x, neck_y, neck_w, (wall_t - neck_y) + 8.0), Color(0.11, 0.09, 0.20, 0.96), true)
 
-	# Rim lip.
-	draw_rect(Rect2(neck_x - 10.0, neck_y - 9.0, neck_w + 20.0, 11.0), Color(0.78, 0.90, 1.0, 0.98), true)
+	# Build one smooth continuous rounded bottle outline.
+	var outline := PackedVector2Array()
+	var segs: int = 10
+	# Left neck wall down to shoulder.
+	outline.append(Vector2(neck_x, neck_y))
+	outline.append(Vector2(neck_x, wall_t))
+	# Top-left rounded shoulder corner (angle -90 -> -180).
+	for i in range(segs + 1):
+		var a: float = lerpf(-PI * 0.5, -PI, float(i) / float(segs))
+		outline.append(Vector2(wall_l + corner_r, wall_t + corner_r) + Vector2(cos(a), sin(a)) * corner_r)
+	# Bottom-left rounded corner (angle 180 -> 90).
+	for i in range(segs + 1):
+		var a: float = lerpf(PI, PI * 0.5, float(i) / float(segs))
+		outline.append(Vector2(wall_l + corner_r, wall_b - corner_r) + Vector2(cos(a), sin(a)) * corner_r)
+	# Bottom-right rounded corner (angle 90 -> 0).
+	for i in range(segs + 1):
+		var a: float = lerpf(PI * 0.5, 0.0, float(i) / float(segs))
+		outline.append(Vector2(wall_r - corner_r, wall_b - corner_r) + Vector2(cos(a), sin(a)) * corner_r)
+	# Top-right rounded shoulder corner (angle 0 -> -90).
+	for i in range(segs + 1):
+		var a: float = lerpf(0.0, -PI * 0.5, float(i) / float(segs))
+		outline.append(Vector2(wall_r - corner_r, wall_t + corner_r) + Vector2(cos(a), sin(a)) * corner_r)
+	# Right neck wall back up.
+	outline.append(Vector2(neck_r, wall_t))
+	outline.append(Vector2(neck_r, neck_y))
+
+	var border_col: Color = Color(0.62, 0.78, 0.96, 0.92)
+	var border_outer: Color = Color(0.24, 0.34, 0.52, 0.75)
+	draw_polyline(outline, border_outer, 13.0, true)
+	draw_polyline(outline, border_col, 8.5, true)
+
+	# Friendly rounded pill rim lip.
+	var rim_y: float = neck_y - 3.0
+	draw_line(Vector2(neck_x - 8.0, rim_y), Vector2(neck_r + 8.0, rim_y), border_outer, 16.0, true)
+	draw_line(Vector2(neck_x - 8.0, rim_y), Vector2(neck_r + 8.0, rim_y), Color(0.80, 0.91, 1.0, 0.98), 11.5, true)
+	draw_circle(Vector2(neck_x - 8.0, rim_y), 5.75, Color(0.80, 0.91, 1.0, 0.98))
+	draw_circle(Vector2(neck_r + 8.0, rim_y), 5.75, Color(0.80, 0.91, 1.0, 0.98))
 
 	# Glass sheen stripe on left wall.
-	draw_rect(Rect2(o.x + 2.0, o.y + 8.0, 5.0, h - 22.0), Color(1.0, 1.0, 1.0, 0.06), true)
+	draw_line(Vector2(o.x + 2.0, o.y + 28.0), Vector2(o.x + 2.0, o.y + h - 32.0), Color(1.0, 1.0, 1.0, 0.065), 6.0, true)
 
 
 func _draw_grid_lines() -> void:
