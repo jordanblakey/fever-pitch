@@ -93,7 +93,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		GameConstants.State.GAME_OVER:
 			overlay.visible = true
 			overlay_title.text = "OVERFLOW!"
-			overlay_subtitle.text = "Final score: %d  •  Level %d" % [board.score, board.level]
+			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
 			level_row.visible = true
 			level_spin.value = board.level
 			primary_btn.text = "TRY AGAIN"

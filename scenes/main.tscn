@@ -144,13 +144,13 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.80, 0.86, 0.96, 0.92)
 theme_override_font_sizes/font_size = 14
 text = "CONTROLS
-← / →  or  A / D    Move
-↓  or  S            Soft Drop
-Space               Hard Drop
-↑ / X / W           Rotate CW
-Z                   Rotate CCW
-P / Esc             Pause
-R                   Restart"
+Left / Right or A / D   Move
+Down or S               Soft Drop
+Space                   Hard Drop
+Up / X / W              Rotate CW
+Z                       Rotate CCW
+P / Esc                 Pause
+R                       Restart"
 
 [node name="Spacer" type="Control" parent="MainLayout"]
 layout_mode = 2
