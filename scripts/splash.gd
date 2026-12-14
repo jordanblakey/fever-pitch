@@ -10,6 +10,7 @@ const FADE_IN_TIME: float = 0.35
 @onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
 
 var elapsed: float = 0.0
+var spin_angle: float = -0.28
 var save_level: int = 1
 
 
@@ -36,6 +37,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	# Slowly spin end-over-end with a gentle variable zero-G drift.
+	spin_angle += delta * (0.55 + 0.32 * sin(elapsed * 0.85))
 	emblem.queue_redraw()
 
 	if elapsed < FADE_IN_TIME:
@@ -68,8 +71,8 @@ func _draw_emblem() -> void:
 	emblem.draw_circle(c, 58.0 * pulse, Color(0.98, 0.30, 0.42, 0.14))
 	emblem.draw_circle(c, 42.0 * pulse, Color(1.0, 0.78, 0.20, 0.12))
 
-	# Horizontal angled hero capsule (Coral + Mint Cyan).
-	var offset: Vector2 = Vector2(28.0, -8.0)
+	# Hero capsule slowly tumbling end-over-end (Coral + Mint Cyan).
+	var offset := Vector2(cos(spin_angle), sin(spin_angle)) * 29.0
 	var p0: Vector2 = c - offset
 	var p1: Vector2 = c + offset
 	var r: float = 24.0
