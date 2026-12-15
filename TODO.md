@@ -34,11 +34,14 @@
 
 ## P3 — Strategy / Discussion
 
-- [ ] **Steam release brainstorm** — *Discussion*
-  - Evaluate whether itch.io plays predict Steam viability (short answer: itch traffic is a weak signal on its own for a free web puzzler, though retention/comments/replay time matter; Steam expects wishlists, store polish, and a meatier package/price point).
+*(All current discussion items completed!)*
 
 ## Done
 
+- [x] **Steam release brainstorm** — discussed Steam viability & positioning; decided to prioritize making cool, gimmick-free games (no forced roguelite layer) and finish polish first.
+- [x] **Pause & title screen microscopy overhaul** — added live `CanvasGroup` mipmapped focal-plane bokeh (`shaders/canvas_group_bokeh.gdshader`), smooth dithered cycling horizon glow (`shaders/horizon_glow.gdshader`), balanced `BLEND_MODE_ADD` halos, Stokes–Einstein Langevin Brownian motion, smooth fluid collisions, higher-segment virus curves (`scripts/strains.gd`), and a 3× multiplying Pause colony (`scripts/pause_microscopy.gd`).
+- [x] **Capsule-shaped buttons** — created global `assets/ui_theme.tres` (`corner_radius = 999`, `corner_detail = 16`) wired in `project.godot` and updated toggle rows in `scripts/main.gd`.
+- [x] **Symmetric rotation pivot & bottle-neck kick fix** — mirrored CCW (top-right) / CW (top-left) 2×2 pivot via `rot_pivot_right`, fixed open-air `last_wall_kick_x` override, and added upward kick into the bottle neck (`row = -1`) from `cap_row == 0` (`scripts/board.gd`).
 - [x] **Horizontal lock-delay reset ("spin stall")** — decided to keep Guideline Tetris-style move-reset lock delay (`MAX_LOCK_RESETS = 15` in `scripts/board.gd`).
 - [x] **Icon & title screen aura polish** — removed outer border on `assets/icon.png` / `assets/icon.ico`, expanded dark background to a 2px margin, and enlarged the concentric glow circles behind the capsule on both the icon and splash screen (`scripts/splash.gd`, `scenes/splash.tscn`).
 - [x] **App icon for Windows executable** — generated crisp capsule `assets/icon.png` (256×256) and multi-size `assets/icon.ico` (16–256px) and wired into `project.godot` + `export_presets.cfg`.
