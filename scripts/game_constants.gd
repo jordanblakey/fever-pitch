@@ -73,11 +73,11 @@ const MATCH_CELL_BONUS: int = 25
 
 ## Computes fall interval (seconds per row) based on level.
 static func get_fall_interval(level: int) -> float:
-	return maxf(0.11, 0.72 - float(level - 1) * 0.045)
+	return maxf(0.20, 0.72 - float(level - 1) * 0.028)
 
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
-	return mini(84, 4 + (level - 1) * 4)
+	return mini(64, 4 + (level - 1) * 3)
 
 ## Lightweight save state & scene-handoff flags.
 const SAVE_PATH: String = "user://save.cfg"

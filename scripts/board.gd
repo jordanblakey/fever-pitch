@@ -178,8 +178,8 @@ func _make_empty_cell() -> Dictionary:
 
 func _generate_viruses(target_level: int) -> void:
 	var target_count: int = GameConstants.get_virus_count(target_level)
-	# Keep top rows clear; viruses sit lower on early levels and climb higher later.
-	var max_height: int = mini(13, 10 + int((target_level - 1) / 3.0))
+	# Keep top rows clear; viruses sit lower on early levels and climb gradually.
+	var max_height: int = mini(11, 7 + int((target_level - 1) / 4.0))
 	var min_row: int = GameConstants.ROWS - max_height
 	var placed: int = 0
 	var attempts: int = 0
