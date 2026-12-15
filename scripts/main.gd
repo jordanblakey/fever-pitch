@@ -552,9 +552,10 @@ func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
 	normal.bg_color = Color(0.14, 0.12, 0.22, 0.88)
 	normal.border_color = Color(0.32, 0.36, 0.50, 0.45)
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(10)
-	normal.content_margin_left = 18.0
-	normal.content_margin_right = 14.0
+	normal.set_corner_radius_all(999)
+	normal.corner_detail = 16
+	normal.content_margin_left = 20.0
+	normal.content_margin_right = 16.0
 	normal.content_margin_top = 8.0
 	normal.content_margin_bottom = 8.0
 

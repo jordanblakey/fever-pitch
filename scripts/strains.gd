@@ -167,7 +167,7 @@ static func draw_shape(
 				canvas.draw_circle(tip, r * 0.20, col)
 			canvas.draw_circle(pos, r, dark)
 			canvas.draw_circle(pos, r * 0.85, col)
-			canvas.draw_arc(pos, r * 0.44, phase * 0.5, phase * 0.5 + PI * 1.45, 14, Color(dark.r, dark.g, dark.b, 0.55), maxf(1.5, r * 0.16))
+			canvas.draw_arc(pos, r * 0.44, phase * 0.5, phase * 0.5 + PI * 1.45, 32, Color(dark.r, dark.g, dark.b, 0.55), maxf(1.5, r * 0.16))
 			canvas.draw_circle(pos + Vector2(-r * 0.30, -r * 0.32), r * 0.21, Color(light.r, light.g, light.b, 0.65))
 
 		1: # Flu (tilted ovoid + alternating HA triangles & NA T-stalks + 8 RNA dashes)
@@ -193,8 +193,8 @@ static func draw_shape(
 					canvas.draw_line(tip - perp, tip + perp, col, maxf(1.4, r * 0.15), false)
 			var pts := PackedVector2Array()
 			var pts_in := PackedVector2Array()
-			for i in range(16):
-				var a: float = float(i) * (TAU / 16.0)
+			for i in range(48):
+				var a: float = float(i) * (TAU / 48.0)
 				pts.append(Vector2(cos(a) * rx, sin(a) * ry))
 				pts_in.append(Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.84))
 			canvas.draw_colored_polygon(pts, dark)
@@ -217,7 +217,7 @@ static func draw_shape(
 				var tip: Vector2 = pos + dir * (r * 1.30 * flare)
 				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(1.6, r * 0.16), false)
 				canvas.draw_circle(tip, r * 0.21, light)
-				canvas.draw_arc(tip, r * 0.21, 0.0, TAU, 10, dark, 1.1)
+				canvas.draw_arc(tip, r * 0.21, 0.0, TAU, 24, dark, 1.1)
 				verts.append(pos + dir * (r * 0.92))
 				verts_in.append(pos + dir * (r * 0.76))
 			canvas.draw_colored_polygon(verts, dark)
@@ -289,5 +289,5 @@ static func draw_shape(
 				inner.append(pos + Vector2(cos(a), sin(a)) * rad_i)
 			canvas.draw_colored_polygon(outer, dark)
 			canvas.draw_colored_polygon(inner, col)
-			canvas.draw_arc(pos, r * 0.40, 0.0, TAU, 16, Color(dark.r, dark.g, dark.b, 0.42), maxf(1.5, r * 0.14))
+			canvas.draw_arc(pos, r * 0.40, 0.0, TAU, 36, Color(dark.r, dark.g, dark.b, 0.42), maxf(1.5, r * 0.14))
 			canvas.draw_circle(pos + Vector2(-r * 0.20, -r * 0.22), r * 0.18, Color(light.r, light.g, light.b, 0.70))
