@@ -63,7 +63,10 @@ var state_timer: float = 0.0
 var anim_time: float = 0.0
 
 ## Horizontal repeat (DAS/ARR).
+const STICK_PRESS_THRESHOLD: float = 0.62
+const STICK_RELEASE_THRESHOLD: float = 0.38
 var move_dir: int = 0
+var _stick_move_dir: int = 0
 var das_timer: float = 0.0
 var arr_timer: float = 0.0
 
@@ -82,8 +85,15 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Layout cache.
 const PADDING: float = 28.0
 const NECK_HEIGHT: float = 34.0
+var _bottle_glow_style: StyleBoxFlat
+var _bottle_body_style: StyleBoxFlat
 
 func _ready() -> void:
+	_bottle_glow_style = StyleBoxFlat.new()
+	_bottle_glow_style.set_corner_radius_all(34)
+	_bottle_body_style = StyleBoxFlat.new()
+	_bottle_body_style.bg_color = Color(0.11, 0.09, 0.20, 0.96)
+	_bottle_body_style.set_corner_radius_all(26)
 	rng.randomize()
 	var total_w: float = GameConstants.COLS * GameConstants.CELL_SIZE + PADDING * 2.0
 	var total_h: float = GameConstants.ROWS * GameConstants.CELL_SIZE + PADDING * 2.0 + NECK_HEIGHT
@@ -363,24 +373,40 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state != GameConstants.State.FALLING:
 		return
 
-	if event.is_action_pressed("move_left"):
-		if move_dir != -1:
-			move_dir = -1
-			das_timer = 0.0
-			arr_timer = 0.0
-			_try_move(-1, 0)
+	# Handle left analog stick with Schmitt-trigger hysteresis so hovering near the
+	# deadzone never oscillates release -> press and bypasses DAS/ARR.
+	if event is InputEventJoypadMotion:
+		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if jm.axis == JOY_AXIS_LEFT_X:
+			var ax: float = jm.axis_value
+			var next_stick: int = _stick_move_dir
+			if ax <= -STICK_PRESS_THRESHOLD:
+				next_stick = -1
+			elif ax >= STICK_PRESS_THRESHOLD:
+				next_stick = 1
+			elif _stick_move_dir == -1 and ax > -STICK_RELEASE_THRESHOLD:
+				next_stick = 0
+			elif _stick_move_dir == 1 and ax < STICK_RELEASE_THRESHOLD:
+				next_stick = 0
+			if next_stick != _stick_move_dir:
+				_stick_move_dir = next_stick
+				if _stick_move_dir != 0:
+					_set_move_dir(_stick_move_dir)
+				elif move_dir != 0:
+					move_dir = 0
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed("move_left") and not event.is_echo():
+		_set_move_dir(-1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_right"):
-		if move_dir != 1:
-			move_dir = 1
-			das_timer = 0.0
-			arr_timer = 0.0
-			_try_move(1, 0)
+	elif event.is_action_pressed("move_right") and not event.is_echo():
+		_set_move_dir(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_released("move_left") and move_dir == -1:
-		move_dir = 1 if Input.is_action_pressed("move_right") else 0
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (1 if Input.is_action_pressed("move_right") else 0)
 	elif event.is_action_released("move_right") and move_dir == 1:
-		move_dir = -1 if Input.is_action_pressed("move_left") else 0
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (-1 if Input.is_action_pressed("move_left") else 0)
 	elif event.is_action_pressed("rotate_cw"):
 		_try_rotate(1)
 		get_viewport().set_input_as_handled()
@@ -390,6 +416,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hard_drop"):
 		_hard_drop()
 		get_viewport().set_input_as_handled()
+
+
+func _set_move_dir(dir: int) -> void:
+	if move_dir != dir:
+		move_dir = dir
+		das_timer = 0.0
+		arr_timer = 0.0
+		if dir != 0:
+			_try_move(dir, 0)
 
 
 func _process_falling(delta: float) -> void:
@@ -1208,16 +1243,11 @@ func _draw_bottle() -> void:
 	if fever > 15.0:
 		var glow_alpha: float = clampf((fever - 15.0) / 85.0, 0.0, 1.0) * 0.24
 		var pulse: float = 0.85 + 0.15 * sin(anim_time * 6.0)
-		var glow_style := StyleBoxFlat.new()
-		glow_style.bg_color = Color(1.0, 0.36, 0.30, glow_alpha * pulse)
-		glow_style.set_corner_radius_all(34)
-		draw_style_box(glow_style, Rect2(wall_l - 12.0, wall_t - 12.0, (wall_r - wall_l) + 24.0, (wall_b - wall_t) + 24.0))
+		_bottle_glow_style.bg_color = Color(1.0, 0.36, 0.30, glow_alpha * pulse)
+		draw_style_box(_bottle_glow_style, Rect2(wall_l - 12.0, wall_t - 12.0, (wall_r - wall_l) + 24.0, (wall_b - wall_t) + 24.0))
 
 	# Rounded bottle interior fill.
-	var body_style := StyleBoxFlat.new()
-	body_style.bg_color = Color(0.11, 0.09, 0.20, 0.96)
-	body_style.set_corner_radius_all(int(corner_r))
-	draw_style_box(body_style, Rect2(wall_l, wall_t, wall_r - wall_l, wall_b - wall_t))
+	draw_style_box(_bottle_body_style, Rect2(wall_l, wall_t, wall_r - wall_l, wall_b - wall_t))
 
 	# Bottle neck interior.
 	draw_rect(Rect2(neck_x, neck_y, neck_w, (wall_t - neck_y) + 8.0), Color(0.11, 0.09, 0.20, 0.96), true)
@@ -1509,25 +1539,87 @@ func _update_predicted_panic() -> void:
 						predicted_panic_cells[Vector2i(c, r)] = true
 		return
 
-	# Simulate dropping regular capsule halves at the ghost landing spot and check real 4-in-a-row clears!
+	# Simulate dropping regular capsule halves at the ghost landing spot and run full
+	# cascade steps (match -> clear -> detach partners -> settle gravity) so viruses
+	# wiped by a chain/combo also panic.
 	var saved_lines: int = last_match_lines
-	var temp_placed: Array[Vector2i] = []
+	var saved_grid: Array = []
+	for r in range(GameConstants.ROWS):
+		var row_copy: Array = []
+		for c in range(GameConstants.COLS):
+			row_copy.append((grid[r][c] as Dictionary).duplicate())
+		saved_grid.append(row_copy)
+
+	var sim_pair_id: int = next_pair_id + 100000
 	var colors: Array[int] = [cap_color_a, cap_color_b]
 	for i in range(ghost_cells.size()):
 		var pos: Vector2i = ghost_cells[i]
 		if _is_inside(pos.x, pos.y) and grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.EMPTY:
-			grid[pos.y][pos.x] = {"kind": GameConstants.CellKind.HALF, "color": colors[i], "pair_id": -1}
-			temp_placed.append(pos)
+			grid[pos.y][pos.x] = {"kind": GameConstants.CellKind.HALF, "color": colors[i], "pair_id": sim_pair_id}
 
-	var matched: Array[Vector2i] = _find_matches()
-	for pos in matched:
-		if grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.VIRUS:
-			predicted_panic_cells[pos] = true
+	for _step in range(16):
+		var matched: Array[Vector2i] = _find_matches()
+		if matched.is_empty():
+			break
+		var cleared_pairs: Dictionary = {}
+		for pos in matched:
+			var cell: Dictionary = grid[pos.y][pos.x]
+			if cell["kind"] == GameConstants.CellKind.VIRUS:
+				predicted_panic_cells[pos] = true
+			elif cell["kind"] == GameConstants.CellKind.HALF and int(cell["pair_id"]) > 0:
+				cleared_pairs[int(cell["pair_id"])] = true
+		for pos in matched:
+			grid[pos.y][pos.x] = _make_empty_cell()
+		# Detach any surviving half whose partner was cleared so it falls solo.
+		if not cleared_pairs.is_empty():
+			for r in range(GameConstants.ROWS):
+				for c in range(GameConstants.COLS):
+					var cell: Dictionary = grid[r][c]
+					if cell["kind"] == GameConstants.CellKind.HALF and cleared_pairs.has(int(cell["pair_id"])):
+						grid[r][c] = {"kind": GameConstants.CellKind.SINGLE, "color": cell["color"], "pair_id": 0}
+		# Settle all unsupported pieces until stable before checking the next chain step.
+		while _sim_step_cascade_once():
+			pass
 
-	# Restore the board cleanly.
-	for pos in temp_placed:
-		grid[pos.y][pos.x] = _make_empty_cell()
+	# Restore the real board cleanly.
+	grid = saved_grid
 	last_match_lines = saved_lines
+
+
+func _sim_step_cascade_once() -> bool:
+	var pair_cells: Dictionary = {}
+	for r in range(GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			var cell: Dictionary = grid[r][c]
+			if cell["kind"] == GameConstants.CellKind.HALF and int(cell["pair_id"]) > 0:
+				var pid: int = int(cell["pair_id"])
+				if not pair_cells.has(pid):
+					pair_cells[pid] = []
+				pair_cells[pid].append(Vector2i(c, r))
+
+	var moved_any: bool = false
+	var processed_pairs: Dictionary = {}
+	for r in range(GameConstants.ROWS - 2, -1, -1):
+		for c in range(GameConstants.COLS):
+			var cell: Dictionary = grid[r][c]
+			if cell["kind"] == GameConstants.CellKind.SINGLE:
+				if grid[r + 1][c]["kind"] == GameConstants.CellKind.EMPTY:
+					grid[r + 1][c] = cell
+					grid[r][c] = _make_empty_cell()
+					moved_any = true
+			elif cell["kind"] == GameConstants.CellKind.HALF and int(cell["pair_id"]) > 0:
+				var pid: int = int(cell["pair_id"])
+				if processed_pairs.has(pid):
+					continue
+				processed_pairs[pid] = true
+				var members: Array = pair_cells.get(pid, [])
+				if _can_pair_fall(members, pid):
+					members.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y > b.y)
+					for m in members:
+						grid[m.y + 1][m.x] = grid[m.y][m.x]
+						grid[m.y][m.x] = _make_empty_cell()
+					moved_any = true
+	return moved_any
 
 
 func _get_virus_emote(grid_pos: Vector2i) -> int:

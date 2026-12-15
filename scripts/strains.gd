@@ -162,7 +162,7 @@ static func draw_shape(
 				var a: float = float(i) * (TAU / 8.0) + sin(phase * 0.45) * (0.28 if emote == 1 else 0.14)
 				var dir := Vector2(cos(a), sin(a))
 				var tip: Vector2 = pos + dir * (r * 1.18 * flare)
-				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(2.0, r * 0.22), true)
+				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(2.0, r * 0.22), false)
 				canvas.draw_circle(tip, r * 0.30, dark)
 				canvas.draw_circle(tip, r * 0.20, col)
 			canvas.draw_circle(pos, r, dark)
@@ -179,7 +179,7 @@ static func draw_shape(
 				var a: float = float(i) * (TAU / 10.0)
 				var base := Vector2(cos(a) * rx * 0.82, sin(a) * ry * 0.82)
 				var tip := Vector2(cos(a) * (rx + r * 0.42 * flare), sin(a) * (ry + r * 0.42 * flare))
-				canvas.draw_line(base, tip, dark, maxf(1.8, r * 0.18), true)
+				canvas.draw_line(base, tip, dark, maxf(1.8, r * 0.18), false)
 				var perp := Vector2(-sin(a), cos(a)) * (r * 0.22)
 				if i % 2 == 0:
 					var out := Vector2(cos(a), sin(a))
@@ -189,8 +189,8 @@ static func draw_shape(
 						tip - out * (r * 0.14) - perp,
 					]), col)
 				else:
-					canvas.draw_line(tip - perp, tip + perp, dark, maxf(2.4, r * 0.26), true)
-					canvas.draw_line(tip - perp, tip + perp, col, maxf(1.4, r * 0.15), true)
+					canvas.draw_line(tip - perp, tip + perp, dark, maxf(2.4, r * 0.26), false)
+					canvas.draw_line(tip - perp, tip + perp, col, maxf(1.4, r * 0.15), false)
 			var pts := PackedVector2Array()
 			var pts_in := PackedVector2Array()
 			for i in range(16):
@@ -202,8 +202,8 @@ static func draw_shape(
 			var seg_col := Color(dark.r, dark.g, dark.b, 0.50)
 			for s in range(4):
 				var sx: float = (float(s) - 1.5) * (r * 0.31)
-				canvas.draw_line(Vector2(sx, -r * 0.34), Vector2(sx, -r * 0.06), seg_col, maxf(1.4, r * 0.14), true)
-				canvas.draw_line(Vector2(sx, r * 0.08), Vector2(sx, r * 0.36), seg_col, maxf(1.4, r * 0.14), true)
+				canvas.draw_line(Vector2(sx, -r * 0.34), Vector2(sx, -r * 0.06), seg_col, maxf(1.4, r * 0.14), false)
+				canvas.draw_line(Vector2(sx, r * 0.08), Vector2(sx, r * 0.36), seg_col, maxf(1.4, r * 0.14), false)
 			canvas.draw_circle(Vector2(-rx * 0.34, -ry * 0.36), r * 0.20, Color(light.r, light.g, light.b, 0.65))
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -215,7 +215,7 @@ static func draw_shape(
 				var a: float = float(i) * (TAU / 6.0) + rot
 				var dir := Vector2(cos(a), sin(a))
 				var tip: Vector2 = pos + dir * (r * 1.30 * flare)
-				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(1.6, r * 0.16), true)
+				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(1.6, r * 0.16), false)
 				canvas.draw_circle(tip, r * 0.21, light)
 				canvas.draw_arc(tip, r * 0.21, 0.0, TAU, 10, dark, 1.1)
 				verts.append(pos + dir * (r * 0.92))
@@ -244,7 +244,7 @@ static func draw_shape(
 			var stripe_col := Color(dark.r, dark.g, dark.b, 0.45)
 			for s in range(3):
 				var sx: float = tail_x + r * (0.45 + float(s) * 0.40)
-				canvas.draw_line(Vector2(sx, -bh * 0.62), Vector2(sx + r * 0.15, bh * 0.62), stripe_col, maxf(1.6, r * 0.15), true)
+				canvas.draw_line(Vector2(sx, -bh * 0.62), Vector2(sx + r * 0.15, bh * 0.62), stripe_col, maxf(1.6, r * 0.15), false)
 			canvas.draw_circle(dome + Vector2(-r * 0.12, -bh * 0.40), r * 0.18, Color(light.r, light.g, light.b, 0.65))
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -272,7 +272,7 @@ static func draw_shape(
 			for i in range(8):
 				var a: float = rot + float(i) * (TAU / 8.0)
 				var dir := Vector2(cos(a), sin(a))
-				canvas.draw_line(pos + dir * (r * 0.20), pos + dir * (r * 0.88 * flare), dark, maxf(1.5, r * 0.14), true)
+				canvas.draw_line(pos + dir * (r * 0.20), pos + dir * (r * 0.88 * flare), dark, maxf(1.5, r * 0.14), false)
 			canvas.draw_circle(pos, r * 0.26, col)
 			canvas.draw_circle(pos + Vector2(-r * 0.12, -r * 0.12), r * 0.10, Color(light.r, light.g, light.b, 0.8))
 

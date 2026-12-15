@@ -80,6 +80,9 @@ enum PauseView {
 @onready var antibody_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3/AntibodyBtn
 @onready var spin_lab_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SpinLabBox/SpinLabBackButton
 
+var _blur_pass_h: ColorRect = null
+var _blur_copy_h: BackBufferCopy = null
+var _blur_copy_v: BackBufferCopy = null
 var _clipboard_lifted: bool = false
 var _clipboard_spacer: Control = null
 var high_score: int = 0
@@ -100,6 +103,7 @@ func _ready() -> void:
 	if existing_fill is StyleBoxFlat:
 		fever_fill_style = existing_fill.duplicate() as StyleBoxFlat
 		fever_bar.add_theme_stylebox_override("fill", fever_fill_style)
+	_setup_separable_blur()
 	_apply_fever_visuals(0.0)
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
@@ -471,6 +475,54 @@ func _on_debug_next_level() -> void:
 	board.debug_clear_all_viruses()
 
 
+func _setup_separable_blur() -> void:
+	var ov_mat: ShaderMaterial = overlay.material as ShaderMaterial
+	if ov_mat == null or ov_mat.shader == null:
+		return
+	var idx: int = overlay.get_index()
+
+	# Horizontal pass copies everything behind Overlay and blurs left-right (no tint yet).
+	_blur_copy_h = BackBufferCopy.new()
+	_blur_copy_h.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_blur_copy_h)
+	move_child(_blur_copy_h, idx)
+
+	_blur_pass_h = ColorRect.new()
+	_blur_pass_h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_blur_pass_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blur_pass_h.color = Color(1.0, 1.0, 1.0, 1.0)
+	var h_mat := ShaderMaterial.new()
+	h_mat.shader = ov_mat.shader
+	h_mat.set_shader_parameter("direction", Vector2(1.0, 0.0))
+	h_mat.set_shader_parameter("blur_radius", ov_mat.get_shader_parameter("blur_radius"))
+	h_mat.set_shader_parameter("tint_amount", 0.0)
+	_blur_pass_h.material = h_mat
+	add_child(_blur_pass_h)
+	move_child(_blur_pass_h, idx + 1)
+
+	# Second copy feeds the horizontally blurred buffer into Overlay's vertical pass + tint.
+	_blur_copy_v = BackBufferCopy.new()
+	_blur_copy_v.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_blur_copy_v)
+	move_child(_blur_copy_v, idx + 2)
+
+	ov_mat.set_shader_parameter("direction", Vector2(0.0, 1.0))
+	ov_mat.set_shader_parameter("tint_amount", 1.0)
+
+	overlay.visibility_changed.connect(_sync_blur_visibility)
+	_sync_blur_visibility()
+
+
+func _sync_blur_visibility() -> void:
+	var vis: bool = overlay.visible
+	if _blur_copy_h != null:
+		_blur_copy_h.visible = vis
+	if _blur_pass_h != null:
+		_blur_pass_h.visible = vis
+	if _blur_copy_v != null:
+		_blur_copy_v.visible = vis
+
+
 func _make_toggle_texture(is_on: bool) -> Texture2D:
 	var track: String = "#38c770" if is_on else "#5c6170"
 	var border: String = "#229650" if is_on else "#3e424d"
@@ -479,7 +531,9 @@ func _make_toggle_texture(is_on: bool) -> Texture2D:
 <rect x="1" y="1" width="56" height="28" rx="14" ry="14" fill="%s" stroke="%s" stroke-width="2"/>
 <circle cx="%s" cy="15" r="10.5" fill="#fafcff"/>
 </svg>""" % [track, border, knob_x]
-	return DPITexture.create_from_string(svg, 1.0)
+	var img := Image.new()
+	img.load_svg_from_string(svg, 1.0)
+	return ImageTexture.create_from_image(img)
 
 
 func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:

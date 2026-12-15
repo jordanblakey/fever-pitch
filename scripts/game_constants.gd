@@ -115,6 +115,23 @@ static func save_settings() -> void:
 
 
 ## Shared seamless glossy capsule renderer (used by Splash, NextPreview, and Board).
+static func _draw_half_capsule(canvas: CanvasItem, end_pt: Vector2, mid_pt: Vector2, r: float, color: Color, segs: int = 16) -> void:
+	var axis: Vector2 = mid_pt - end_pt
+	if axis.length_squared() < 0.0001:
+		canvas.draw_circle(end_pt, r, color)
+		return
+	var dir: Vector2 = axis.normalized()
+	var n := Vector2(-dir.y, dir.x)
+	var ang: float = dir.angle()
+	var poly := PackedVector2Array()
+	poly.append(mid_pt + n * r)
+	poly.append(mid_pt - n * r)
+	for i in range(segs + 1):
+		var a: float = ang - PI * 0.5 - float(i) * (PI / float(segs))
+		poly.append(end_pt + Vector2(cos(a), sin(a)) * r)
+	canvas.draw_colored_polygon(poly, color)
+
+
 static func draw_capsule(
 	canvas: CanvasItem,
 	p0: Vector2,
@@ -134,18 +151,14 @@ static func draw_capsule(
 	da.a = alpha
 	db.a = alpha
 
-	# 1. Outer dark silhouette layer first (seamless, no overlapping rings).
-	canvas.draw_line(p0, c, da, r * 2.0, true)
-	canvas.draw_circle(p0, r, da)
-	canvas.draw_line(c, p1, db, r * 2.0, true)
-	canvas.draw_circle(p1, r, db)
+	# 1. Seamless outer dark silhouette halves (pure polygons — zero draw_line feather blur).
+	_draw_half_capsule(canvas, p0, c, r, da)
+	_draw_half_capsule(canvas, p1, c, r, db)
 
-	# 2. Inner glossy color layer on top.
+	# 2. Inner glossy color halves on top.
 	var inner_r: float = r * 0.84
-	canvas.draw_line(p0, c, ca, inner_r * 2.0, true)
-	canvas.draw_circle(p0, inner_r, ca)
-	canvas.draw_line(c, p1, cb, inner_r * 2.0, true)
-	canvas.draw_circle(p1, inner_r, cb)
+	_draw_half_capsule(canvas, p0, c, inner_r, ca)
+	_draw_half_capsule(canvas, p1, c, inner_r, cb)
 
 	# 3. Single translucent rounded-capsule specular polygon (uniform alpha, no endcap overlap).
 	var scale: float = r / 24.0
@@ -180,7 +193,7 @@ static func draw_single_pill(
 	var d: Color = COLORS_DARK[clampi(color_idx, 0, 2)]
 	c.a = alpha
 	d.a = alpha
-	canvas.draw_circle(center, r, d)
-	canvas.draw_circle(center, r * 0.84, c)
+	canvas.draw_circle(center, r, d, true, -1.0, true)
+	canvas.draw_circle(center, r * 0.84, c, true, -1.0, true)
 	var scale: float = r / 24.0
-	canvas.draw_circle(center + Vector2(-6.5, -7.5) * scale, maxf(1.5, 3.2 * scale), Color(1.0, 1.0, 1.0, 0.42 * alpha))
+	canvas.draw_circle(center + Vector2(-6.5, -7.5) * scale, maxf(1.5, 3.2 * scale), Color(1.0, 1.0, 1.0, 0.42 * alpha), true, -1.0, true)

@@ -7,6 +7,14 @@ var strains: Array[Dictionary] = []
 var eradicated: Array[bool] = [false, false, false]
 var _pop_fx: Array[Dictionary] = []
 var _time: float = 0.0
+var _badge_pill_style: StyleBoxFlat
+
+
+func _ready() -> void:
+	_badge_pill_style = StyleBoxFlat.new()
+	_badge_pill_style.bg_color = Color(0.08, 0.06, 0.14, 0.94)
+	_badge_pill_style.set_border_width_all(1)
+	_badge_pill_style.set_corner_radius_all(8)
 
 
 func set_strains(new_strains: Array[Dictionary]) -> void:
@@ -126,12 +134,8 @@ func _draw() -> void:
 		var badge_h: float = 16.0
 		var badge_rect := Rect2(anchors[i].x - badge_w * 0.5, anchors[i].y + 26.0, badge_w, badge_h)
 
-		var pill := StyleBoxFlat.new()
-		pill.bg_color = Color(0.08, 0.06, 0.14, 0.94)
-		pill.border_color = col
-		pill.set_border_width_all(1)
-		pill.set_corner_radius_all(8)
-		draw_style_box(pill, badge_rect)
+		_badge_pill_style.border_color = col
+		draw_style_box(_badge_pill_style, badge_rect)
 
 		var text_pos := Vector2(badge_rect.position.x + pad_x, badge_rect.position.y + 12.0)
 		draw_string(font, text_pos, badge, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, light)
