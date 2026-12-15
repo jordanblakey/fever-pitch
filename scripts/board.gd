@@ -370,11 +370,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if state != GameConstants.State.FALLING:
-		return
-
-	# Handle left analog stick with Schmitt-trigger hysteresis so hovering near the
-	# deadzone never oscillates release -> press and bypasses DAS/ARR.
+	# Always process horizontal releases & stick returns even outside FALLING so a
+	# key/stick released during THROWING/CLEARING/CASCADING/PAUSED never gets stuck.
 	if event is InputEventJoypadMotion:
 		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
 		if jm.axis == JOY_AXIS_LEFT_X:
@@ -390,12 +387,31 @@ func _unhandled_input(event: InputEvent) -> void:
 				next_stick = 0
 			if next_stick != _stick_move_dir:
 				_stick_move_dir = next_stick
-				if _stick_move_dir != 0:
-					_set_move_dir(_stick_move_dir)
-				elif move_dir != 0:
+				if state == GameConstants.State.FALLING:
+					if _stick_move_dir != 0:
+						_set_move_dir(_stick_move_dir)
+					elif move_dir != 0:
+						move_dir = 0
+						das_timer = 0.0
+						arr_timer = 0.0
+				elif _stick_move_dir == 0:
 					move_dir = 0
+					das_timer = 0.0
+					arr_timer = 0.0
 			get_viewport().set_input_as_handled()
 			return
+
+	if event.is_action_released("move_left") and move_dir == -1:
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (1 if Input.is_action_pressed("move_right") else 0)
+		das_timer = 0.0
+		arr_timer = 0.0
+	elif event.is_action_released("move_right") and move_dir == 1:
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (-1 if Input.is_action_pressed("move_left") else 0)
+		das_timer = 0.0
+		arr_timer = 0.0
+
+	if state != GameConstants.State.FALLING:
+		return
 
 	if event.is_action_pressed("move_left") and not event.is_echo():
 		_set_move_dir(-1)
@@ -403,10 +419,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_right") and not event.is_echo():
 		_set_move_dir(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_released("move_left") and move_dir == -1:
-		move_dir = _stick_move_dir if _stick_move_dir != 0 else (1 if Input.is_action_pressed("move_right") else 0)
-	elif event.is_action_released("move_right") and move_dir == 1:
-		move_dir = _stick_move_dir if _stick_move_dir != 0 else (-1 if Input.is_action_pressed("move_left") else 0)
 	elif event.is_action_pressed("rotate_cw"):
 		_try_rotate(1)
 		get_viewport().set_input_as_handled()
@@ -428,6 +440,17 @@ func _set_move_dir(dir: int) -> void:
 
 
 func _process_falling(delta: float) -> void:
+	# Sanity check against currently held input so a dropped release event (e.g. window
+	# focus loss or state transition) can never leave move_dir stuck at ARR speed.
+	if move_dir == -1 and not Input.is_action_pressed("move_left") and _stick_move_dir != -1:
+		move_dir = 0
+		das_timer = 0.0
+		arr_timer = 0.0
+	elif move_dir == 1 and not Input.is_action_pressed("move_right") and _stick_move_dir != 1:
+		move_dir = 0
+		das_timer = 0.0
+		arr_timer = 0.0
+
 	# Handle horizontal hold (DAS/ARR).
 	if move_dir != 0:
 		das_timer += delta
@@ -1018,6 +1041,10 @@ func _update_fx(delta: float) -> void:
 
 
 func _set_state(new_state: GameConstants.State) -> void:
+	if new_state != GameConstants.State.FALLING:
+		move_dir = 0
+		das_timer = 0.0
+		arr_timer = 0.0
 	state = new_state
 	if new_state == GameConstants.State.STAGE_CLEAR:
 		MenuSfx.play_stage_clear()
