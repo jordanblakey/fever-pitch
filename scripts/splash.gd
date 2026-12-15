@@ -71,9 +71,9 @@ func _draw_emblem() -> void:
 	var bob: float = sin(elapsed * 3.2) * 4.0
 	var c: Vector2 = center + Vector2(0.0, bob)
 
-	# Warm pulsing aura behind the capsule.
-	emblem.draw_circle(c, 58.0 * pulse, Color(0.98, 0.30, 0.42, 0.14))
-	emblem.draw_circle(c, 42.0 * pulse, Color(1.0, 0.78, 0.20, 0.12))
+	# Warm pulsing aura behind the capsule (sized comfortably beyond the capsule ends).
+	emblem.draw_circle(c, 70.0 * pulse, Color(0.98, 0.30, 0.42, 0.14))
+	emblem.draw_circle(c, 54.0 * pulse, Color(1.0, 0.78, 0.20, 0.12))
 
 	# Hero capsule slowly tumbling end-over-end (shared seamless style).
 	var offset := Vector2(cos(spin_angle), sin(spin_angle)) * 29.0

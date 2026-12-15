@@ -25,12 +25,12 @@
 
 ## P2 — Polish & Design Decisions
 
+- [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
+  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 - [ ] **Background music loop** — *Effort: M–L | Value: High*
   - Procedural upbeat loop (speeding up in Fever Pitch) routed to the `Music` audio bus so the Pause → Settings toggle is live.
 - [ ] **Cover / key art polish + screenshots** — *Effort: M | Value: High*
   - Iterate on [itch_cover.png](store/itch_cover.png) (`630x500`) and grab 3–5 fresh screenshots for `jordanblakey/fever-pitch`.
-- [ ] **Horizontal lock-delay reset ("spin stall")** — *Effort: XS | Value: Low (Design Decision)*
-  - `_try_move()` in `scripts/board.gd` already calls `_reset_lock_delay()` (standard Guideline Tetris behavior, capped at `MAX_LOCK_RESETS = 15`). Decide whether to keep it, lower the cap, or require rotation to reset.
 
 ## P3 — Strategy / Discussion
 
@@ -39,6 +39,8 @@
 
 ## Done
 
+- [x] **Horizontal lock-delay reset ("spin stall")** — decided to keep Guideline Tetris-style move-reset lock delay (`MAX_LOCK_RESETS = 15` in `scripts/board.gd`).
+- [x] **Icon & title screen aura polish** — removed outer border on `assets/icon.png` / `assets/icon.ico`, expanded dark background to a 2px margin, and enlarged the concentric glow circles behind the capsule on both the icon and splash screen (`scripts/splash.gd`, `scenes/splash.tscn`).
 - [x] **App icon for Windows executable** — generated crisp capsule `assets/icon.png` (256×256) and multi-size `assets/icon.ico` (16–256px) and wired into `project.godot` + `export_presets.cfg`.
 - [x] **Threat detection for combo/chain clears** — `_update_predicted_panic()` now simulates full cascade steps (match → clear → detach surviving halves → settle gravity) so chain-cleared viruses also panic.
 - [x] **Put `Continue` at the top of the main menu** — reordered `ContinueButton` above `NewGameButton` in `scenes/splash.tscn` and default-focused `Continue` when a save exists.

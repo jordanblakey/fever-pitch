@@ -33,7 +33,7 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="Emblem" type="Control" parent="Center/Content"]
-custom_minimum_size = Vector2(220, 130)
+custom_minimum_size = Vector2(220, 156)
 layout_mode = 2
 mouse_filter = 2
 

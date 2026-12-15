@@ -148,8 +148,8 @@ func _ready() -> void:
 	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	controls_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 
-	# Debug menu is strictly excluded from release builds.
-	if OS.is_debug_build():
+	# Debug menu is toggled via GameConstants.is_debug_menu_enabled().
+	if GameConstants.is_debug_menu_enabled():
 		debug_btn.visible = true
 		debug_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		debug_level_minus_btn.pressed.connect(func() -> void: _step_debug_level(-1))
@@ -407,15 +407,15 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 
 
 func _show_pause_view(view: PauseView) -> void:
-	if (view == PauseView.DEBUG or view == PauseView.SPIN_LAB) and not OS.is_debug_build():
+	if (view == PauseView.DEBUG or view == PauseView.SPIN_LAB) and not GameConstants.is_debug_menu_enabled():
 		view = PauseView.MENU
 	pause_view = view
 
 	pause_menu_box.visible = (view == PauseView.MENU)
 	settings_box.visible = (view == PauseView.SETTINGS)
 	controls_box.visible = (view == PauseView.CONTROLS)
-	debug_box.visible = (view == PauseView.DEBUG and OS.is_debug_build())
-	spin_lab_box.visible = (view == PauseView.SPIN_LAB and OS.is_debug_build())
+	debug_box.visible = (view == PauseView.DEBUG and GameConstants.is_debug_menu_enabled())
+	spin_lab_box.visible = (view == PauseView.SPIN_LAB and GameConstants.is_debug_menu_enabled())
 
 	match view:
 		PauseView.MENU:
@@ -433,7 +433,7 @@ func _show_pause_view(view: PauseView) -> void:
 			controls_back_btn.grab_focus()
 		PauseView.DEBUG:
 			overlay_title.text = "DEBUG"
-			overlay_subtitle.text = "Debug builds only."
+			overlay_subtitle.text = "QA tools (enabled for testing)."
 			debug_selected_level = board.level
 			debug_level_label.text = "Level %d" % debug_selected_level
 			debug_level_plus_btn.grab_focus()
@@ -444,21 +444,21 @@ func _show_pause_view(view: PauseView) -> void:
 
 
 func _step_debug_level(delta_lvl: int) -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	debug_selected_level = clampi(debug_selected_level + delta_lvl, 1, 20)
 	debug_level_label.text = "Level %d" % debug_selected_level
 
 
 func _on_debug_jump_level() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.start_new_game(debug_selected_level)
 	GameConstants.save_progress(board.level, high_score)
 
 
 func _launch_spin_case(case_id: String, qa_title: String, qa_body: String, qa_tip: String) -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.debug_load_spin_case(case_id)
 	note_kicker.text = "QA TEST  |  SLOW FALL"
@@ -470,7 +470,7 @@ func _launch_spin_case(case_id: String, qa_title: String, qa_body: String, qa_ti
 
 
 func _on_debug_next_level() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.debug_clear_all_viruses()
 

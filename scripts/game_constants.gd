@@ -10,6 +10,13 @@ const CELL_SIZE: float = 38.0
 const SPAWN_COL: int = 3
 const SPAWN_ROW: int = 0
 
+## Temporarily include the Debug / Spin Lab pause menu in release builds for QA.
+const INCLUDE_DEBUG_MENU_IN_RELEASE: bool = true
+
+
+static func is_debug_menu_enabled() -> bool:
+	return OS.is_debug_build() or INCLUDE_DEBUG_MENU_IN_RELEASE
+
 ## Cell kinds.
 enum CellKind {
 	EMPTY = 0,

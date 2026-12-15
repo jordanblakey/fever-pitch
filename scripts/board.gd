@@ -1059,7 +1059,7 @@ func _emit_stats() -> void:
 
 ## Debug helpers (invoked only when OS.is_debug_build() is true).
 func debug_clear_all_viruses() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	for r in range(GameConstants.ROWS):
 		for c in range(GameConstants.COLS):
@@ -1073,7 +1073,7 @@ func debug_clear_all_viruses() -> void:
 
 
 func debug_max_fever() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	fever = 100.0
 	if not next_is_antibody and not cap_is_antibody:
@@ -1085,7 +1085,7 @@ func debug_max_fever() -> void:
 
 
 func debug_zero_fever() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	fever = 0.0
 	_emit_stats()
@@ -1093,21 +1093,21 @@ func debug_zero_fever() -> void:
 
 
 func debug_trigger_game_over() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	_set_state(GameConstants.State.GAME_OVER)
 	queue_redraw()
 
 
 func debug_skip_to_next_level() -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	start_next_level()
 
 
 ## Deterministic slow-motion test setups for manual spinning & kick verification (debug only).
 func debug_load_spin_case(case_id: String) -> void:
-	if not OS.is_debug_build():
+	if not GameConstants.is_debug_menu_enabled():
 		return
 	_init_empty_grid()
 	next_pair_id = 1
