@@ -2,22 +2,7 @@
 
 ## P0 — Critical / Bugs
 
-- [ ] **WebGL freeze on Level 6 (itch.io HTML5 build)** — *Effort: M | Value: High*
-  - Ignore the `monetization`, `xr`, `Allow attribute`, and `ERR_BLOCKED_BY_CLIENT` warnings (harmless itch.io iframe / ad-blocker noise).
-  - Real crash is Emscripten/WebGL2 VAO allocation failure (`_emscripten_glGenVertexArrays`). Eliminated ~300/sec `StyleBoxFlat.new()` churn across `board.gd`, `petri_dish.gd`, and `clipboard_panel.gd` (Flyweight caching); re-test on itch.io WebGL build to confirm resolved (next suspect: `CanvasGroup` in `pause_microscopy.gd`).
-  ```text
-  index.js:1 Uncaught RangeError: Invalid array length
-      at Object.genObject (index.js:1:80127)
-      at _emscripten_glGenVertexArrays (index.js:1:107153)
-      at 07a1e1fe:0x19188bf
-      at 07a1e1fe:0x9ced38
-      at 07a1e1fe:0x14f57b9
-      at 07a1e1fe:0x12c6f5
-      at 07a1e1fe:0x187b01e
-      at 07a1e1fe:0x13aea0
-      at 07a1e1fe:0x14c3b81
-      at 07a1e1fe:0x42e052
-  ```
+*(All P0 items completed!)*
 
 ## P1 — Quick Wins & UX
 
@@ -38,6 +23,8 @@
 
 ## Done
 
+- [x] **WebGL freeze on Level 6 (itch.io HTML5 build)** — resolved by Flyweight `StyleBoxFlat` caching (eliminating ~300/sec allocations) and confirmed fixed in itch.io WebGL QA; also optimized `CanvasGroup` bokeh (9-tap, no mipmaps) for WebGL2 performance.
+- [x] **Immediate held move/drop on capsule fall start** — `_sync_held_input_on_fall_start()` in `scripts/board.gd` responds immediately to held left/right/soft-drop when entering `FALLING`.
 - [x] **Steam release brainstorm** — discussed Steam viability & positioning; decided to prioritize making cool, gimmick-free games (no forced roguelite layer) and finish polish first.
 - [x] **Pause & title screen microscopy overhaul** — added live `CanvasGroup` mipmapped focal-plane bokeh (`shaders/canvas_group_bokeh.gdshader`), smooth dithered cycling horizon glow (`shaders/horizon_glow.gdshader`), balanced `BLEND_MODE_ADD` halos, Stokes–Einstein Langevin Brownian motion, smooth fluid collisions, higher-segment virus curves (`scripts/strains.gd`), and a 3× multiplying Pause colony (`scripts/pause_microscopy.gd`).
 - [x] **Capsule-shaped buttons** — created global `assets/ui_theme.tres` (`corner_radius = 999`, `corner_detail = 16`) wired in `project.godot` and updated toggle rows in `scripts/main.gd`.
