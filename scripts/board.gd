@@ -75,6 +75,16 @@ var arr_timer: float = 0.0
 var clearing_cells: Array[Vector2i] = []
 var last_match_lines: int = 0
 var predicted_panic_cells: Dictionary = {}
+var _panic_dirty: bool = true
+var _panic_state: int = -1
+var _panic_col: int = -999
+var _panic_row: int = -999
+var _panic_rot: int = -1
+var _panic_antibody: bool = false
+var _panic_pair_id: int = -1
+var _panic_color_a: int = -1
+var _panic_color_b: int = -1
+var _panic_viruses_left: int = -1
 var particles: Array[Dictionary] = []
 var delayed_pops: Array[Dictionary] = []
 var popups: Array[Dictionary] = []
@@ -1044,6 +1054,7 @@ func _set_state(new_state: GameConstants.State) -> void:
 		move_dir = 0
 		das_timer = 0.0
 		arr_timer = 0.0
+	_panic_dirty = true
 	state = new_state
 	if new_state == GameConstants.State.FALLING and prev_state != GameConstants.State.PAUSED:
 		_sync_held_input_on_fall_start()
@@ -1567,9 +1578,35 @@ func _draw_pill_half(center: Vector2, color_idx: int, alpha: float) -> void:
 
 
 func _update_predicted_panic() -> void:
-	predicted_panic_cells.clear()
-	if state != GameConstants.State.FALLING:
+	if state != GameConstants.State.FALLING or fever >= 75.0:
+		if not predicted_panic_cells.is_empty():
+			predicted_panic_cells.clear()
+		_panic_dirty = true
 		return
+	if (
+		not _panic_dirty
+		and _panic_state == state
+		and _panic_col == cap_col
+		and _panic_row == cap_row
+		and _panic_rot == cap_rot
+		and _panic_antibody == cap_is_antibody
+		and _panic_pair_id == next_pair_id
+		and _panic_color_a == cap_color_a
+		and _panic_color_b == cap_color_b
+		and _panic_viruses_left == viruses_left
+	):
+		return
+	_panic_dirty = false
+	_panic_state = state
+	_panic_col = cap_col
+	_panic_row = cap_row
+	_panic_rot = cap_rot
+	_panic_antibody = cap_is_antibody
+	_panic_pair_id = next_pair_id
+	_panic_color_a = cap_color_a
+	_panic_color_b = cap_color_b
+	_panic_viruses_left = viruses_left
+	predicted_panic_cells.clear()
 	var ghost_r: int = _get_ghost_row()
 	var ghost_cells: Array[Vector2i] = _get_capsule_cells(cap_col, ghost_r, cap_rot)
 	if cap_is_antibody:

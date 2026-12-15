@@ -6,7 +6,11 @@
 
 ## P1 — Quick Wins & UX
 
-*(All P1 items completed!)*
+- [ ] **Low FPS on Level 15 when Fever is maxed** — *Effort: S–M | Value: High*
+  - Prime suspects:
+    1. `_update_predicted_panic()` runs a full multi-step cascade simulation **every frame** inside `board.gd:_draw()` (line 1255) instead of caching on `(cap_col, cap_row, cap_rot, grid_rev)`.
+    2. All ~46 viruses switch to panicked `emote == 1` when `fever >= 75.0` (extra motion/flare) while drawing higher-segment curves in `scripts/strains.gd` (48-seg Flu ovoid, 32-seg Corona arc, 36-seg Star ring) every frame.
+    3. Profile on WebGL2 + Desktop with Debug menu (`Level 15` + `Max Fever`).
 
 ## P2 — Polish & Design Decisions
 
@@ -16,6 +20,10 @@
   - Procedural upbeat loop (speeding up in Fever Pitch) routed to the `Music` audio bus so the Pause → Settings toggle is live.
 - [ ] **Cover / key art polish + screenshots** — *Effort: M | Value: High*
   - Iterate on [itch_cover.png](store/itch_cover.png) (`630x500`) and grab 3–5 fresh screenshots for `jordanblakey/fever-pitch`.
+- [ ] **Eliminated color stops spawning in new pills** — *Effort: S | Value: Medium (Design Decision / Playtest)*
+  - When all viruses of a color are eradicated, stop spawning that color in new capsules (check `eradicated_colors` in `board.gd`). Evaluate pros/cons and playtest late-game balance.
+- [ ] **Strain-relevant general notes + section header on clipboard** — *Effort: S | Value: Medium*
+  - Make `MicroFacts.get_science_for_level()` align with the level's featured strain where possible, and add a small subheader to contrast with `LAB NOTE` (e.g., `FIELD NOTE`, `CASE NOTE`, `CHART NOTE`, `BIO BRIEF`).
 
 ## P3 — Strategy / Discussion
 
