@@ -2,8 +2,12 @@ class_name PauseMicroscopy
 extends Control
 
 ## Ambient darkfield microscopy slide footage displayed behind the Pause card.
-## Uses CanvasGroup layers so every specimen draws 100% opaque first, then composites
-## cleanly as a flat silhouette with zero internal alpha overlap!
+## Uses per-specimen CanvasGroups with live mipmapped radial bokeh blur, soft
+## additive glow halos, Stokes-Einstein Brownian motion, smooth fluid collisions,
+## and an oscillating focal plane sweep — showcasing the current round's strains.
+
+const GROUP_BOKEH_SHADER: Shader = preload("res://shaders/canvas_group_bokeh.gdshader")
+const NUM_COLORS: int = 3
 
 class SpecimenDrawer extends Node2D:
 	var shape: int = 0
@@ -21,8 +25,7 @@ class SpecimenDrawer extends Node2D:
 var _active: bool = false
 var _fade: float = 0.0
 var _pause_elapsed: float = 0.0
-var _bg_group: CanvasGroup
-var _corner_group: CanvasGroup
+var _halo_textures: Array[GradientTexture2D] = []
 var _drifters: Array[Dictionary] = []
 var _corners: Array[Dictionary] = []
 var _round_strains: Array[Dictionary] = []
@@ -38,16 +41,66 @@ func set_round_strains(strains: Array[Dictionary], featured_slot: int = 0) -> vo
 func _ready() -> void:
 	_rng.randomize()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	_bg_group = CanvasGroup.new()
-	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
-	add_child(_bg_group)
-
-	_corner_group = CanvasGroup.new()
-	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
-	add_child(_corner_group)
-
+	_build_halo_textures()
 	_build_specimens()
+
+
+func _build_halo_textures() -> void:
+	_halo_textures.clear()
+	for c_idx in range(NUM_COLORS):
+		var col: Color = GameConstants.COLORS[c_idx]
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.42, 0.78, 1.0])
+		grad.colors = PackedColorArray([
+			Color(col.r, col.g, col.b, 0.45),
+			Color(col.r, col.g, col.b, 0.25),
+			Color(col.r, col.g, col.b, 0.08),
+			Color(col.r, col.g, col.b, 0.0),
+		])
+		var tex := GradientTexture2D.new()
+		tex.width = 64
+		tex.height = 64
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.gradient = grad
+		_halo_textures.append(tex)
+
+
+func _make_specimen_nodes(shape: int, color_idx: int, radius: float, phase: float) -> Dictionary:
+	var halo := Sprite2D.new()
+	halo.texture = _halo_textures[color_idx]
+	halo.scale = Vector2.ONE * ((radius * 3.4) / 64.0)
+	var halo_mat := CanvasItemMaterial.new()
+	halo_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	halo.material = halo_mat
+	halo.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(halo)
+
+	var group := CanvasGroup.new()
+	group.use_mipmaps = true
+	group.fit_margin = 44.0
+	group.clear_margin = 44.0
+	var grp_mat := ShaderMaterial.new()
+	grp_mat.shader = GROUP_BOKEH_SHADER
+	grp_mat.set_shader_parameter("blur_amount", 0.0)
+	grp_mat.set_shader_parameter("opacity", 0.0)
+	group.material = grp_mat
+	add_child(group)
+
+	var drawer := SpecimenDrawer.new()
+	drawer.shape = shape
+	drawer.color_idx = color_idx
+	drawer.radius = radius
+	drawer.phase = phase
+	group.add_child(drawer)
+
+	return {
+		"halo": halo,
+		"group": group,
+		"group_mat": grp_mat,
+		"node": drawer,
+	}
 
 
 func set_active(active: bool) -> void:
@@ -63,50 +116,57 @@ func set_active(active: bool) -> void:
 
 
 func _build_specimens() -> void:
-	for child in _bg_group.get_children():
-		child.queue_free()
-	for child in _corner_group.get_children():
+	for child in get_children():
 		child.queue_free()
 	_drifters.clear()
 	_corners.clear()
 
-	# 8 large meandering background specimens across all 7 silhouettes.
-	for i in range(8):
-		var drawer := SpecimenDrawer.new()
-		drawer.shape = i % 7
-		drawer.color_idx = i % 3
-		drawer.radius = _rng.randf_range(58.0, 102.0)
-		drawer.phase = _rng.randf_range(0.0, TAU)
-		_bg_group.add_child(drawer)
+	# 24 meandering background specimens (3x!) sorted back-to-front across depth 0.0 -> 0.72.
+	# They crowd in gradually over ~22 seconds like a colony multiplying while paused!
+	const DRIFTER_COUNT: int = 24
+	for i in range(DRIFTER_COUNT):
+		var depth: float = float(i) / float(DRIFTER_COUNT - 1) * 0.72
+		var nodes: Dictionary = _make_specimen_nodes(i % 7, i % 3, _rng.randf_range(40.0, 84.0), _rng.randf_range(0.0, TAU))
 		_drifters.append({
-			"node": drawer,
+			"halo": nodes["halo"],
+			"group": nodes["group"],
+			"group_mat": nodes["group_mat"],
+			"node": nodes["node"],
+			"depth": depth,
 			"pos": Vector2.ZERO,
 			"vel": Vector2.ZERO,
-			"phase": drawer.phase,
+			"brown_vel": Vector2.ZERO,
+			"ang_vel": 0.0,
+			"rot": 0.0,
+			"bump": 0.0,
+			"phase": (nodes["node"] as SpecimenDrawer).phase,
 			"phase_speed": _rng.randf_range(0.25, 0.55),
-			"delay": float(i) * 0.45,
+			"delay": float(i) * 0.9,
 		})
 
-	# 4 corner hero specimens that slowly float in from outside each corner.
+	# 4 corner hero specimens closer to the lens (depth 0.78 -> 1.0).
 	var corner_defs: Array[Dictionary] = [
-		{"r": 76.0, "shape": 0, "color_idx": 0, "delay": 0.15},
-		{"r": 70.0, "shape": 1, "color_idx": 1, "delay": 0.55},
-		{"r": 74.0, "shape": 2, "color_idx": 2, "delay": 0.90},
-		{"r": 66.0, "shape": 5, "color_idx": 1, "delay": 1.25},
+		{"r": 76.0, "shape": 0, "color_idx": 0, "delay": 0.15, "depth": 0.78},
+		{"r": 70.0, "shape": 1, "color_idx": 1, "delay": 0.55, "depth": 0.85},
+		{"r": 74.0, "shape": 2, "color_idx": 2, "delay": 0.90, "depth": 0.92},
+		{"r": 66.0, "shape": 5, "color_idx": 1, "delay": 1.25, "depth": 1.0},
 	]
 	for idx in range(corner_defs.size()):
 		var def: Dictionary = corner_defs[idx]
-		var drawer := SpecimenDrawer.new()
-		drawer.shape = int(def["shape"])
-		drawer.color_idx = int(def["color_idx"])
-		drawer.radius = float(def["r"])
-		drawer.phase = float(idx) * 1.4
-		_corner_group.add_child(drawer)
+		var nodes: Dictionary = _make_specimen_nodes(int(def["shape"]), int(def["color_idx"]), float(def["r"]), float(idx) * 1.4)
 		_corners.append({
-			"node": drawer,
+			"halo": nodes["halo"],
+			"group": nodes["group"],
+			"group_mat": nodes["group_mat"],
+			"node": nodes["node"],
+			"depth": float(def["depth"]),
 			"idx": idx,
-			"phase": drawer.phase,
+			"phase": (nodes["node"] as SpecimenDrawer).phase,
+			"ang_vel": 0.0,
+			"rot": 0.0,
 			"delay": float(def["delay"]),
+			"out_pos": Vector2.ZERO,
+			"in_pos": Vector2.ZERO,
 		})
 
 	_reset_offscreen()
@@ -124,8 +184,9 @@ func _reset_offscreen() -> void:
 	for i in range(_drifters.size()):
 		var d: Dictionary = _drifters[i]
 		var node: SpecimenDrawer = d["node"]
+		var halo: Sprite2D = d["halo"]
+		var group: CanvasGroup = d["group"]
 		if has_round:
-			# ~50% featured strain, ~50% the other 2 active strains from this round.
 			var pick_slot: int = _featured_slot if (i % 2 == 0) else _rng.randi_range(0, _round_strains.size() - 1)
 			var s: Dictionary = _round_strains[pick_slot]
 			node.shape = int(s["shape"])
@@ -133,11 +194,22 @@ func _reset_offscreen() -> void:
 		else:
 			node.shape = _rng.randi_range(0, 6)
 			node.color_idx = _rng.randi_range(0, 2)
-		node.radius = _rng.randf_range(54.0, 108.0)
-		d["delay"] = _rng.randf_range(0.0, 3.2)
+		node.radius = lerpf(36.0, 82.0, float(d["depth"]) / 0.72) * _rng.randf_range(0.86, 1.12)
+		halo.texture = _halo_textures[node.color_idx]
+		halo.scale = Vector2.ONE * ((node.radius * 3.2) / 64.0)
+
+		# Staggered wave entrance: first few arrive quickly, then more multiply in over ~22s.
+		var t_idx: float = float(i) / float(maxi(1, _drifters.size() - 1))
+		d["delay"] = pow(t_idx, 1.35) * 20.0 + _rng.randf_range(0.0, 1.4)
 		d["phase"] = _rng.randf_range(0.0, TAU)
 		d["phase_speed"] = _rng.randf_range(0.24, 0.58)
-		var pad: float = node.radius * 1.6
+		d["brown_vel"] = Vector2.ZERO
+		d["ang_vel"] = 0.0
+		d["rot"] = _rng.randf_range(-0.30, 0.30)
+		d["bump"] = 0.0
+		node.rotation = float(d["rot"])
+
+		var pad: float = node.radius * 1.65
 		var my_r: float = node.radius * 1.38
 		var start_pos := Vector2(-pad, 100.0)
 		for _attempt in range(24):
@@ -160,16 +232,18 @@ func _reset_offscreen() -> void:
 			if not overlaps:
 				break
 		var target_pt := Vector2(_rng.randf_range(160.0, vp.x - 160.0), _rng.randf_range(110.0, vp.y - 110.0))
-		var speed: float = _rng.randf_range(16.0, 34.0)
+		var speed: float = _rng.randf_range(14.0, 30.0)
 		d["pos"] = start_pos
 		d["vel"] = (target_pt - start_pos).normalized() * speed
-		node.position = start_pos
+		group.position = start_pos
+		halo.position = start_pos
 
 	for c in _corners:
 		var idx: int = int(c["idx"])
 		var node: SpecimenDrawer = c["node"]
+		var halo: Sprite2D = c["halo"]
+		var group: CanvasGroup = c["group"]
 		if has_round:
-			# Corner heroes: 2 featured strains + the other 2 active strains from this round!
 			var pick_slot: int = _featured_slot if idx < 2 else (idx - 1) % _round_strains.size()
 			var s: Dictionary = _round_strains[pick_slot]
 			node.shape = int(s["shape"])
@@ -178,8 +252,15 @@ func _reset_offscreen() -> void:
 			node.shape = _rng.randi_range(0, 6)
 			node.color_idx = _rng.randi_range(0, 2)
 		node.radius = _rng.randf_range(60.0, 86.0)
+		halo.texture = _halo_textures[node.color_idx]
+		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0)
+
 		c["delay"] = _rng.randf_range(0.08, 1.55)
 		c["phase"] = _rng.randf_range(0.0, TAU)
+		c["ang_vel"] = 0.0
+		c["rot"] = _rng.randf_range(-0.28, 0.28)
+		node.rotation = float(c["rot"])
+
 		var pad: float = node.radius * 1.85
 		var jx: float = _rng.randf_range(75.0, 210.0)
 		var jy: float = _rng.randf_range(70.0, 175.0)
@@ -200,7 +281,8 @@ func _reset_offscreen() -> void:
 				in_pos = Vector2(vp.x - jx, vp.y - jy)
 		c["out_pos"] = out_pos
 		c["in_pos"] = in_pos
-		node.position = out_pos
+		group.position = out_pos
+		halo.position = out_pos
 
 
 func _process(delta: float) -> void:
@@ -214,16 +296,23 @@ func _process(delta: float) -> void:
 		_pause_elapsed += delta
 
 	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
-	_bg_group.self_modulate = Color(1.0, 1.0, 1.0, 0.24 * ease_f)
-	_corner_group.self_modulate = Color(1.0, 1.0, 1.0, 0.36 * ease_f)
-
+	var focal_depth: float = 0.5 + 0.5 * sin(_pause_elapsed * 0.42 - PI * 0.5)
+	var sqrt_dt: float = sqrt(maxf(delta, 0.0001))
 	var vp: Vector2 = size if size.x > 10.0 else Vector2(1280.0, 720.0)
+
+	# 1. Integrate meandering drift + Langevin Brownian motion for drifters.
 	for d in _drifters:
 		var node: SpecimenDrawer = d["node"]
 		var delay: float = float(d["delay"])
+		var mobility: float = sqrt(32.0 / maxf(node.radius, 8.0))
 		if _pause_elapsed >= delay:
+			var bv: Vector2 = d["brown_vel"]
+			var kick_s: float = 28.0 * mobility * sqrt_dt
+			bv = bv * exp(-2.8 * delta) + Vector2(_rng.randfn(0.0, kick_s), _rng.randfn(0.0, kick_s))
+			d["brown_vel"] = bv
+
 			var pos: Vector2 = d["pos"]
-			pos += d["vel"] * delta
+			pos += (d["vel"] + bv) * delta
 			var pad: float = node.radius * 1.8
 			if pos.x < -pad:
 				pos.x = vp.x + pad
@@ -234,54 +323,105 @@ func _process(delta: float) -> void:
 			elif pos.y > vp.y + pad:
 				pos.y = -pad
 			d["pos"] = pos
-			node.position = pos
-		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
-		node.flare = 1.0 + sin(node.phase) * 0.04
-		node.queue_redraw()
 
-	# Soft elastic circle-circle collisions between active meandering specimens.
+		var ang_vel: float = float(d["ang_vel"]) * exp(-2.4 * delta) + _rng.randfn(0.0, 0.42 * mobility * sqrt_dt)
+		d["ang_vel"] = ang_vel
+		d["rot"] = float(d["rot"]) + ang_vel * delta
+		d["bump"] = maxf(0.0, float(d["bump"]) - delta * 2.0)
+
+	# 2. Smooth fluid repulsion between active meandering specimens (zero jitter).
 	for i in range(_drifters.size()):
 		var da: Dictionary = _drifters[i]
 		if _pause_elapsed < float(da["delay"]):
 			continue
 		var na: SpecimenDrawer = da["node"]
-		var ra: float = na.radius * 1.38
+		var ra: float = na.radius * 1.16
 		for j in range(i + 1, _drifters.size()):
 			var db: Dictionary = _drifters[j]
 			if _pause_elapsed < float(db["delay"]):
 				continue
 			var nb: SpecimenDrawer = db["node"]
-			var rb: float = nb.radius * 1.38
+			var rb: float = nb.radius * 1.16
 			var pa: Vector2 = da["pos"]
 			var pb: Vector2 = db["pos"]
-			var delta_p: Vector2 = pb - pa
-			var dist: float = delta_p.length()
+			var diff: Vector2 = pb - pa
+			var dist_sq: float = diff.length_squared()
 			var min_dist: float = ra + rb
-			if dist > 0.001 and dist < min_dist:
-				var n: Vector2 = delta_p / dist
-				var overlap: float = (min_dist - dist) * 0.5
-				pa -= n * overlap
-				pb += n * overlap
-				da["pos"] = pa
-				db["pos"] = pb
-				na.position = pa
-				nb.position = pb
-				var va: Vector2 = da["vel"]
-				var vb: Vector2 = db["vel"]
-				var rel_vn: float = (vb - va).dot(n)
-				if rel_vn < 0.0:
-					var impulse: Vector2 = n * rel_vn * 0.92
-					da["vel"] = va + impulse
-					db["vel"] = vb - impulse
+			if dist_sq > 0.001 and dist_sq < min_dist * min_dist:
+				var dist: float = sqrt(dist_sq)
+				var n: Vector2 = diff / dist
+				var pen_ratio: float = (min_dist - dist) / min_dist
+				var ma: float = ra * ra
+				var mb: float = rb * rb
+				var total_m: float = ma + mb
+				var wa: float = mb / total_m
+				var wb: float = ma / total_m
+				var accel: float = (pen_ratio * 220.0 + pen_ratio * pen_ratio * 380.0) * delta
+				da["brown_vel"] = (da["brown_vel"] as Vector2) - n * accel * wa
+				db["brown_vel"] = (db["brown_vel"] as Vector2) + n * accel * wb
+				var push_amt: float = minf((min_dist - dist) * 0.08, 1.8)
+				da["pos"] = pa - n * push_amt * wa
+				db["pos"] = pb + n * push_amt * wb
+				if float(da["bump"]) <= 0.04 and float(db["bump"]) <= 0.04 and pen_ratio > 0.06:
+					da["bump"] = 0.70
+					db["bump"] = 0.70
 
+	# 3. Apply transforms, live focal-plane bokeh, and halos to drifters.
+	for d in _drifters:
+		var node: SpecimenDrawer = d["node"]
+		var group: CanvasGroup = d["group"]
+		var halo: Sprite2D = d["halo"]
+		var grp_mat: ShaderMaterial = d["group_mat"]
+		var pos: Vector2 = d["pos"]
+		var depth: float = float(d["depth"])
+		var bump: float = float(d["bump"])
+
+		halo.position = pos
+		group.position = pos
+		var squash: float = 1.0 + sin(bump * PI * 2.0) * 0.05 * bump
+		group.scale = Vector2(squash, 1.0 / squash)
+		node.rotation = float(d["rot"])
+		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
+		node.flare = 1.0 + sin(node.phase) * 0.04
+		node.queue_redraw()
+
+		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
+		var blur_amount: float = defocus * defocus * 0.88 + defocus * 0.12
+		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
+		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
+		grp_mat.set_shader_parameter("blur_amount", blur_amount)
+		grp_mat.set_shader_parameter("opacity", alpha)
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.38))
+
+	# 4. Corner hero specimens with gentle Brownian tumble + focal bokeh.
 	for c in _corners:
 		var node: SpecimenDrawer = c["node"]
+		var group: CanvasGroup = c["group"]
+		var halo: Sprite2D = c["halo"]
+		var grp_mat: ShaderMaterial = c["group_mat"]
 		var delay: float = float(c["delay"])
+		var depth: float = float(c["depth"])
 		var u: float = clampf((_pause_elapsed - delay) / 3.4, 0.0, 1.0)
 		var glide: float = 1.0 - pow(1.0 - u, 2.6)
 		var phase: float = float(c["phase"]) + _pause_elapsed * 0.52
+		var mobility: float = sqrt(32.0 / maxf(node.radius, 8.0))
+		var ang_vel: float = float(c["ang_vel"]) * exp(-2.4 * delta) + _rng.randfn(0.0, 0.34 * mobility * sqrt_dt)
+		c["ang_vel"] = ang_vel
+		c["rot"] = float(c["rot"]) + ang_vel * delta
+
 		var bob := Vector2(sin(phase * 0.9) * 10.0, cos(phase * 0.7) * 8.0) * glide
-		node.position = c["out_pos"].lerp(c["in_pos"], glide) + bob
+		var pos: Vector2 = c["out_pos"].lerp(c["in_pos"], glide) + bob
+		halo.position = pos
+		group.position = pos
+		node.rotation = float(c["rot"])
 		node.phase = phase
 		node.flare = 1.0 + sin(phase) * 0.045
 		node.queue_redraw()
+
+		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
+		var blur_amount: float = defocus * defocus * 0.85 + defocus * 0.15
+		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
+		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
+		grp_mat.set_shader_parameter("blur_amount", blur_amount)
+		grp_mat.set_shader_parameter("opacity", alpha)
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.44))
