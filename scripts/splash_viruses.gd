@@ -103,9 +103,9 @@ func _build_field(vp: Vector2) -> void:
 
 		var group := CanvasGroup.new()
 		group.position = Vector2(x_pos, y_pos)
-		group.use_mipmaps = true
-		group.fit_margin = 44.0
-		group.clear_margin = 44.0
+		group.use_mipmaps = false
+		group.fit_margin = 22.0
+		group.clear_margin = 22.0
 		var grp_mat := ShaderMaterial.new()
 		grp_mat.shader = GROUP_BOKEH_SHADER
 		grp_mat.set_shader_parameter("blur_amount", 0.0)

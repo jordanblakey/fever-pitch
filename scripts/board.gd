@@ -1039,16 +1039,34 @@ func _update_fx(delta: float) -> void:
 
 
 func _set_state(new_state: GameConstants.State) -> void:
+	var prev_state: GameConstants.State = state
 	if new_state != GameConstants.State.FALLING:
 		move_dir = 0
 		das_timer = 0.0
 		arr_timer = 0.0
 	state = new_state
+	if new_state == GameConstants.State.FALLING and prev_state != GameConstants.State.PAUSED:
+		_sync_held_input_on_fall_start()
 	if new_state == GameConstants.State.STAGE_CLEAR:
 		MenuSfx.play_stage_clear()
 	elif new_state == GameConstants.State.GAME_OVER:
 		MenuSfx.play_game_over()
 	state_changed.emit(new_state)
+
+
+func _sync_held_input_on_fall_start() -> void:
+	var held_dir: int = _stick_move_dir
+	if held_dir == 0:
+		var left: bool = Input.is_action_pressed("move_left")
+		var right: bool = Input.is_action_pressed("move_right")
+		if left and not right:
+			held_dir = -1
+		elif right and not left:
+			held_dir = 1
+	if held_dir != 0:
+		_set_move_dir(held_dir)
+	if Input.is_action_pressed("soft_drop"):
+		fall_timer = GameConstants.SOFT_DROP_INTERVAL
 
 
 func _emit_stats() -> void:
