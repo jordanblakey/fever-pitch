@@ -5,13 +5,15 @@ const FADE_IN_TIME: float = 0.35
 
 @onready var content: VBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/Emblem
+@onready var hero_tex: TextureRect = $Center/Content/Emblem/HeroTex
+@onready var logo_tex: TextureRect = $Center/Content/LogoHolder/LogoTex
+@onready var cleared_badge: PanelContainer = $Center/Content/ClearedBadge
 @onready var fade_overlay: ColorRect = $FadeOverlay
 @onready var new_game_btn: Button = $Center/Content/MenuButtons/NewGameButton
 @onready var continue_btn: Button = $Center/Content/MenuButtons/ContinueButton
 @onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
 
 var elapsed: float = 0.0
-var spin_angle: float = -0.28
 var save_level: int = 1
 
 
@@ -19,7 +21,6 @@ func _ready() -> void:
 	content.modulate.a = 1.0
 	fade_overlay.modulate.a = 1.0
 	fade_overlay.visible = true
-	emblem.draw.connect(_draw_emblem)
 
 	new_game_btn.pressed.connect(_on_new_game_pressed)
 	continue_btn.pressed.connect(_on_continue_pressed)
@@ -35,15 +36,22 @@ func _ready() -> void:
 		continue_btn.disabled = true
 		continue_btn.text = "Continue"
 		new_game_btn.grab_focus()
+	cleared_badge.visible = GameConstants.cleared_game
+	var star_l: Control = $Center/Content/ClearedBadge/BadgeRow/StarLeft
+	var star_r: Control = $Center/Content/ClearedBadge/BadgeRow/StarRight
+	star_l.draw.connect(_draw_badge_star.bind(star_l))
+	star_r.draw.connect(_draw_badge_star.bind(star_r))
 	MenuSfx.hook_buttons(self)
 	MusicManager.play_title_theme()
 
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	# Slowly spin end-over-end while bobbing.
-	spin_angle += delta * 0.55
-	emblem.queue_redraw()
+	# Independently hover the hero flaming capsule and the wordmark logo.
+	hero_tex.position.y = sin(elapsed * 2.75) * 5.5
+	hero_tex.rotation = sin(elapsed * 1.65 + 0.8) * 0.024
+	logo_tex.position.y = -18.0 + sin(elapsed * 2.15 + 1.4) * 4.5
+	logo_tex.rotation = sin(elapsed * 1.35 + 0.5) * 0.012
 
 	if elapsed < FADE_IN_TIME:
 		fade_overlay.modulate.a = clampf(1.0 - elapsed / FADE_IN_TIME, 0.0, 1.0)
@@ -66,18 +74,11 @@ func _on_exit_pressed() -> void:
 	get_tree().quit()
 
 
-func _draw_emblem() -> void:
-	var center: Vector2 = emblem.size * 0.5
-	var pulse: float = 0.92 + 0.08 * sin(elapsed * 3.33)
-	var bob: float = sin(elapsed * 3.2) * 4.0
-	var c: Vector2 = center + Vector2(0.0, bob)
-
-	# Warm pulsing aura behind the capsule (sized comfortably beyond the capsule ends).
-	emblem.draw_circle(c, 70.0 * pulse, Color(0.98, 0.30, 0.42, 0.14))
-	emblem.draw_circle(c, 54.0 * pulse, Color(1.0, 0.78, 0.20, 0.12))
-
-	# Hero capsule slowly tumbling end-over-end (shared seamless style).
-	var offset := Vector2(cos(spin_angle), sin(spin_angle)) * 29.0
-	var p0: Vector2 = c - offset
-	var p1: Vector2 = c + offset
-	GameConstants.draw_capsule(emblem, p0, p1, 0, 2, 24.0, 1.0)
+func _draw_badge_star(ctrl: Control) -> void:
+	var c: Vector2 = ctrl.size * 0.5
+	var pts := PackedVector2Array()
+	for i in range(10):
+		var a: float = -PI * 0.5 + float(i) * (TAU / 10.0)
+		var r: float = 6.5 if i % 2 == 0 else 2.8
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	ctrl.draw_colored_polygon(pts, Color(1.0, 0.84, 0.28, 1.0))

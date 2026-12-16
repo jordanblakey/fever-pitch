@@ -6,6 +6,24 @@ extends Control
 ## additive glow halos, Stokes-Einstein Brownian motion, smooth fluid collisions,
 ## and an oscillating focal plane sweep — showcasing the current round's strains.
 
+@export_group("Inner Glow")
+@export_range(0.0, 3.0, 0.05) var inner_glow_intensity: float = 0.4:
+	set(v):
+		inner_glow_intensity = v
+		GameConstants.microscopy_inner_glow = v
+@export_range(0.2, 2.5, 0.05) var inner_glow_size: float = 0.2:
+	set(v):
+		inner_glow_size = v
+		GameConstants.microscopy_glow_size = v
+@export_range(0.0, 1.5, 0.05) var inner_glow_spread: float = 1.5:
+	set(v):
+		inner_glow_spread = v
+		GameConstants.microscopy_glow_spread = v
+@export var inner_glow_tint: Color = Color(1.0, 1.0, 1.0, 0.0):
+	set(v):
+		inner_glow_tint = v
+		GameConstants.microscopy_glow_tint = v
+
 const GROUP_BOKEH_SHADER: Shader = preload("res://shaders/canvas_group_bokeh.gdshader")
 const NUM_COLORS: int = 3
 
@@ -21,7 +39,7 @@ class SpecimenDrawer extends Node2D:
 		var col: Color = GameConstants.COLORS[color_idx]
 		var dark: Color = GameConstants.COLORS_DARK[color_idx]
 		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
-		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0, false, variant)
+		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0, false, variant, true)
 
 var _active: bool = false
 var _rapid_swarm: bool = false
@@ -80,19 +98,25 @@ func _make_specimen_nodes(shape: int, color_idx: int, radius: float, phase: floa
 	halo.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	add_child(halo)
 
-	# Plain Node2D (0 offscreen CanvasGroup render targets!) — the frosted Overlay
-	# already blurs this entire layer smoothly, giving a massive WebGL2 & Desktop speedup!
+	# Native CanvasGroup flattens each specimen into one seamless layer before fading alpha,
+	# eliminating internal dark/shape overlaps with zero custom shader overhead!
+	var group := CanvasGroup.new()
+	group.use_mipmaps = false
+	group.fit_margin = 22.0
+	group.clear_margin = 22.0
+	group.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(group)
+
 	var drawer := SpecimenDrawer.new()
 	drawer.shape = shape
 	drawer.color_idx = color_idx
 	drawer.radius = radius
 	drawer.phase = phase
-	drawer.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	add_child(drawer)
+	group.add_child(drawer)
 
 	return {
 		"halo": halo,
-		"group": drawer,
+		"group": group,
 		"group_mat": null,
 		"node": drawer,
 	}
@@ -374,12 +398,13 @@ func _process(delta: float) -> void:
 		_redraw_timer = 0.0
 		do_redraw = true
 
-	# 3. Apply transforms, halos, and visibility (direct modulate.a — 0 offscreen FBOs!).
+	# 3. Apply transforms, halos, and visibility (group-level CanvasGroup self_modulate.a).
 	for d in _drifters:
 		var node: SpecimenDrawer = d["node"]
+		var group: CanvasGroup = d["group"]
 		var halo: Sprite2D = d["halo"]
 		var active_now: bool = (_pause_elapsed >= float(d["delay"]))
-		node.visible = active_now
+		group.visible = active_now
 		halo.visible = active_now
 		if not active_now:
 			continue
@@ -388,9 +413,9 @@ func _process(delta: float) -> void:
 		var bump: float = float(d["bump"])
 
 		halo.position = pos
-		node.position = pos
+		group.position = pos
 		var squash: float = 1.0 + sin(bump * PI * 2.0) * 0.05 * bump
-		node.scale = Vector2(squash, 1.0 / squash)
+		group.scale = Vector2(squash, 1.0 / squash)
 		node.rotation = float(d["rot"])
 		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
 		node.flare = 1.0 + sin(node.phase) * 0.04
@@ -398,20 +423,20 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		node.scale = Vector2(squash, 1.0 / squash)
 		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
-		node.modulate = Color(1.0, 1.0, 1.0, alpha)
-		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.45, 0.0, 0.56))
+		group.self_modulate = Color(1.0, 1.0, 1.0, alpha)
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.42))
 
 	# 4. Corner hero specimens with gentle Brownian tumble.
 	for c in _corners:
 		var node: SpecimenDrawer = c["node"]
+		var group: CanvasGroup = c["group"]
 		var halo: Sprite2D = c["halo"]
 		var delay: float = float(c["delay"])
 		var active_now: bool = (_pause_elapsed >= delay)
-		node.visible = active_now
+		group.visible = active_now
 		halo.visible = active_now
 		if not active_now:
 			continue
@@ -427,7 +452,7 @@ func _process(delta: float) -> void:
 		var bob := Vector2(sin(phase * 0.9) * 10.0, cos(phase * 0.7) * 8.0) * glide
 		var pos: Vector2 = c["out_pos"].lerp(c["in_pos"], glide) + bob
 		halo.position = pos
-		node.position = pos
+		group.position = pos
 		node.rotation = float(c["rot"])
 		node.phase = phase
 		node.flare = 1.0 + sin(phase) * 0.045
@@ -435,9 +460,9 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		node.scale = Vector2.ONE
+		group.scale = Vector2.ONE
 		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
-		node.modulate = Color(1.0, 1.0, 1.0, alpha)
-		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.45, 0.0, 0.62))
+		group.self_modulate = Color(1.0, 1.0, 1.0, alpha)
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.48))

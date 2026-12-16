@@ -39,7 +39,7 @@ window/stretch/mode="canvas_items"
 [gui]
 
 theme/custom="res://assets/ui_theme.tres"
-theme/custom_font="res://assets/fonts/Fredoka.ttf"
+theme/custom_font="res://assets/fonts/Poppins-Medium.ttf"
 
 [input]
 

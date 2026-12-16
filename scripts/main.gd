@@ -77,6 +77,9 @@ enum PauseView {
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
 @onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
+@onready var clear_complete_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearCompleteButton
+@onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
+@onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
 @onready var spin_lab_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SpinLabBox
@@ -187,14 +190,13 @@ func _ready() -> void:
 		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
 		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
 		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
-		overhang_btn.pressed.connect(func() -> void: _launch_spin_case("overhang", "OVERHANG TUCK", "Rotate horizontal to vertical directly under the yellow shelf.", "Expect: tucks DOWN (0, 1) underneath instead of popping on top."))
-		walls_btn.pressed.connect(func() -> void: _launch_spin_case("walls", "WALL KICKS", "Slide beside either pillar and rotate vertical to horizontal.", "Expect: kicks LEFT first, then RIGHT when space is open."))
-		chimney_btn.pressed.connect(func() -> void: _launch_spin_case("chimney", "1-WIDE CHIMNEY", "Flip vertical and slide down the 1-wide chute in col 4.", "Expect: cannot flip horizontal inside the narrow chute."))
-		floor_btn.pressed.connect(func() -> void: _launch_spin_case("floor", "FLOOR KICK", "Rotate horizontal to vertical while resting on row 15.", "Expect: down is blocked, so it kicks UP (0, -1) cleanly."))
-		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
-		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
-		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
-		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
+		clear_complete_btn.pressed.connect(_on_clear_complete_pressed)
+		glow_slider.value = GameConstants.microscopy_inner_glow
+		glow_label.text = "Inner Glow: %.2fx" % GameConstants.microscopy_inner_glow
+		glow_slider.value_changed.connect(func(val: float) -> void:
+			GameConstants.microscopy_inner_glow = val
+			glow_label.text = "Inner Glow: %.2fx" % val
+		)
 		overhang_btn.pressed.connect(func() -> void: _launch_spin_case("overhang", "OVERHANG TUCK", "Rotate horizontal to vertical directly under the yellow shelf.", "Expect: tucks DOWN (0, 1) underneath instead of popping on top."))
 		walls_btn.pressed.connect(func() -> void: _launch_spin_case("walls", "WALL KICKS", "Slide beside either pillar and rotate vertical to horizontal.", "Expect: kicks LEFT first, then RIGHT when space is open."))
 		chimney_btn.pressed.connect(func() -> void: _launch_spin_case("chimney", "1-WIDE CHIMNEY", "Flip vertical and slide down the 1-wide chute in col 4.", "Expect: cannot flip horizontal inside the narrow chute."))
@@ -429,6 +431,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 	match new_state:
 		GameConstants.State.READY:
 			overlay.visible = true
+			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "FEVER PITCH"
 			overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
@@ -438,23 +441,34 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			primary_btn.grab_focus()
 		GameConstants.State.PAUSED:
 			overlay.visible = true
+			overlay_title.remove_theme_color_override("font_color")
 			level_row.visible = false
 			primary_btn.visible = false
 			secondary_btn.visible = false
 			_show_pause_view(PauseView.MENU)
 		GameConstants.State.STAGE_CLEAR:
-			GameConstants.save_progress(mini(20, board.level + 1), high_score)
-			overlay.visible = true
-			overlay_title.text = MicroFacts.get_clear_title(board.level)
-			overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]
-			level_row.visible = false
-			primary_btn.visible = true
-			primary_btn.text = "NEXT LEVEL"
-			secondary_btn.visible = true
-			secondary_btn.text = "REPLAY"
-			primary_btn.grab_focus()
+			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
+			if beat_game:
+				GameConstants.mark_game_cleared()
+				GameConstants.save_progress(GameConstants.MAX_LEVEL, high_score)
+				GameConstants.last_victory_score = board.score
+				GameConstants.last_victory_best = high_score
+				get_tree().change_scene_to_file("res://scenes/victory.tscn")
+			else:
+				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score)
+				overlay.visible = true
+				overlay_title.remove_theme_color_override("font_color")
+				overlay_title.text = MicroFacts.get_clear_title(board.level)
+				overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]
+				level_row.visible = false
+				primary_btn.visible = true
+				primary_btn.text = "NEXT LEVEL"
+				secondary_btn.visible = true
+				secondary_btn.text = "REPLAY"
+				primary_btn.grab_focus()
 		GameConstants.State.GAME_OVER:
 			overlay.visible = true
+			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "OVERFLOW!"
 			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
 			level_row.visible = false
@@ -504,6 +518,8 @@ func _show_pause_view(view: PauseView) -> void:
 			overlay_subtitle.text = "QA tools (enabled for testing)."
 			debug_selected_level = board.level
 			debug_level_label.text = "Level %d" % debug_selected_level
+			clear_complete_btn.disabled = not GameConstants.cleared_game
+			clear_complete_btn.text = "Clear Complete State" if GameConstants.cleared_game else "Complete State: Not Set"
 			debug_level_plus_btn.grab_focus()
 		PauseView.SPIN_LAB:
 			overlay_title.text = "SPIN LAB"
@@ -703,6 +719,12 @@ func _on_shake_toggled(enabled: bool) -> void:
 	GameConstants.save_settings()
 
 
+func _on_clear_complete_pressed() -> void:
+	GameConstants.clear_game_cleared()
+	clear_complete_btn.text = "Complete State Cleared"
+	clear_complete_btn.disabled = true
+
+
 func _on_main_menu_pressed() -> void:
 	GameConstants.save_progress(board.level, high_score)
 	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
@@ -720,7 +742,10 @@ func _on_primary_pressed() -> void:
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
-			board.start_next_level()
+			if board.level >= GameConstants.MAX_LEVEL:
+				board.start_new_game(1)
+			else:
+				board.start_next_level()
 
 
 func _on_secondary_pressed() -> void:
@@ -728,5 +753,10 @@ func _on_secondary_pressed() -> void:
 		board.debug_load_spin_case(board.debug_spin_case)
 		return
 	match current_state:
-		GameConstants.State.PAUSED, GameConstants.State.STAGE_CLEAR:
+		GameConstants.State.PAUSED:
 			board.start_new_game(board.level, true)
+		GameConstants.State.STAGE_CLEAR:
+			if board.level >= GameConstants.MAX_LEVEL:
+				get_tree().change_scene_to_file("res://scenes/splash.tscn")
+			else:
+				board.start_new_game(board.level, true)

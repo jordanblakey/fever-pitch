@@ -1478,8 +1478,19 @@ func _draw_bottle() -> void:
 	# Glossy top highlight along the chunky rim.
 	draw_line(Vector2(rim_l + 6.0, rim_y - 5.5), Vector2(rim_r - 6.0, rim_y - 5.5), Color(1.0, 1.0, 1.0, 0.45), 4.5, true)
 
-	# Glass sheen stripe on left wall.
-	draw_line(Vector2(o.x + 2.0, o.y + 28.0), Vector2(o.x + 2.0, o.y + h - 32.0), Color(1.0, 1.0, 1.0, 0.065), 6.0, true)
+	# Glass sheen stripe on left wall (seamless rounded pill caps).
+	var sheen_x: float = o.x + 7.0
+	var sheen_y0: float = o.y + 28.0
+	var sheen_y1: float = o.y + h - 32.0
+	var sheen_r: float = 4.5
+	var sheen_poly := PackedVector2Array()
+	for i in range(9):
+		var a: float = PI + float(i) * (PI / 8.0)
+		sheen_poly.append(Vector2(sheen_x + cos(a) * sheen_r, sheen_y0 + sin(a) * sheen_r))
+	for i in range(9):
+		var a: float = float(i) * (PI / 8.0)
+		sheen_poly.append(Vector2(sheen_x + cos(a) * sheen_r, sheen_y1 + sin(a) * sheen_r))
+	draw_colored_polygon(sheen_poly, Color(1.0, 1.0, 1.0, 0.065))
 
 
 func _draw_grid_lines() -> void:
@@ -1591,18 +1602,7 @@ func _draw_active_capsule() -> void:
 
 
 func _draw_antibody_orb(canvas: CanvasItem, center: Vector2, r: float, alpha: float) -> void:
-	var pulse: float = 0.5 + 0.5 * sin(anim_time * 10.0)
-	var gold := Color(1.0, 0.88, 0.36, alpha)
-	var pearl := Color(0.98, 0.99, 1.0, alpha)
-	var glow := Color(1.0, 0.92, 0.48, (0.28 + 0.24 * pulse) * alpha)
-	canvas.draw_circle(center, r * 1.28, glow)
-	canvas.draw_circle(center, r, gold)
-	canvas.draw_circle(center, r * 0.82, pearl)
-	# Crisp Y-shaped antibody emblem centered inside the orb.
-	var stem_col := Color(0.95, 0.62, 0.08, alpha)
-	canvas.draw_line(center + Vector2(0.0, r * 0.42), center, stem_col, 2.6, true)
-	canvas.draw_line(center, center + Vector2(-r * 0.38, -r * 0.38), stem_col, 2.6, true)
-	canvas.draw_line(center, center + Vector2(r * 0.38, -r * 0.38), stem_col, 2.6, true)
+	GameConstants.draw_antibody_orb(canvas, center, r, alpha, anim_time)
 
 
 func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
@@ -1898,8 +1898,8 @@ func _bake_virus_flipbook_async() -> void:
 			var cell_img: Image = img.get_region(rect)
 			cell_img.resize(VIRUS_ATLAS_OUT_CELL, VIRUS_ATLAS_OUT_CELL, Image.INTERPOLATE_LANCZOS)
 			frames.append(ImageTexture.create_from_image(cell_img))
-			# Spread Lanczos downsampling in small 12-cell slices so level start never hitches.
-			if (f % 12) == 11 and not (c_idx == 2 and f == VIRUS_ATLAS_FRAMES - 1):
+			# Spread Lanczos downsampling in small 6-cell slices so level start never hitches.
+			if (f % 6) == 5 and not (c_idx == 2 and f == VIRUS_ATLAS_FRAMES - 1):
 				await get_tree().process_frame
 				if bake_sig != _virus_flipbook_sig:
 					return
@@ -1994,34 +1994,17 @@ func _draw_particles() -> void:
 		var r: float = lerpf(float(p["r_start"]), float(p["r_end"]), ease_out)
 		var col: Color = p["color"]
 		var light: Color = p["light"]
-
-		# Thin expanding soap-bubble shell.
-		var ring_col: Color = light.lerp(Color.WHITE, 0.35)
-		ring_col.a = 0.85 * inv
-		draw_arc(pos, r, 0.0, TAU, 28, ring_col, maxf(1.2, 4.2 * inv), true)
-
-		# Subtle translucent interior tint early in the pop.
-		if t < 0.45:
-			var fill_col: Color = col
-			fill_col.a = 0.24 * (1.0 - t / 0.45)
-			draw_circle(pos, r * 0.96, fill_col)
-
-		# Tiny glossy bubble highlight arc on upper-left.
-		if t < 0.65:
-			var hi_col := Color(1.0, 1.0, 1.0, 0.72 * (1.0 - t / 0.65))
-			draw_arc(pos, r * 0.72, PI * 1.12, PI * 1.48, 8, hi_col, maxf(1.0, 2.6 * inv), true)
-
-		# Crisp little radial pop ticks right at the rim as it bursts.
-		var drops: int = int(p["droplets"])
-		var a_off: float = float(p["angle_offset"])
-		var tick_col: Color = light
-		tick_col.a = 0.78 * inv
-		for i in range(drops):
-			var a: float = a_off + float(i) * (TAU / float(drops))
-			var dir := Vector2(cos(a), sin(a))
-			var d_inner: float = r + 2.0 + t * 4.0
-			var d_outer: float = d_inner + 4.5 * inv
-			draw_line(pos + dir * d_inner, pos + dir * d_outer, tick_col, maxf(1.2, 2.4 * inv), true)
+		GameConstants.draw_soap_pop(
+			self,
+			pos,
+			t,
+			float(p["start_r"]),
+			float(p["end_r"]),
+			col,
+			light,
+			int(p["droplets"]),
+			float(p["angle_offset"])
+		)
 
 
 func _draw_popups() -> void:

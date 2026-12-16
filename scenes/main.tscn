@@ -1,60 +1,76 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://bsqf3a5cwikm8"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/board.gd" id="2_board"]
-[ext_resource type="Script" path="res://scripts/next_preview.gd" id="3_preview"]
-[ext_resource type="Script" path="res://scripts/pattern_bg.gd" id="4_pattern_bg"]
-[ext_resource type="Script" path="res://scripts/micro_icon.gd" id="5_micro_icon"]
-[ext_resource type="Script" path="res://scripts/clipboard_panel.gd" id="6_clipboard"]
-[ext_resource type="Script" path="res://scripts/petri_dish.gd" id="7_petri"]
-[ext_resource type="Script" path="res://scripts/pause_microscopy.gd" id="8_microscopy"]
-[ext_resource type="Shader" path="res://shaders/pause_blur.gdshader" id="9_blur"]
-[ext_resource type="Script" path="res://scripts/clear_sparkle.gd" id="10_sparkle"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
-shader = ExtResource("9_blur")
-shader_parameter/blur_radius = 9.0
-shader_parameter/tint_color = Color(0.05, 0.04, 0.1, 0.64)
+[ext_resource type="Script" uid="uid://cqo05ehlor3rh" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://cilhh1g4k6axr" path="res://scripts/board.gd" id="2_board"]
+[ext_resource type="Script" uid="uid://clw6tjxyotpjp" path="res://scripts/next_preview.gd" id="3_preview"]
+[ext_resource type="Script" uid="uid://csqesol02dnar" path="res://scripts/pattern_bg.gd" id="4_pattern_bg"]
+[ext_resource type="Script" uid="uid://cd2jls66nl3r2" path="res://scripts/micro_icon.gd" id="5_micro_icon"]
+[ext_resource type="Script" uid="uid://cg6abehwwvvh1" path="res://scripts/clipboard_panel.gd" id="6_clipboard"]
+[ext_resource type="Script" uid="uid://duemjie0sbgev" path="res://scripts/petri_dish.gd" id="7_petri"]
+[ext_resource type="Script" uid="uid://dcj8pmqjhfvp" path="res://scripts/pause_microscopy.gd" id="8_microscopy"]
+[ext_resource type="Shader" uid="uid://cmjghf0h32yqi" path="res://shaders/pause_blur.gdshader" id="9_blur"]
+[ext_resource type="Script" uid="uid://chcxc4o0js5xa" path="res://scripts/clear_sparkle.gd" id="10_sparkle"]
+[ext_resource type="FontFile" path="res://assets/fonts/Poppins-Bold.ttf" id="11_bold"]
+[ext_resource type="Texture2D" path="res://assets/logo_compact.png" id="12_logo_compact"]
+[ext_resource type="Script" path="res://scripts/controls_badges.gd" id="13_controls_badges"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.13, 0.10, 0.22, 0.9)
+bg_color = Color(0.08, 0.06, 0.16, 0.94)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.32, 0.42, 0.62, 0.55)
+border_color = Color(0.2, 0.84, 0.78, 0.58)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+shadow_color = Color(0.02, 0.01, 0.05, 0.92)
+shadow_size = 0
+shadow_offset = Vector2(4, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_bg"]
-bg_color = Color(0.08, 0.06, 0.14, 1)
+bg_color = Color(0.05, 0.03, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.34, 0.44, 0.45)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_fill"]
-bg_color = Color(0.98, 0.34, 0.38, 1)
+bg_color = Color(1, 0.3, 0.4, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("9_blur")
+shader_parameter/direction = Vector2(1, 0)
+shader_parameter/blur_radius = 9.0
+shader_parameter/tint_color = Color(0.05, 0.04, 0.1, 0.64)
+shader_parameter/tint_amount = 0.0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay_card"]
-bg_color = Color(0.11, 0.08, 0.19, 0.97)
+bg_color = Color(0.07, 0.05, 0.15, 0.98)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.98, 0.34, 0.44, 0.85)
+border_color = Color(1, 0.34, 0.46, 0.95)
 corner_radius_top_left = 18
 corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
+shadow_color = Color(0.02, 0.01, 0.05, 0.94)
+shadow_size = 0
+shadow_offset = Vector2(6, 6)
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=376048185]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,7 +79,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="Background" type="Control" parent="."]
+[node name="Background" type="Control" parent="." unique_id=672664664]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -73,7 +89,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_pattern_bg")
 
-[node name="ThrowLayer" type="Control" parent="."]
+[node name="ThrowLayer" type="Control" parent="." unique_id=929029497]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -82,7 +98,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="MainLayout" type="HBoxContainer" parent="."]
+[node name="MainLayout" type="HBoxContainer" parent="." unique_id=1314997906]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -95,140 +111,141 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 32
 
-[node name="LeftPanel" type="VBoxContainer" parent="MainLayout"]
+[node name="LeftPanel" type="VBoxContainer" parent="MainLayout" unique_id=275401683]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
+theme_override_constants/separation = 14
 alignment = 1
-theme_override_constants/separation = 20
 
-[node name="TitleLabel" type="Label" parent="MainLayout/LeftPanel"]
+[node name="TitleLogo" type="TextureRect" parent="MainLayout/LeftPanel" unique_id=1899078312]
+custom_minimum_size = Vector2(236, 160)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.42, 0.48, 1)
-theme_override_font_sizes/font_size = 42
-text = "FEVER
-PITCH"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("12_logo_compact")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="SubTitle" type="Label" parent="MainLayout/LeftPanel"]
+[node name="SubTitle" type="Label" parent="MainLayout/LeftPanel" unique_id=643656399]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.80, 0.96, 0.85)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.68, 0.94, 0.92, 0.9)
+theme_override_font_sizes/font_size = 14
 text = "Clear every virus in the bottle"
 horizontal_alignment = 1
 
-[node name="FeverCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
+[node name="FeverCard" type="PanelContainer" parent="MainLayout/LeftPanel" unique_id=635824640]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="FeverMargin" type="MarginContainer" parent="MainLayout/LeftPanel/FeverCard"]
+[node name="FeverMargin" type="MarginContainer" parent="MainLayout/LeftPanel/FeverCard" unique_id=1593028570]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 14
 
-[node name="FeverVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/FeverCard/FeverMargin"]
+[node name="FeverVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/FeverCard/FeverMargin" unique_id=905664225]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="FeverTitle" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+[node name="FeverTitle" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox" unique_id=763443208]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.85, 0.98, 1)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.96)
 theme_override_font_sizes/font_size = 14
 text = "FEVER METER"
 
-[node name="FeverBar" type="ProgressBar" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+[node name="FeverBar" type="ProgressBar" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox" unique_id=2021586003]
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_fever_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_fever_fill")
-max_value = 100.0
 show_percentage = false
 
-[node name="FeverStatus" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox"]
+[node name="FeverStatus" type="Label" parent="MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox" unique_id=2079599619]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "Cool"
 
-[node name="LabNoteCard" type="PanelContainer" parent="MainLayout/LeftPanel"]
+[node name="LabNoteCard" type="PanelContainer" parent="MainLayout/LeftPanel" unique_id=1054851947]
 layout_mode = 2
 script = ExtResource("6_clipboard")
 
-[node name="LabMargin" type="MarginContainer" parent="MainLayout/LeftPanel/LabNoteCard"]
+[node name="LabMargin" type="MarginContainer" parent="MainLayout/LeftPanel/LabNoteCard" unique_id=500194413]
 layout_mode = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 26
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
 
-[node name="LabVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin"]
+[node name="LabVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin" unique_id=215358205]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="Header" type="HBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=532592118]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="MicroIcon" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header"]
+[node name="MicroIcon" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header" unique_id=1436242407]
 custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
 script = ExtResource("5_micro_icon")
 
-[node name="TitleVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header"]
+[node name="TitleVBox" type="VBoxContainer" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header" unique_id=1523822193]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
 theme_override_constants/separation = 2
+alignment = 1
 
-[node name="Kicker" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox"]
+[node name="Kicker" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox" unique_id=1055932834]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.34, 0.32, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "LAB NOTE"
 
-[node name="NoteTitle" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox"]
+[node name="NoteTitle" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox" unique_id=1364261532]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.14, 0.22, 1)
 theme_override_font_sizes/font_size = 15
 text = "SPIKE PROTEINS"
 autowrap_mode = 2
 
-[node name="NoteBody" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="NoteBody" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=137127736]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.16, 0.15, 0.22, 0.95)
 theme_override_font_sizes/font_size = 13
 text = "Wears club-shaped spike proteins to latch onto host cells, earning its crown-like coronavirus name."
 autowrap_mode = 2
 
-[node name="FieldNoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="FieldNoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=1473610158]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-color = Color(0.55, 0.48, 0.38, 0.30)
+color = Color(0.55, 0.48, 0.38, 0.3)
 
-[node name="FieldNoteHeader" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="FieldNoteHeader" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=210708158]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.34, 0.32, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "FIELD NOTE"
+horizontal_alignment = 1
 
-[node name="NoteScience" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="NoteScience" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=369624583]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.30, 0.36, 0.88)
+theme_override_colors/font_color = Color(0.32, 0.3, 0.36, 0.88)
 theme_override_font_sizes/font_size = 12
 text = "Why a fever? Raising body heat speeds immune cells up and slows many viruses."
 autowrap_mode = 2
 
-[node name="NoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="NoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=183327225]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-color = Color(0.55, 0.48, 0.38, 0.30)
+color = Color(0.55, 0.48, 0.38, 0.3)
 
-[node name="NoteTipHolder" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="NoteTipHolder" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox" unique_id=2061318386]
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="NoteTip" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTipHolder"]
+[node name="NoteTip" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTipHolder" unique_id=2020690092]
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
@@ -246,112 +263,116 @@ theme_override_font_sizes/font_size = 12
 text = "Match 4 antiviral doses of the same color to neutralize a strain."
 autowrap_mode = 2
 
-[node name="Spacer" type="Control" parent="MainLayout"]
+[node name="Spacer" type="Control" parent="MainLayout" unique_id=1740735158]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RightPanel" type="VBoxContainer" parent="MainLayout"]
+[node name="RightPanel" type="VBoxContainer" parent="MainLayout" unique_id=1187068297]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 20
+alignment = 1
 
-[node name="NextCard" type="PanelContainer" parent="MainLayout/RightPanel"]
+[node name="NextCard" type="PanelContainer" parent="MainLayout/RightPanel" unique_id=1320971702]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="NextMargin" type="MarginContainer" parent="MainLayout/RightPanel/NextCard"]
+[node name="NextMargin" type="MarginContainer" parent="MainLayout/RightPanel/NextCard" unique_id=1013568700]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 14
 
-[node name="NextVBox" type="VBoxContainer" parent="MainLayout/RightPanel/NextCard/NextMargin"]
+[node name="NextVBox" type="VBoxContainer" parent="MainLayout/RightPanel/NextCard/NextMargin" unique_id=698202374]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="NextTitle" type="Label" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox"]
+[node name="NextTitle" type="Label" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox" unique_id=811398449]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.85, 0.98, 1)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.96)
 theme_override_font_sizes/font_size = 14
 text = "NEXT CAPSULE"
 horizontal_alignment = 1
 
-[node name="NextPreview" type="Control" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox"]
+[node name="NextPreview" type="Control" parent="MainLayout/RightPanel/NextCard/NextMargin/NextVBox" unique_id=569968390]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 script = ExtResource("3_preview")
 
-[node name="StatsCard" type="PanelContainer" parent="MainLayout/RightPanel"]
+[node name="StatsCard" type="PanelContainer" parent="MainLayout/RightPanel" unique_id=667650628]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="StatsMargin" type="MarginContainer" parent="MainLayout/RightPanel/StatsCard"]
+[node name="StatsMargin" type="MarginContainer" parent="MainLayout/RightPanel/StatsCard" unique_id=556135373]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 16
 
-[node name="StatsVBox" type="VBoxContainer" parent="MainLayout/RightPanel/StatsCard/StatsMargin"]
+[node name="StatsVBox" type="VBoxContainer" parent="MainLayout/RightPanel/StatsCard/StatsMargin" unique_id=1548387038]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="ScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=126150901]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)
 theme_override_font_sizes/font_size = 13
 text = "SCORE"
 
-[node name="ScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="ScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=237488194]
 layout_mode = 2
+theme_override_fonts/font = ExtResource("11_bold")
 theme_override_font_sizes/font_size = 30
 text = "0"
 
-[node name="HighScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="HighScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=1650498708]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)
 theme_override_font_sizes/font_size = 13
 text = "BEST"
 
-[node name="HighScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="HighScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=1293702346]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.42, 1)
+theme_override_fonts/font = ExtResource("11_bold")
 theme_override_font_sizes/font_size = 22
 text = "0"
 
-[node name="LevelLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="LevelLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=97458137]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)
 theme_override_font_sizes/font_size = 13
 text = "LEVEL"
 
-[node name="LevelValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="LevelValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=174681925]
 layout_mode = 2
+theme_override_fonts/font = ExtResource("11_bold")
 theme_override_font_sizes/font_size = 24
 text = "1"
 
-[node name="VirusLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="VirusLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=1437255705]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.85)
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)
 theme_override_font_sizes/font_size = 13
 text = "VIRUSES LEFT"
 
-[node name="VirusValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox"]
+[node name="VirusValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=608222808]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.36, 0.46, 1)
+theme_override_fonts/font = ExtResource("11_bold")
 theme_override_font_sizes/font_size = 28
 text = "4"
 
-[node name="PetriDish" type="Control" parent="MainLayout/RightPanel"]
+[node name="PetriDish" type="Control" parent="MainLayout/RightPanel" unique_id=772841731]
 custom_minimum_size = Vector2(220, 220)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 script = ExtResource("7_petri")
 
-[node name="CenterArea" type="CenterContainer" parent="."]
+[node name="CenterArea" type="CenterContainer" parent="." unique_id=1182277074]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -360,12 +381,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Board" type="Control" parent="CenterArea"]
+[node name="Board" type="Control" parent="CenterArea" unique_id=485368984]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2_board")
 
-[node name="Overlay" type="ColorRect" parent="."]
+[node name="Overlay" type="ColorRect" parent="." unique_id=754253127]
 material = SubResource("ShaderMaterial_blur")
 layout_mode = 1
 anchors_preset = 15
@@ -373,9 +394,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(1, 1, 1, 1)
 
-[node name="PauseMicroscopy" type="Control" parent="Overlay"]
+[node name="PauseMicroscopy" type="Control" parent="Overlay" unique_id=598079647]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -386,7 +406,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("8_microscopy")
 
-[node name="ClearSparkle" type="Control" parent="Overlay"]
+[node name="ClearSparkle" type="Control" parent="Overlay" unique_id=1665217954]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -397,7 +417,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("10_sparkle")
 
-[node name="Center" type="CenterContainer" parent="Overlay"]
+[node name="Center" type="CenterContainer" parent="Overlay" unique_id=2103370337]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -405,30 +425,30 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Card" type="PanelContainer" parent="Overlay/Center"]
+[node name="Card" type="PanelContainer" parent="Overlay/Center" unique_id=1134404520]
 custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_overlay_card")
 
-[node name="Margin" type="MarginContainer" parent="Overlay/Center/Card"]
+[node name="Margin" type="MarginContainer" parent="Overlay/Center/Card" unique_id=1544759878]
 layout_mode = 2
 theme_override_constants/margin_left = 30
 theme_override_constants/margin_top = 28
 theme_override_constants/margin_right = 30
 theme_override_constants/margin_bottom = 28
 
-[node name="VBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin" unique_id=683730481]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="Title" type="Label" parent="Overlay/Center/Card/Margin/VBox" unique_id=1038614822]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.44, 0.50, 1)
+theme_override_colors/font_color = Color(1, 0.44, 0.5, 1)
 theme_override_font_sizes/font_size = 34
 text = "FEVER PITCH"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="Subtitle" type="Label" parent="Overlay/Center/Card/Margin/VBox" unique_id=151190714]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 0.98, 0.92)
 theme_override_font_sizes/font_size = 15
@@ -436,53 +456,53 @@ text = "Match 4+ capsules & viruses in a row to clear the bottle."
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="LevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="LevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=2097065612]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 12
+alignment = 1
 
-[node name="LevelPickLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/LevelRow"]
+[node name="LevelPickLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/LevelRow" unique_id=1683924716]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Start Level:"
 
-[node name="LevelSpin" type="SpinBox" parent="Overlay/Center/Card/Margin/VBox/LevelRow"]
+[node name="LevelSpin" type="SpinBox" parent="Overlay/Center/Card/Margin/VBox/LevelRow" unique_id=1305456218]
 layout_mode = 2
 min_value = 1.0
 max_value = 20.0
 value = 1.0
 
-[node name="PrimaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="PrimaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox" unique_id=1020252856]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "PLAY"
 
-[node name="SecondaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="SecondaryButton" type="Button" parent="Overlay/Center/Card/Margin/VBox" unique_id=27393321]
 visible = false
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "RESTART"
 
-[node name="PauseMenuBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="PauseMenuBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=1169737686]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ResumeButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+[node name="ResumeButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=834987769]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Resume"
 
-[node name="SettingsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+[node name="SettingsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=1807937461]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Settings"
 
-[node name="DebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+[node name="DebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=184738723]
 visible = false
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -490,88 +510,90 @@ theme_override_colors/font_color = Color(1, 0.84, 0.38, 1)
 theme_override_font_sizes/font_size = 16
 text = "Debug"
 
-[node name="MainMenuButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox"]
+[node name="MainMenuButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=1502630506]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Main Menu"
 
-[node name="SettingsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="SettingsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=1459609241]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="MusicToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="MusicToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1916492588]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Music"
 
-[node name="TracklistButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="TracklistButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=2001176749]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Tracklist"
 
-[node name="SfxToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="SfxToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=822039542]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "SFX"
 
-[node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=421024888]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Ghost Preview"
 
-[node name="ShakeToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="ShakeToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1079272636]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Screen Shake"
 
-[node name="ControlsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="ControlsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=429210226]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Controls"
 
-[node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+[node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1246587088]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Back"
 
-[node name="TracklistBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="TracklistBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=2072268620]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox"]
+[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=1674292630]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TracklistBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox"]
+[node name="TracklistBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=900591169]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Back"
 
-[node name="ControlsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="ControlsBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=1788144542]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
+script = ExtResource("13_controls_badges")
 
-[node name="ControlsTabs" type="TabContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
+[node name="ControlsTabs" type="TabContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox" unique_id=1820918887]
+custom_minimum_size = Vector2(356, 0)
 layout_mode = 2
 current_tab = 0
 
-[node name="Keyboard" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs"]
+[node name="Keyboard" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs" unique_id=1169099195]
 layout_mode = 2
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 12
@@ -579,74 +601,74 @@ theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 12
 metadata/_tab_index = 0
 
-[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard"]
+[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard" unique_id=1605313603]
 layout_mode = 2
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="K1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=1125578495]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Move"
 
-[node name="V1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=64867732]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Left / Right  or  A / D"
 horizontal_alignment = 2
 
-[node name="K2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=517988243]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Soft Drop"
 
-[node name="V2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=189828885]
 layout_mode = 2
 text = "Down  or  S"
 horizontal_alignment = 2
 
-[node name="K3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=1499551048]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Hard Drop"
 
-[node name="V3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=889234551]
 layout_mode = 2
 text = "Space"
 horizontal_alignment = 2
 
-[node name="K4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=72504716]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Rotate CW"
 
-[node name="V4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=311703053]
 layout_mode = 2
 text = "Up / X / W"
 horizontal_alignment = 2
 
-[node name="K5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=1595363746]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Rotate CCW"
 
-[node name="V5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=569064271]
 layout_mode = 2
 text = "Z"
 horizontal_alignment = 2
 
-[node name="K6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="K6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=231786236]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Pause / Resume"
 
-[node name="V6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid"]
+[node name="V6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid" unique_id=1130627169]
 layout_mode = 2
 text = "P / Esc"
 horizontal_alignment = 2
 
-[node name="Gamepad" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs"]
+[node name="Gamepad" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs" unique_id=653629875]
 visible = false
 layout_mode = 2
 theme_override_constants/margin_left = 12
@@ -655,234 +677,257 @@ theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 12
 metadata/_tab_index = 1
 
-[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad"]
+[node name="Grid" type="GridContainer" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad" unique_id=569061088]
 layout_mode = 2
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="G1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=841442035]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Move"
 
-[node name="GV1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV1" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1250982127]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "D-Pad / Left Stick"
 horizontal_alignment = 2
 
-[node name="G2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1855400661]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Soft Drop"
 
-[node name="GV2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV2" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1976161152]
 layout_mode = 2
 text = "D-Pad Down / Stick Down"
 horizontal_alignment = 2
 
-[node name="G3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=657658510]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Hard Drop"
 
-[node name="GV3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV3" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1186238524]
 layout_mode = 2
 text = "D-Pad Up / Y"
 horizontal_alignment = 2
 
-[node name="G4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1611066650]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Rotate CW"
 
-[node name="GV4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV4" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1706805007]
 layout_mode = 2
 text = "A / RB"
 horizontal_alignment = 2
 
-[node name="G5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=1296225793]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Rotate CCW"
 
-[node name="GV5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV5" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=90383596]
 layout_mode = 2
 text = "B / X / LB"
 horizontal_alignment = 2
 
-[node name="G6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="G6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=974132773]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.94, 0.9)
+theme_override_colors/font_color = Color(0.78, 0.96, 0.96, 0.95)
 text = "Pause / Resume"
 
-[node name="GV6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid"]
+[node name="GV6" type="Label" parent="Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid" unique_id=770248058]
 layout_mode = 2
 text = "Start"
 horizontal_alignment = 2
 
-[node name="ControlsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/ControlsBox"]
+[node name="ControlsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/ControlsBox" unique_id=1049563409]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Back"
 
-[node name="DebugBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="DebugBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=1237804339]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="DebugLevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="DebugLevelRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1976646240]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DebugLevelMinus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
+[node name="DebugLevelMinus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow" unique_id=1396878678]
 custom_minimum_size = Vector2(46, 38)
 layout_mode = 2
 text = "-"
 
-[node name="DebugLevelLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
+[node name="DebugLevelLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow" unique_id=64420947]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Level 1"
 horizontal_alignment = 1
 
-[node name="DebugLevelPlus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
+[node name="DebugLevelPlus" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow" unique_id=966166005]
 custom_minimum_size = Vector2(46, 38)
 layout_mode = 2
 text = "+"
 
-[node name="JumpLevelButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow"]
+[node name="JumpLevelButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow" unique_id=1742611905]
 custom_minimum_size = Vector2(72, 38)
 layout_mode = 2
 text = "Jump"
 
-[node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=955136127]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Win Current Level"
 
-[node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1426614149]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Fever0Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+[node name="Fever0Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow" unique_id=1549171545]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "0%"
 
-[node name="Fever25Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+[node name="Fever25Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow" unique_id=1192334214]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "25%"
 
-[node name="Fever50Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+[node name="Fever50Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow" unique_id=880361539]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "50%"
 
-[node name="Fever75Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+[node name="Fever75Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow" unique_id=668291370]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "75%"
 
-[node name="Fever100Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+[node name="Fever100Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow" unique_id=2092568305]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=803620033]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow"]
+[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=1712942191]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Clear Viruses"
 
-[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow"]
+[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=2122504432]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Game Over"
 
-[node name="SpinLabButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="SpinLabButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1812044277]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Spin Lab (Slow Test)"
 
-[node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
+[node name="GlowRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=512139963]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GlowLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow" unique_id=311423468]
+custom_minimum_size = Vector2(118, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Inner Glow: 1.00x"
+
+[node name="GlowSlider" type="HSlider" parent="Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow" unique_id=789783334]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 2.5
+step = 0.05
+value = 1.0
+
+[node name="ClearCompleteButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481224]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Clear Complete State"
+
+[node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481225]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Back"
 
-[node name="SpinLabBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+[node name="SpinLabBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox" unique_id=777577135]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LabRow1" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+[node name="LabRow1" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox" unique_id=656091251]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="OverhangBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1"]
+[node name="OverhangBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1" unique_id=1592851643]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Overhang Tuck"
 
-[node name="WallsBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1"]
+[node name="WallsBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow1" unique_id=11142734]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Wall Kicks"
 
-[node name="LabRow2" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+[node name="LabRow2" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox" unique_id=2013305162]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ChimneyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2"]
+[node name="ChimneyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2" unique_id=526665673]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "1-Wide Chimney"
 
-[node name="FloorBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2"]
+[node name="FloorBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow2" unique_id=1904070361]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Floor Kick"
 
-[node name="LabRow3" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+[node name="LabRow3" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox" unique_id=707689027]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="NeckBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3"]
+[node name="NeckBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3" unique_id=2027554208]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Neck Rotation"
 
-[node name="AntibodyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3"]
+[node name="AntibodyBtn" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox/LabRow3" unique_id=29534150]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Antibody Aim"
 
-[node name="SpinLabBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox"]
+[node name="SpinLabBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SpinLabBox" unique_id=1675863229]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16

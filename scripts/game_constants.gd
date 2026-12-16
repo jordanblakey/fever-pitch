@@ -80,8 +80,16 @@ static func get_virus_count(level: int) -> int:
 	return mini(64, 4 + (level - 1) * 3)
 
 ## Lightweight save state & scene-handoff flags.
+const MAX_LEVEL: int = 20
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
+static var cleared_game: bool = false
+static var last_victory_score: int = 0
+static var last_victory_best: int = 0
+static var microscopy_inner_glow: float = 0.4
+static var microscopy_glow_size: float = 0.2
+static var microscopy_glow_spread: float = 1.5
+static var microscopy_glow_tint: Color = Color(1.0, 1.0, 1.0, 0.0) # a=0 uses strain light color; a>0 mixes toward tint
 static var show_ghost: bool = true
 static var screen_shake: bool = true
 static var music_enabled: bool = true
@@ -95,11 +103,12 @@ static func load_save() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
-		return {"level": 1, "high_score": 0}
+		return {"level": 1, "high_score": 0, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
+	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
@@ -107,6 +116,7 @@ static func load_save() -> Dictionary:
 	return {
 		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
+		"cleared_game": cleared_game,
 	}
 
 static func save_progress(level: int, high_score: int) -> void:
@@ -114,6 +124,22 @@ static func save_progress(level: int, high_score: int) -> void:
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "level", maxi(1, level))
 	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.set_value("progress", "cleared_game", cleared_game)
+	cfg.save(SAVE_PATH)
+
+static func mark_game_cleared() -> void:
+	cleared_game = true
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "cleared_game", true)
+	cfg.save(SAVE_PATH)
+
+
+static func clear_game_cleared() -> void:
+	cleared_game = false
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "cleared_game", false)
 	cfg.save(SAVE_PATH)
 
 static func save_settings() -> void:
@@ -193,6 +219,63 @@ static func draw_capsule(
 		var a: float = s_ang + PI * 0.5 + float(i) * (PI / float(arc_steps))
 		spec_poly.append(spec_a + Vector2(cos(a), sin(a)) * spec_r)
 	canvas.draw_colored_polygon(spec_poly, Color(1.0, 1.0, 1.0, 0.42 * alpha))
+
+
+static func draw_antibody_orb(
+	canvas: CanvasItem,
+	center: Vector2,
+	r: float,
+	alpha: float = 1.0,
+	anim_t: float = 0.0
+) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(anim_t * 10.0)
+	var gold := Color(1.0, 0.88, 0.36, alpha)
+	var pearl := Color(0.98, 0.99, 1.0, alpha)
+	var glow := Color(1.0, 0.92, 0.48, (0.28 + 0.24 * pulse) * alpha)
+	canvas.draw_circle(center, r * 1.28, glow)
+	canvas.draw_circle(center, r, gold)
+	canvas.draw_circle(center, r * 0.82, pearl)
+	# Crisp Y-shaped antibody emblem centered inside the orb.
+	var stem_col := Color(0.95, 0.62, 0.08, alpha)
+	canvas.draw_line(center + Vector2(0.0, r * 0.42), center, stem_col, 2.6, true)
+	canvas.draw_line(center, center + Vector2(-r * 0.38, -r * 0.38), stem_col, 2.6, true)
+	canvas.draw_line(center, center + Vector2(r * 0.38, -r * 0.38), stem_col, 2.6, true)
+
+
+static func draw_soap_pop(
+	canvas: CanvasItem,
+	pos: Vector2,
+	t: float,
+	start_r: float,
+	end_r: float,
+	col: Color,
+	light: Color,
+	droplets: int = 6,
+	angle_offset: float = 0.0
+) -> void:
+	var inv: float = 1.0 - t
+	var r: float = lerpf(start_r, end_r, 1.0 - pow(inv, 2.0))
+	var ring_col: Color = light.lerp(Color.WHITE, 0.35)
+	ring_col.a = 0.85 * inv
+	canvas.draw_arc(pos, r, 0.0, TAU, 28, ring_col, maxf(1.2, 4.2 * inv), true)
+
+	if t < 0.45:
+		var fill_col: Color = col
+		fill_col.a = 0.24 * (1.0 - t / 0.45)
+		canvas.draw_circle(pos, r * 0.96, fill_col)
+
+	if t < 0.65:
+		var hi_col := Color(1.0, 1.0, 1.0, 0.72 * (1.0 - t / 0.65))
+		canvas.draw_arc(pos, r * 0.72, PI * 1.12, PI * 1.48, 8, hi_col, maxf(1.0, 2.6 * inv), true)
+
+	var tick_col: Color = light
+	tick_col.a = 0.78 * inv
+	for i in range(droplets):
+		var a: float = angle_offset + float(i) * (TAU / float(droplets))
+		var dir := Vector2(cos(a), sin(a))
+		var d_inner: float = r + 2.0 + t * 4.0
+		var d_outer: float = d_inner + 4.5 * inv
+		canvas.draw_line(pos + dir * d_inner, pos + dir * d_outer, tick_col, maxf(1.2, 2.4 * inv), true)
 
 
 static func draw_single_pill(

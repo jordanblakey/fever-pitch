@@ -157,8 +157,20 @@ static func draw_shape(
 	flare: float,
 	emote: int = 0,
 	seamless: bool = false,
-	variant: int = 0
+	variant: int = 0,
+	inner_glow: bool = false
 ) -> void:
+	var glow_amt: float = GameConstants.microscopy_inner_glow if inner_glow else 0.0
+	inner_glow = (glow_amt > 0.01)
+	var glow_sz: float = maxf(0.1, GameConstants.microscopy_glow_size)
+	var glow_sp: float = clampf(GameConstants.microscopy_glow_spread, 0.0, 1.5)
+	var g_tint: Color = GameConstants.microscopy_glow_tint
+	# Keep the strain's own rich hue (no milky white Screen washout) so the
+	# darkfield membrane edge reads as vivid cross-section fluorescence.
+	var vivid_col := Color(clampf(col.r * 1.18, 0.0, 1.0), clampf(col.g * 1.18, 0.0, 1.0), clampf(col.b * 1.18, 0.0, 1.0), 1.0)
+	var g_base: Color = vivid_col.lerp(Color(g_tint.r, g_tint.g, g_tint.b, 1.0), clampf(g_tint.a, 0.0, 1.0))
+	var glow_col := Color(g_base.r, g_base.g, g_base.b, clampf(0.45 * glow_amt, 0.0, 1.0))
+	var glow_soft := Color(g_base.r, g_base.g, g_base.b, clampf(0.22 * glow_amt, 0.0, 1.0))
 	match shape:
 		0: # Corona (round sphere + waving club spikes + writhing inner RNA ring)
 			var c_count: int = 8
@@ -184,8 +196,12 @@ static func draw_shape(
 				_draw_capsule_seg(canvas, pos + dir * (r * 0.72), tip, maxf(2.0, r * (0.16 if variant == 1 else 0.22)), dark)
 				canvas.draw_circle(tip, r * c_knob_o, dark)
 				canvas.draw_circle(tip, r * c_knob_i, col)
+				if inner_glow:
+					_draw_inner_rim_circle(canvas, tip, r * c_knob_o, glow_col, glow_sz, glow_sp)
 			canvas.draw_circle(pos, r, dark)
 			canvas.draw_circle(pos, r * 0.85, col)
+			if inner_glow:
+				_draw_inner_rim_circle(canvas, pos, r, glow_col, glow_sz, glow_sp)
 			# Double lipid bilayer membrane & pulsing glowing RNA nucleocapsid core.
 			var bilayer_r: float = r * (0.72 + sin(phase * 2.0) * 0.03)
 			var core_pulse: float = 1.0 + sin(phase * 2.0 + 1.0) * 0.12
@@ -200,38 +216,83 @@ static func draw_shape(
 		1: # Flu (tilted ovoid + flexing HA/NA stalks + bobbing RNA genome segments)
 			var tilt: float = sin(phase if seamless else phase * (1.5 if emote == 1 else 0.7)) * (0.24 if emote == 1 else 0.14)
 			canvas.draw_set_transform(pos, tilt, Vector2.ONE)
-			var rx: float = r * 1.06
-			var ry: float = r * 0.78
+			var rx: float = r * 1.04
+			var ry: float = r * 0.84
 			var f_stalks: int = 10
 			var f_segs: int = 4
-			if variant == 1: # RSV: elongated filament
-				rx = r * 1.24
-				ry = r * 0.62
+			if variant == 1: # RSV: elongated filament (balanced so it never looks crushed)
+				rx = r * 1.16
+				ry = r * 0.78
 				f_stalks = 12
 				f_segs = 5
 			elif variant == 2: # Parainfluenza: rounder plump ovoid
 				rx = r * 0.98
-				ry = r * 0.88
+				ry = r * 0.90
 				f_stalks = 8
 				f_segs = 3
 			for i in range(f_stalks):
 				var base_a: float = float(i) * (TAU / float(f_stalks))
 				var flex_a: float = base_a + sin(phase + float(i) * (TAU / float(maxi(2, f_stalks / 2)))) * 0.10
 				var ext: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / float(maxi(2, f_stalks / 2)))) * 0.06
-				var base := Vector2(cos(base_a) * rx * 0.82, sin(base_a) * ry * 0.82)
-				var tip := Vector2(cos(flex_a) * (rx + r * 0.38 * flare * ext), sin(flex_a) * (ry + r * 0.38 * flare * ext))
-				_draw_capsule_seg(canvas, base, tip, maxf(1.8, r * 0.18), dark)
-				var perp := Vector2(-sin(flex_a), cos(flex_a)) * (r * 0.22)
+				# Anchor slightly inside the dark membrane with a rounded base cap so flexing stalks never gap.
+				var base_outer := Vector2(cos(base_a) * rx * 0.94, sin(base_a) * ry * 0.94)
+				var tip := Vector2(cos(flex_a) * (rx + r * 0.36 * flare * ext), sin(flex_a) * (ry + r * 0.36 * flare * ext))
+				var stalk_dir: Vector2 = (tip - base_outer).normalized()
+				var n_dir := Vector2(-stalk_dir.y, stalk_dir.x)
+				var sw: float = maxf(0.9, r * 0.085)
+				var ang_back: float = (-stalk_dir).angle()
 				if i % 2 == 0:
-					var out := Vector2(cos(flex_a), sin(flex_a))
+					# Unified HA triangle + stalk polygon with rounded base anchor.
+					var hw: float = r * 0.22
+					var neck: Vector2 = tip - stalk_dir * (r * 0.14)
+					var apex: Vector2 = tip + stalk_dir * (r * 0.18)
+					var tri_stalk := PackedVector2Array([
+						base_outer - n_dir * sw,
+						neck - n_dir * sw,
+						neck - n_dir * hw,
+						apex,
+						neck + n_dir * hw,
+						neck + n_dir * sw,
+						base_outer + n_dir * sw,
+					])
+					for bk in range(1, 6):
+						var ba: float = ang_back - PI * 0.5 + float(bk) * (PI / 6.0)
+						tri_stalk.append(base_outer + Vector2(cos(ba), sin(ba)) * sw)
+					canvas.draw_colored_polygon(tri_stalk, dark)
+					# Inner colored triangle head sitting cleanly on the outer tip.
+					var in_neck: Vector2 = tip - stalk_dir * (r * 0.10)
+					var in_hw: float = r * 0.15
+					var in_apex: Vector2 = tip + stalk_dir * (r * 0.11)
 					canvas.draw_colored_polygon(PackedVector2Array([
-						tip + out * (r * 0.18),
-						tip - out * (r * 0.14) + perp,
-						tip - out * (r * 0.14) - perp,
+						in_apex,
+						in_neck + n_dir * in_hw,
+						in_neck - n_dir * in_hw,
 					]), col)
 				else:
-					_draw_capsule_seg(canvas, tip - perp, tip + perp, maxf(2.4, r * 0.26), dark)
-					_draw_capsule_seg(canvas, tip - perp, tip + perp, maxf(1.4, r * 0.15), col)
+					# Unified NA T-bar + stalk polygon with rounded base anchor.
+					var t_hw: float = r * 0.22
+					var t_hr: float = maxf(1.2, r * 0.125)
+					var t_in: Vector2 = tip - stalk_dir * t_hr
+					var t_poly := PackedVector2Array()
+					t_poly.append(base_outer - n_dir * sw)
+					t_poly.append(t_in - n_dir * sw)
+					var r_end: Vector2 = tip - n_dir * t_hw
+					var ang_n: float = (-n_dir).angle()
+					for k in range(13):
+						var ka: float = ang_n - PI * 0.5 + float(k) * (PI / 12.0)
+						t_poly.append(r_end + Vector2(cos(ka), sin(ka)) * t_hr)
+					var l_end: Vector2 = tip + n_dir * t_hw
+					var ang_p: float = n_dir.angle()
+					for k in range(13):
+						var ka: float = ang_p - PI * 0.5 + float(k) * (PI / 12.0)
+						t_poly.append(l_end + Vector2(cos(ka), sin(ka)) * t_hr)
+					t_poly.append(t_in + n_dir * sw)
+					t_poly.append(base_outer + n_dir * sw)
+					for bk in range(1, 10):
+						var ba: float = ang_back - PI * 0.5 + float(bk) * (PI / 10.0)
+						t_poly.append(base_outer + Vector2(cos(ba), sin(ba)) * sw)
+					canvas.draw_colored_polygon(t_poly, dark)
+					_draw_capsule_seg(canvas, l_end, r_end, maxf(1.2, r * 0.14), col, 14)
 			var pts := PackedVector2Array()
 			var pts_in := PackedVector2Array()
 			var pts_m1 := PackedVector2Array()
@@ -243,6 +304,8 @@ static func draw_shape(
 				pts_m1.append(Vector2(cos(a) * rx * 0.66 * m1_pulse, sin(a) * ry * 0.62 * m1_pulse))
 			canvas.draw_colored_polygon(pts, dark)
 			canvas.draw_colored_polygon(pts_in, col)
+			if inner_glow:
+				_draw_inner_rim_poly(canvas, pts, Vector2.ZERO, glow_col, glow_sz, glow_sp)
 			# Translucent inner M1 matrix protein shell framing the 8 wriggling RNA segments.
 			canvas.draw_colored_polygon(pts_m1, Color(light.r, light.g, light.b, 0.28))
 			canvas.draw_circle(Vector2.ZERO, r * (0.36 + sin(phase * 2.0) * 0.04), Color(dark.r, dark.g, dark.b, 0.18))
@@ -251,8 +314,8 @@ static func draw_shape(
 				var sx: float = (float(s) - float(f_segs - 1) * 0.5) * (r * (0.26 if f_segs == 5 else 0.31))
 				var sy_top: float = sin(phase * 2.0 + float(s) * 1.57) * (r * 0.07)
 				var sy_bot: float = sin(phase * 2.0 + float(s) * 1.57 + 2.1) * (r * 0.07)
-				_draw_capsule_seg(canvas, Vector2(sx, -ry * 0.42 + sy_top), Vector2(sx, -ry * 0.08 + sy_top), maxf(1.4, r * 0.14), seg_col, 4)
-				_draw_capsule_seg(canvas, Vector2(sx, ry * 0.10 + sy_bot), Vector2(sx, ry * 0.44 + sy_bot), maxf(1.4, r * 0.14), seg_col, 4)
+				_draw_capsule_seg(canvas, Vector2(sx, -ry * 0.42 + sy_top), Vector2(sx, -ry * 0.08 + sy_top), maxf(1.4, r * 0.14), seg_col, 12)
+				_draw_capsule_seg(canvas, Vector2(sx, ry * 0.10 + sy_bot), Vector2(sx, ry * 0.44 + sy_bot), maxf(1.4, r * 0.14), seg_col, 12)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		2: # Adeno (faceted icosahedron + articulated swaying antenna fibers + clockwork core)
@@ -276,10 +339,14 @@ static func draw_shape(
 				_draw_capsule_seg(canvas, pos + dir * (r * 0.72), tip, maxf(1.6, r * a_stalk), dark)
 				canvas.draw_circle(tip, r * a_knob_o, dark)
 				canvas.draw_circle(tip, r * a_knob_i, col)
+				if inner_glow:
+					_draw_inner_rim_circle(canvas, tip, r * a_knob_o, glow_col, glow_sz, glow_sp)
 				verts.append(pos + dir * (r * a_body))
 				verts_in.append(pos + dir * (r * (a_body - 0.16)))
 			canvas.draw_colored_polygon(verts, dark)
 			canvas.draw_colored_polygon(verts_in, col)
+			if inner_glow:
+				_draw_inner_rim_poly(canvas, verts, pos, glow_col, glow_sz, glow_sp)
 			# Icosahedral triangular facet lattice ribs + pulsing hex DNA core + counter-rotating facet.
 			var rib_col := Color(dark.r, dark.g, dark.b, 0.34)
 			var hex_core := PackedVector2Array()
@@ -314,6 +381,8 @@ static func draw_shape(
 			var sheath_poly := _bullet_poly(tail_x + r * 0.28, dome, inner_h)
 			canvas.draw_colored_polygon(outer_poly, dark)
 			canvas.draw_colored_polygon(body_poly, col)
+			if inner_glow:
+				_draw_inner_rim_poly(canvas, outer_poly, Vector2((tail_x + dome.x) * 0.5, 0.0), glow_col, glow_sz, glow_sp)
 			# Translucent inner nucleocapsid sheath & travelling helical RNP coils (Rhabdovirus cryo-EM!).
 			canvas.draw_colored_polygon(sheath_poly, Color(light.r, light.g, light.b, 0.26))
 			var stripe_col := Color(dark.r, dark.g, dark.b, 0.46)
@@ -323,12 +392,16 @@ static func draw_shape(
 			for s in range(4):
 				var t_slot: float = (float(s) + scroll) / 4.0
 				var env_a: float = clampf(sin(t_slot * PI) * 1.4, 0.0, 1.0)
-				var sx: float = tail_x + r * 0.26 + (float(s) + scroll) * step_x
-				var lean: float = r * (0.14 + sin(phase + float(s) * 1.57) * 0.04)
+				var sx: float = tail_x + r * 0.30 + (float(s) + scroll) * (r * 0.30)
+				var lean: float = r * (0.12 + sin(phase + float(s) * 1.57) * 0.03)
+				var dome_dx: float = maxf(0.0, (sx + lean * 0.5) - dome.x)
+				var y_span: float = sqrt(maxf(0.0, inner_h * inner_h - dome_dx * dome_dx)) * 0.78
+				if y_span < r * 0.14:
+					continue
 				var s_col := Color(stripe_col.r, stripe_col.g, stripe_col.b, stripe_col.a * env_a)
 				var sh_col := Color(shine_col.r, shine_col.g, shine_col.b, shine_col.a * env_a)
-				_draw_capsule_seg(canvas, Vector2(sx, -bh * 0.56), Vector2(sx + lean, bh * 0.56), maxf(1.5, r * 0.13), s_col, 4)
-				_draw_capsule_seg(canvas, Vector2(sx + r * 0.12, -bh * 0.52), Vector2(sx + lean + r * 0.12, bh * 0.52), maxf(1.0, r * 0.08), sh_col, 4)
+				_draw_capsule_seg(canvas, Vector2(sx, -y_span), Vector2(sx + lean, y_span), maxf(1.5, r * 0.13), s_col, 4)
+				_draw_capsule_seg(canvas, Vector2(sx + r * 0.11, -y_span * 0.92), Vector2(sx + lean + r * 0.11, y_span * 0.92), maxf(1.0, r * 0.08), sh_col, 4)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		4: # Berry (Norovirus / Rhinovirus / Polio / Hep A — rippling scalloped lobes + dimples)
@@ -353,39 +426,86 @@ static func draw_shape(
 				b_in = 0.36
 				b_core = 0.72
 			var berry_rot: float = (sin(phase) * 0.09) if seamless else (phase * 0.12)
+			var lobe_centers: Array[Vector2] = []
+			var lobe_radii_out: Array[float] = []
+			var lobe_radii_in: Array[float] = []
 			for i in range(b_lobes):
 				var a: float = float(i) * (TAU / float(b_lobes)) + berry_rot
 				var ripple: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 4.0)) * 0.07
 				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.64 * flare * ripple)
-				canvas.draw_circle(lobe, r * (b_out + sin(phase * 2.0 + float(i) * 1.57) * 0.025), dark)
-			for i in range(b_lobes):
-				var a: float = float(i) * (TAU / float(b_lobes)) + berry_rot
-				var ripple: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 4.0)) * 0.07
-				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.62 * flare * ripple)
-				canvas.draw_circle(lobe, r * (b_in + sin(phase * 2.0 + float(i) * 1.57) * 0.02), col)
-			canvas.draw_circle(pos, r * b_core, col)
+				var wobble_r: float = sin(phase * 2.0 + float(i) * 1.57)
+				lobe_centers.append(lobe)
+				lobe_radii_out.append(r * (b_out + wobble_r * 0.025))
+				lobe_radii_in.append(r * (b_in + wobble_r * 0.020))
+			# Single seamless union-envelope polygons so Berry never shows Venn-diagram circle overlap.
+			var env_steps: int = 96
+			var outer_env := PackedVector2Array()
+			var inner_env := PackedVector2Array()
+			for s in range(env_steps):
+				var ang: float = float(s) * (TAU / float(env_steps))
+				var u := Vector2(cos(ang), sin(ang))
+				var max_out: float = r * (b_core + 0.04)
+				var max_in: float = r * b_core
+				for j in range(b_lobes):
+					var lc: Vector2 = lobe_centers[j] - pos
+					var proj: float = u.dot(lc)
+					var lcsq: float = lc.length_squared()
+					var lr_o: float = lobe_radii_out[j]
+					var disc_o: float = proj * proj - (lcsq - lr_o * lr_o)
+					if disc_o >= 0.0:
+						var to: float = proj + sqrt(disc_o)
+						if to > max_out:
+							max_out = to
+					var lr_i: float = lobe_radii_in[j]
+					var disc_i: float = proj * proj - (lcsq - lr_i * lr_i)
+					if disc_i >= 0.0:
+						var ti: float = proj + sqrt(disc_i)
+						if ti > max_in:
+							max_in = ti
+				outer_env.append(pos + u * max_out)
+				inner_env.append(pos + u * max_in)
+			canvas.draw_colored_polygon(outer_env, dark)
+			canvas.draw_colored_polygon(inner_env, col)
+			if inner_glow:
+				_draw_inner_rim_poly(canvas, outer_env, pos, glow_col, glow_sz, glow_sp)
 			# Shifting breathing capsid dimples.
 			for d_i in range(dimples.size()):
 				var d: Vector2 = dimples[d_i]
 				var drift := Vector2(sin(phase + float(d_i) * 2.094), cos(phase + float(d_i) * 2.094)) * (r * 0.045)
-				var dr: float = r * (0.15 + sin(phase * 2.0 + float(d_i) * 2.094) * 0.025)
-				canvas.draw_circle(pos + d * r + drift, dr, Color(dark.r, dark.g, dark.b, 0.38))
+				var dr: float = r * (0.14 + sin(phase * 2.0 + float(d_i) * 2.094) * 0.022)
+				var dp: Vector2 = pos + d * r + drift
+				canvas.draw_circle(dp, dr * 1.48, Color(light.r, light.g, light.b, 0.16) if inner_glow else Color(dark.r, dark.g, dark.b, 0.16))
+				canvas.draw_circle(dp, dr, Color(light.r, light.g, light.b, 0.24) if inner_glow else Color(dark.r, dark.g, dark.b, 0.36))
 
 		5: # Wheel (Rotavirus — rippling spoked wheel + iris-pulsing inner hub)
 			var rot: float = (phase / 8.0) if seamless else (phase * (0.45 if emote == 1 else 0.18))
 			var iris_pulse: float = 1.0 + sin(phase * 2.0) * 0.07
 			canvas.draw_circle(pos, r * 1.05 * flare, dark)
 			canvas.draw_circle(pos, r * 0.90 * flare, col)
+			if inner_glow:
+				_draw_inner_rim_circle(canvas, pos, r * 1.05 * flare, glow_col, glow_sz, glow_sp)
 			canvas.draw_circle(pos, r * 0.64 * iris_pulse, dark)
-			canvas.draw_circle(pos, r * 0.54 * iris_pulse, light.lerp(col, 0.55))
+			var wheel_mid: Color = light.lerp(col, 0.55)
+			if inner_glow:
+				wheel_mid.a = 0.42
+			canvas.draw_circle(pos, r * 0.54 * iris_pulse, wheel_mid)
+			if inner_glow:
+				_draw_inner_rim_circle(canvas, pos, r * 0.64 * iris_pulse, glow_col, glow_sz, glow_sp)
+			var hub_pulse: float = 1.0 + sin(phase * 2.0 + 1.57) * 0.10
+			var hub_r: float = r * 0.26 * hub_pulse
+			var rim_in_r: float = r * 0.90 * flare
 			for i in range(8):
 				var a: float = rot + float(i) * (TAU / 8.0)
 				var dir := Vector2(cos(a), sin(a))
 				var sp_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i) * (TAU / 4.0))
-				var sp_ext: float = 0.88 + sin(sp_phase) * 0.04
-				_draw_capsule_seg(canvas, pos + dir * (r * 0.20), pos + dir * (r * sp_ext * flare), maxf(1.5, r * 0.14), dark, 4)
-			var hub_pulse: float = 1.0 + sin(phase * 2.0 + 1.57) * 0.10
-			canvas.draw_circle(pos, r * 0.26 * hub_pulse, col)
+				var sp_ext: float = minf(rim_in_r, r * (0.86 + sin(sp_phase) * 0.03) * flare)
+				var p_start: Vector2 = pos + dir * (hub_r + r * 0.06)
+				var p_end: Vector2 = pos + dir * maxf(hub_r + r * 0.10, sp_ext - r * 0.05)
+				_draw_capsule_seg(canvas, p_start, p_end, maxf(1.5, r * 0.13), dark, 4)
+			var hub_col: Color = col
+			if inner_glow:
+				hub_col.a = 0.52
+			canvas.draw_circle(pos, hub_r, hub_col)
 
 		_: # Star (Flavivirus family — 6 unique point counts & proportions!)
 			var star_n: int = 8
@@ -426,6 +546,8 @@ static func draw_shape(
 				raft.append(pos + Vector2(cos(ar), sin(ar)) * rad_r)
 			canvas.draw_colored_polygon(outer, dark)
 			canvas.draw_colored_polygon(inner, col)
+			if inner_glow:
+				_draw_inner_rim_poly(canvas, outer, pos, glow_col, glow_sz, glow_sp)
 			canvas.draw_colored_polygon(raft, Color(light.r, light.g, light.b, 0.34))
 			# Subtle icosahedral surface ribs evoking Flavivirus glycoprotein rafts under cryo-EM.
 			var rib_col := Color(dark.r, dark.g, dark.b, 0.36)
@@ -445,15 +567,26 @@ static func draw_shape(
 
 static func _bullet_poly(tail_x: float, dome: Vector2, half_h: float, arc_steps: int = 24) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	pts.append(Vector2(tail_x, -half_h))
+	var cr: float = minf(half_h * 0.28, absf(dome.x - tail_x) * 0.35)
+	var c_steps: int = 5
+	# Top-left rounded tail corner
+	var tl_c := Vector2(tail_x + cr, -half_h + cr)
+	for i in range(c_steps + 1):
+		var a: float = PI + float(i) * (PI * 0.5 / float(c_steps))
+		pts.append(tl_c + Vector2(cos(a), sin(a)) * cr)
+	# Semicircular right dome
 	for i in range(arc_steps + 1):
 		var a: float = -PI * 0.5 + float(i) * (PI / float(arc_steps))
 		pts.append(dome + Vector2(cos(a), sin(a)) * half_h)
-	pts.append(Vector2(tail_x, half_h))
+	# Bottom-left rounded tail corner
+	var bl_c := Vector2(tail_x + cr, half_h - cr)
+	for i in range(c_steps + 1):
+		var a: float = PI * 0.5 + float(i) * (PI * 0.5 / float(c_steps))
+		pts.append(bl_c + Vector2(cos(a), sin(a)) * cr)
 	return pts
 
 
-static func _draw_capsule_seg(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, color: Color, cap_steps: int = 8) -> void:
+static func _draw_capsule_seg(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, color: Color, cap_steps: int = 14) -> void:
 	var half_w: float = width * 0.5
 	var diff: Vector2 = b - a
 	if diff.length_squared() < 0.001:
@@ -490,3 +623,75 @@ static func _draw_rounded_arc(canvas: CanvasItem, center: Vector2, radius: float
 		var ca: float = start_t - PI * 0.5 + float(i) * (PI / float(cap_steps))
 		poly.append(start_c + Vector2(cos(ca), sin(ca)) * half_w)
 	canvas.draw_colored_polygon(poly, color)
+
+
+## Strictly-inside outer-membrane cross-section rim glow (zero seam at 0/TAU, zero outside spill).
+static func _draw_inner_rim_circle(canvas: CanvasItem, center: Vector2, radius: float, base_col: Color, glow_sz: float, glow_sp: float) -> void:
+	if radius < 3.0:
+		return
+	var rim_w: float = minf(radius * 0.45, maxf(1.4, radius * 0.06 * glow_sz))
+	var soft_w: float = minf(radius * 0.75, maxf(2.4, radius * (0.12 + 0.06 * glow_sp) * glow_sz))
+	var soft_col := Color(base_col.r, base_col.g, base_col.b, clampf(base_col.a * 0.34, 0.0, 1.0))
+	_draw_closed_ring_circle(canvas, center, radius - soft_w, radius, soft_col, 40)
+	_draw_closed_ring_circle(canvas, center, radius - rim_w, radius, base_col, 40)
+
+
+static func _draw_closed_ring_circle(canvas: CanvasItem, center: Vector2, r_in: float, r_out: float, color: Color, segs: int = 40) -> void:
+	if r_out <= r_in or r_out <= 0.5:
+		return
+	var ri: float = maxf(0.0, r_in)
+	var pts := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var cols := PackedColorArray()
+	for i in range(segs):
+		var a: float = float(i) * (TAU / float(segs))
+		var d := Vector2(cos(a), sin(a))
+		pts.append(center + d * r_out)
+		pts.append(center + d * ri)
+		cols.append(color)
+		cols.append(color)
+	for i in range(segs):
+		var i0: int = i * 2
+		var i1: int = i0 + 1
+		var i2: int = ((i + 1) % segs) * 2
+		var i3: int = i2 + 1
+		indices.append(i0); indices.append(i2); indices.append(i1)
+		indices.append(i1); indices.append(i2); indices.append(i3)
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), indices, pts, cols)
+
+
+static func _draw_inner_rim_poly(canvas: CanvasItem, poly: PackedVector2Array, center: Vector2, base_col: Color, glow_sz: float, glow_sp: float) -> void:
+	var n: int = poly.size()
+	if n < 3:
+		return
+	var avg_r: float = poly[0].distance_to(center)
+	var rim_w: float = minf(avg_r * 0.45, maxf(1.4, avg_r * 0.06 * glow_sz))
+	var soft_w: float = minf(avg_r * 0.75, maxf(2.4, avg_r * (0.12 + 0.06 * glow_sp) * glow_sz))
+	var soft_col := Color(base_col.r, base_col.g, base_col.b, clampf(base_col.a * 0.34, 0.0, 1.0))
+	_draw_closed_ring_poly(canvas, poly, center, soft_w, soft_col)
+	_draw_closed_ring_poly(canvas, poly, center, rim_w, base_col)
+
+
+static func _draw_closed_ring_poly(canvas: CanvasItem, poly: PackedVector2Array, center: Vector2, width: float, color: Color) -> void:
+	var n: int = poly.size()
+	if n < 3 or width <= 0.1:
+		return
+	var pts := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var cols := PackedColorArray()
+	for i in range(n):
+		var d: Vector2 = poly[i] - center
+		var len_d: float = d.length()
+		var p_in: Vector2 = center if len_d <= width else (center + d * ((len_d - width) / len_d))
+		pts.append(poly[i])
+		pts.append(p_in)
+		cols.append(color)
+		cols.append(color)
+	for i in range(n):
+		var i0: int = i * 2
+		var i1: int = i0 + 1
+		var i2: int = ((i + 1) % n) * 2
+		var i3: int = i2 + 1
+		indices.append(i0); indices.append(i2); indices.append(i1)
+		indices.append(i1); indices.append(i2); indices.append(i3)
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), indices, pts, cols)

@@ -7,6 +7,24 @@ extends Control
 ## An oscillating focal plane sweeps back and forth from the furthest viruses
 ## to the closest, emphasizing whichever depth band is currently in focus.
 
+@export_group("Inner Glow")
+@export_range(0.0, 3.0, 0.05) var inner_glow_intensity: float = 0.4:
+	set(v):
+		inner_glow_intensity = v
+		GameConstants.microscopy_inner_glow = v
+@export_range(0.2, 2.5, 0.05) var inner_glow_size: float = 0.2:
+	set(v):
+		inner_glow_size = v
+		GameConstants.microscopy_glow_size = v
+@export_range(0.0, 1.5, 0.05) var inner_glow_spread: float = 1.5:
+	set(v):
+		inner_glow_spread = v
+		GameConstants.microscopy_glow_spread = v
+@export var inner_glow_tint: Color = Color(1.0, 1.0, 1.0, 0.0):
+	set(v):
+		inner_glow_tint = v
+		GameConstants.microscopy_glow_tint = v
+
 const GROUP_BOKEH_SHADER: Shader = preload("res://shaders/canvas_group_bokeh.gdshader")
 const NUM_SHAPES: int = 7
 const NUM_COLORS: int = 3
@@ -21,7 +39,7 @@ class SpecimenDrawer extends Node2D:
 		var col: Color = GameConstants.COLORS[color_idx]
 		var dark: Color = GameConstants.COLORS_DARK[color_idx]
 		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
-		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, 1.0, 0)
+		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, 1.0, 0, false, 0, true)
 
 var _viruses: Array[Dictionary] = []
 var _halo_textures: Array[GradientTexture2D] = []

@@ -11,15 +11,10 @@
 
 ## P1 — Quick Wins & UX
 
-- [ ] **Level 20 victory screen** — *Effort: S–M | Value: High*
-  - Completing Level 20 should display a celebratory Victory screen (score, stats, replay/title options) instead of advancing into Level 21+.
-- [ ] **Permanent Level 20 badge on title screen** — *Effort: S | Value: Medium-High*
-  - Persist a `cleared_game = true` flag in `user://save.cfg` on beating Level 20 and display a crisp permanent badge on `scenes/splash.tscn`.
+*(All P1 items completed!)*
 
 ## P2 — Polish & Design Decisions
 
-- [ ] **Punchier cover-art color scheme evaluation** — *Effort: S–M | Value: Medium*
-  - Compare nudging `GameConstants.COLORS` slightly punchier/richer toward the flaming-capsule cover art while keeping flat-lit darkfield readability.
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 - [ ] **Background music composition polish** — *Effort: M–L | Value: High*
@@ -33,6 +28,13 @@
 *(All current discussion items completed!)*
 
 ## Done
+
+- [x] **Cover-art palette alignment check (`GameConstants.COLORS`)** — evaluated in-game capsule and virus colors alongside the new UI/logo overhaul; coral, cyan, and gold already match the hero artwork cleanly with strong darkfield contrast.
+
+- [x] **Graphic art direction, UI palette & custom input badges** — paired hovering `assets/hero_flaming_capsule.png` + `assets/logo_title.png` on `scenes/splash.tscn`, wired `assets/logo_compact.png` into `scenes/main.tscn`, switched UI fonts to `Poppins-Medium.ttf` (body/labels) + `Poppins-Bold.ttf` (buttons/headings/HUD values), updated `assets/ui_theme.tres` and `scenes/main.tscn` to the ink-plum / cyan / coral / gold palette with hard graphic shadows (`shadow_size = 0`) and styled `TabContainer`, added procedural vector keycap & gamepad button badges (`scripts/controls_badges.gd`) with locked tab width, centered `FieldNoteHeader`, and gave the bottle wall sheen seamless rounded pill caps (`scripts/board.gd`).
+- [x] **Microscopy bokeh, group-level transparency & strain geometry polish** — upgraded `shaders/canvas_group_bokeh.gdshader` to a 21-tap Golden-Angle Vogel disk aperture blur, moved microscopy transparency to the `CanvasGroup` level (`pause_microscopy.gd`, `splash_viruses.gd`), exposed `@export_group("Inner Glow")` Inspector controls, and refined `Flu`, `Berry`, `Bullet`, and `Wheel` silhouettes in `scripts/strains.gd`.
+
+- [x] **Level 20 victory screen & permanent title-screen badge** — beating Level 20 triggers a celebratory golden `"LAB CLEARED!"` Victory overlay (`PLAY AGAIN` / `MAIN MENU`), persists `progress/cleared_game = true` in `user://save.cfg`, and displays a permanent `"LAB CLEARED  |  20/20"` capsule badge on `scenes/splash.tscn`.
 
 - [x] **FPS hitch at startup** — fixed fake 1s ramp-up in `scripts/debug_fps.gd` by computing instantaneous `float(_frames) / _timer` FPS (skipping cold-boot sample), added a `0.35s` audio preload grace window + trimmed title slices in `scripts/music_manager.gd`, and batched level-start Lanczos flipbook downsampling to 12 cells/frame in `scripts/board.gd` (verified flat green 60 FPS on launch).
 - [x] **Cover / key art polish & press kit** — finalized `marketing/key_art_full.jpeg`, `marketing/itch_cover.png`, isolated logo/capsule/background layers, NES-style instruction manual spread (`marketing/manual_spread_gameplay.jpg` + `manual_page_01_gameplay.html`), and updated `README.md`.
