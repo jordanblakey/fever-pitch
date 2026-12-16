@@ -2,7 +2,8 @@
 
 ## Triage
 
-- Think about updating the color scheme based on the cover art. Punchy colors. Look at the flaming capsule.
+*(Empty — all items triaged below!)*
+
 
 ## P0 — Critical / Bugs
 
@@ -10,21 +11,20 @@
 
 ## P1 — Quick Wins & UX
 
-- [ ] **Low FPS on Level 15 when Fever is maxed** — *Effort: S–M | Value: High*
-  - Prime suspects:
-    1. `_update_predicted_panic()` runs a full multi-step cascade simulation **every frame** inside `board.gd:_draw()` (line 1255) instead of caching on `(cap_col, cap_row, cap_rot, grid_rev)`.
-    2. All ~46 viruses switch to panicked `emote == 1` when `fever >= 75.0` (extra motion/flare) while drawing higher-segment curves in `scripts/strains.gd` (48-seg Flu ovoid, 32-seg Corona arc, 36-seg Star ring) every frame.
-    3. Profile on WebGL2 + Desktop with Debug menu (`Level 15` + `Max Fever`).
+- [ ] **Level 20 victory screen** — *Effort: S–M | Value: High*
+  - Completing Level 20 should display a celebratory Victory screen (score, stats, replay/title options) instead of advancing into Level 21+.
+- [ ] **Permanent Level 20 badge on title screen** — *Effort: S | Value: Medium-High*
+  - Persist a `cleared_game = true` flag in `user://save.cfg` on beating Level 20 and display a crisp permanent badge on `scenes/splash.tscn`.
 
 ## P2 — Polish & Design Decisions
 
+- [ ] **Punchier cover-art color scheme evaluation** — *Effort: S–M | Value: Medium*
+  - Compare nudging `GameConstants.COLORS` slightly punchier/richer toward the flaming-capsule cover art while keeping flat-lit darkfield readability.
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 - [ ] **Background music composition polish** — *Effort: M–L | Value: High*
   - Placeholder system is live (`scripts/music_manager.gd`): 5-stem locked-pitch Fever layering (`0% / 25% / 50% / 75% / 100%`), Tracklist submenu, ambient title soundscape, and *"So Clean"* clear interstitial.
   - Direction for real melodies: favorites are **Night Shift (2)**, **Petri Party (4)**, and **Fever Dream (5)**. Lean cooler/moodier rather than overly sweet; break away from repetitive arpeggios and walking-upward chord progressions.
-- [ ] **Cover / key art polish + 10 itch.io comps** — *Effort: M | Value: High*
-  - Create 10 stronger cover art comps tailored to *Fever Pitch*'s style, gameplay, and microbiology theme; store in top-level `marketing/`.
 - [ ] **Automated gameplay screenshots (20 shots)** — *Effort: M | Value: High*
   - Explore headless/offscreen or automated capture across game states (title, early/late levels, Fever, Antibody, Spin Lab, Pause colony, Stage Clear, Overflow) and save 20 shots to top-level `marketing/`.
 
@@ -33,6 +33,11 @@
 *(All current discussion items completed!)*
 
 ## Done
+
+- [x] **FPS hitch at startup** — fixed fake 1s ramp-up in `scripts/debug_fps.gd` by computing instantaneous `float(_frames) / _timer` FPS (skipping cold-boot sample), added a `0.35s` audio preload grace window + trimmed title slices in `scripts/music_manager.gd`, and batched level-start Lanczos flipbook downsampling to 12 cells/frame in `scripts/board.gd` (verified flat green 60 FPS on launch).
+- [x] **Cover / key art polish & press kit** — finalized `marketing/key_art_full.jpeg`, `marketing/itch_cover.png`, isolated logo/capsule/background layers, NES-style instruction manual spread (`marketing/manual_spread_gameplay.jpg` + `manual_page_01_gameplay.html`), and updated `README.md`.
+
+- [x] **Low FPS on Level 15 when Fever is maxed** — cached `_update_predicted_panic()`, skipped panic simulation when `fever >= 75.0`, and replaced per-frame vector redraws of board viruses with a 2×-supersampled Lanczos 48-frame per-level flipbook pool (verified locked 60 FPS on Level 19 Overflow).
 
 - [x] **Crisp HiDPI toggle switches** — switched `_make_toggle_texture()` in `scripts/main.gd` to `DPITexture.create_from_string()` (with 2× SVG fallback) so toggles stay razor-sharp at any display scale.
 - [x] **B button / Esc closes Pause menu** — added `PauseView.MENU` `ui_cancel` handling in `scripts/main.gd` to unpause cleanly.

@@ -43,6 +43,8 @@ class Sparkline extends Control:
 var _label: Label
 var _spark: Sparkline
 var _timer: float = 0.0
+var _frames: int = 0
+var _warmed_up: bool = false
 
 
 func _ready() -> void:
@@ -90,11 +92,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_timer += delta
+	_frames += 1
 	if _timer < 0.35:
 		return
+	var fps: float = float(_frames) / _timer
 	_timer = 0.0
-	var fps: float = Engine.get_frames_per_second()
-	var fps_i: int = int(fps)
+	_frames = 0
+	if not _warmed_up:
+		_warmed_up = true
+		return
+	var fps_i: int = int(round(fps))
 	_label.text = "%d FPS" % fps_i
 	if fps_i >= 55:
 		_label.add_theme_color_override("font_color", Color(0.45, 0.95, 0.62))

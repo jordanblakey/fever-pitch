@@ -148,6 +148,7 @@ var _gameover_stream: AudioStreamWAV
 var _interstitial_job: Dictionary = {} # time-sliced background preload (0ms startup hitch!)
 var _synth_job: Dictionary = {}
 var _noise_rng := RandomNumberGenerator.new()
+var _startup_elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -224,20 +225,23 @@ func _process(delta: float) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 
-	# While sitting on the title screen, silently pre-bake breadth-first at 2.5ms/frame:
+	# While sitting on the title screen, silently pre-bake breadth-first after a short grace window:
 	#   1. "intro" of ALL 5 tracks first (instant 0ms start on any track or toggle!)
 	#   2. remaining sections of the first enabled track
 	#   3. both interstitials (So Clean + Game Over)
 	if _in_title_mode:
+		_startup_elapsed += delta
+		if _startup_elapsed < 0.35:
+			return
 		var next_intro_track: int = _find_next_track_missing_intro()
 		if next_intro_track >= 0:
-			_pump_synth_job(next_intro_track, 4500, "intro")
+			_pump_synth_job(next_intro_track, 2200, "intro")
 		else:
 			var first_track: int = _find_first_enabled_track()
 			if first_track >= 0 and not _is_track_fully_cached(first_track):
-				_pump_synth_job(first_track, 3500)
+				_pump_synth_job(first_track, 1800)
 			elif _synth_job.is_empty():
-				_pump_interstitial_job(3500)
+				_pump_interstitial_job(1800)
 		return
 
 	if _current_idx < 0:

@@ -1898,11 +1898,12 @@ func _bake_virus_flipbook_async() -> void:
 			var cell_img: Image = img.get_region(rect)
 			cell_img.resize(VIRUS_ATLAS_OUT_CELL, VIRUS_ATLAS_OUT_CELL, Image.INTERPOLATE_LANCZOS)
 			frames.append(ImageTexture.create_from_image(cell_img))
+			# Spread Lanczos downsampling in small 12-cell slices so level start never hitches.
+			if (f % 12) == 11 and not (c_idx == 2 and f == VIRUS_ATLAS_FRAMES - 1):
+				await get_tree().process_frame
+				if bake_sig != _virus_flipbook_sig:
+					return
 		baked.append(frames)
-		if c_idx < 2:
-			await get_tree().process_frame
-			if bake_sig != _virus_flipbook_sig:
-				return
 	_virus_flipbook = baked
 
 
