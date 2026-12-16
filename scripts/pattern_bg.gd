@@ -81,6 +81,20 @@ func _draw() -> void:
 
 	var y: float = start_y
 	var row: int = 0
+	if pattern_index == 13:
+		# Draw Sine Waves as one continuous polyline per row so tile edges never overlap/seam.
+		var seg_dx: float = step / 24.0
+		while y < end_y:
+			var pts := PackedVector2Array()
+			var x: float = start_x
+			while x <= end_x:
+				var phase_x: float = (x - start_x) / step
+				pts.append(Vector2(x, y + step * 0.5 + sin(phase_x * TAU) * step * 0.18))
+				x += seg_dx
+			draw_polyline(pts, fg, 2.5, true)
+			y += step
+		return
+
 	while y < end_y:
 		var x: float = start_x
 		var col: int = 0
@@ -158,12 +172,8 @@ func _draw_tile(pos: Vector2, s: float, row: int, col: int, fg: Color, fg_soft: 
 			else:
 				draw_rect(Rect2(pos + Vector2(10, 4), Vector2(12, s - 8)), fg, true)
 				draw_rect(Rect2(pos + Vector2(s - 22, 4), Vector2(12, s - 8)), fg_soft, true)
-		13: # Sine Waves
-			var pts := PackedVector2Array()
-			for i in range(33):
-				var t: float = float(i) / 32.0
-				pts.append(pos + Vector2(t * s, s * 0.5 + sin(t * TAU) * s * 0.18))
-			draw_polyline(pts, fg, 2.5, true)
+		13: # Sine Waves (handled as continuous per-row polylines in _draw())
+			pass
 		14: # Concentric Squares
 			draw_rect(Rect2(pos + Vector2(8, 8), Vector2(s - 16, s - 16)), fg_soft, false, 2.0)
 			draw_rect(Rect2(pos + Vector2(20, 20), Vector2(s - 40, s - 40)), fg, false, 2.0)

@@ -59,9 +59,9 @@ const COLORS_LIGHT: Array[Color] = [
 const COLOR_NAMES: Array[String] = ["Red", "Yellow", "Cyan"]
 
 ## Timing constants (seconds).
-const DAS_DELAY: float = 0.21
-const ARR_INTERVAL: float = 0.055
-const SOFT_DROP_INTERVAL: float = 0.075
+const DAS_DELAY: float = 0.17
+const ARR_INTERVAL: float = 0.042
+const SOFT_DROP_INTERVAL: float = 0.056
 const CLEAR_DURATION: float = 0.28
 const CASCADE_INTERVAL: float = 0.11
 const LOCK_DELAY: float = 0.38

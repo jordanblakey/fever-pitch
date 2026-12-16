@@ -165,7 +165,7 @@ static func draw_shape(
 				var a: float = float(i) * (TAU / 8.0) + spike_wobble * (0.20 if emote == 1 else 0.11)
 				var dir := Vector2(cos(a), sin(a))
 				var tip: Vector2 = pos + dir * (r * 1.16 * flare * spike_ext)
-				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(2.0, r * 0.22), false)
+				_draw_capsule_seg(canvas, pos + dir * (r * 0.72), tip, maxf(2.0, r * 0.22), dark)
 				canvas.draw_circle(tip, r * 0.30, dark)
 				canvas.draw_circle(tip, r * 0.20, col)
 			canvas.draw_circle(pos, r, dark)
@@ -176,10 +176,10 @@ static func draw_shape(
 			canvas.draw_arc(pos, bilayer_r, 0.0, TAU, 36, Color(light.r, light.g, light.b, 0.32), maxf(1.2, r * 0.08))
 			canvas.draw_circle(pos, r * 0.56, Color(dark.r, dark.g, dark.b, 0.22))
 			canvas.draw_circle(pos, r * 0.34 * core_pulse, Color(light.r, light.g, light.b, 0.34))
-			var arc_start: float = phase if seamless else phase * 0.5
-			var arc_r: float = r * (0.44 + sin(phase * 2.0) * 0.04)
-			var arc_span: float = PI * (1.35 + sin(phase) * 0.18)
-			canvas.draw_arc(pos, arc_r, arc_start, arc_start + arc_span, 32, Color(dark.r, dark.g, dark.b, 0.55), maxf(1.5, r * 0.16))
+			var arc_start: float = (-0.65 + sin(phase) * 0.22) if seamless else (phase * 0.5)
+			var arc_r: float = r * (0.44 + sin(phase * 2.0) * 0.025)
+			var arc_span: float = PI * (1.35 + sin(phase) * 0.06)
+			_draw_rounded_arc(canvas, pos, arc_r, arc_start, arc_start + arc_span, maxf(1.5, r * 0.16), Color(dark.r, dark.g, dark.b, 0.55), 32)
 
 		1: # Flu (tilted ovoid + flexing HA/NA stalks + bobbing 8 RNA genome segments)
 			var tilt: float = sin(phase if seamless else phase * (1.5 if emote == 1 else 0.7)) * (0.24 if emote == 1 else 0.14)
@@ -192,7 +192,7 @@ static func draw_shape(
 				var ext: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 5.0)) * 0.06
 				var base := Vector2(cos(base_a) * rx * 0.82, sin(base_a) * ry * 0.82)
 				var tip := Vector2(cos(flex_a) * (rx + r * 0.40 * flare * ext), sin(flex_a) * (ry + r * 0.40 * flare * ext))
-				canvas.draw_line(base, tip, dark, maxf(1.8, r * 0.18), false)
+				_draw_capsule_seg(canvas, base, tip, maxf(1.8, r * 0.18), dark)
 				var perp := Vector2(-sin(flex_a), cos(flex_a)) * (r * 0.22)
 				if i % 2 == 0:
 					var out := Vector2(cos(flex_a), sin(flex_a))
@@ -202,8 +202,8 @@ static func draw_shape(
 						tip - out * (r * 0.14) - perp,
 					]), col)
 				else:
-					canvas.draw_line(tip - perp, tip + perp, dark, maxf(2.4, r * 0.26), false)
-					canvas.draw_line(tip - perp, tip + perp, col, maxf(1.4, r * 0.15), false)
+					_draw_capsule_seg(canvas, tip - perp, tip + perp, maxf(2.4, r * 0.26), dark)
+					_draw_capsule_seg(canvas, tip - perp, tip + perp, maxf(1.4, r * 0.15), col)
 			var pts := PackedVector2Array()
 			var pts_in := PackedVector2Array()
 			var pts_m1 := PackedVector2Array()
@@ -223,8 +223,8 @@ static func draw_shape(
 				var sx: float = (float(s) - 1.5) * (r * 0.31)
 				var sy_top: float = sin(phase * 2.0 + float(s) * 1.57) * (r * 0.07)
 				var sy_bot: float = sin(phase * 2.0 + float(s) * 1.57 + 2.1) * (r * 0.07)
-				canvas.draw_line(Vector2(sx, -r * 0.34 + sy_top), Vector2(sx, -r * 0.06 + sy_top), seg_col, maxf(1.4, r * 0.14), false)
-				canvas.draw_line(Vector2(sx, r * 0.08 + sy_bot), Vector2(sx, r * 0.36 + sy_bot), seg_col, maxf(1.4, r * 0.14), false)
+				_draw_capsule_seg(canvas, Vector2(sx, -r * 0.34 + sy_top), Vector2(sx, -r * 0.06 + sy_top), maxf(1.4, r * 0.14), seg_col, 4)
+				_draw_capsule_seg(canvas, Vector2(sx, r * 0.08 + sy_bot), Vector2(sx, r * 0.36 + sy_bot), maxf(1.4, r * 0.14), seg_col, 4)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		2: # Adeno (faceted icosahedron + articulated swaying antenna fibers + clockwork core)
@@ -237,10 +237,10 @@ static func draw_shape(
 				var perp := Vector2(-dir.y, dir.x)
 				var sway_phase: float = phase if seamless else (phase + float(i) * (TAU / 6.0))
 				var ext_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i) * (TAU / 3.0))
-				var sway: float = sin(sway_phase) * r * 0.10
-				var ext: float = 1.0 + sin(ext_phase) * 0.055
+				var sway: float = sin(sway_phase) * r * (0.045 if seamless else 0.10)
+				var ext: float = 1.0 + sin(ext_phase) * 0.045
 				var tip: Vector2 = pos + dir * (r * 1.28 * flare * ext) + perp * sway
-				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(1.6, r * 0.16), false)
+				_draw_capsule_seg(canvas, pos + dir * (r * 0.72), tip, maxf(1.6, r * 0.16), dark)
 				canvas.draw_circle(tip, r * 0.21, dark)
 				canvas.draw_circle(tip, r * 0.12, col)
 				verts.append(pos + dir * (r * 0.92))
@@ -253,7 +253,7 @@ static func draw_shape(
 			var hex_pulse: float = 1.0 + sin(phase * 2.0) * 0.09
 			for i in range(6):
 				var a: float = float(i) * (TAU / 6.0) + rot
-				canvas.draw_line(pos, pos + Vector2(cos(a), sin(a)) * (r * 0.78), rib_col, maxf(1.2, r * 0.08), false)
+				_draw_capsule_seg(canvas, pos, pos + Vector2(cos(a), sin(a)) * (r * 0.78), maxf(1.2, r * 0.08), rib_col, 4)
 				var a_mid: float = a + (TAU / 12.0)
 				hex_core.append(pos + Vector2(cos(a_mid), sin(a_mid)) * (r * 0.48 * hex_pulse))
 			canvas.draw_colored_polygon(hex_core, Color(light.r, light.g, light.b, 0.30))
@@ -294,8 +294,8 @@ static func draw_shape(
 				var lean: float = r * (0.14 + sin(phase + float(s) * 1.57) * 0.04)
 				var s_col := Color(stripe_col.r, stripe_col.g, stripe_col.b, stripe_col.a * env_a)
 				var sh_col := Color(shine_col.r, shine_col.g, shine_col.b, shine_col.a * env_a)
-				canvas.draw_line(Vector2(sx, -bh * 0.56), Vector2(sx + lean, bh * 0.56), s_col, maxf(1.5, r * 0.13), false)
-				canvas.draw_line(Vector2(sx + r * 0.12, -bh * 0.52), Vector2(sx + lean + r * 0.12, bh * 0.52), sh_col, maxf(1.0, r * 0.08), false)
+				_draw_capsule_seg(canvas, Vector2(sx, -bh * 0.56), Vector2(sx + lean, bh * 0.56), maxf(1.5, r * 0.13), s_col, 4)
+				_draw_capsule_seg(canvas, Vector2(sx + r * 0.12, -bh * 0.52), Vector2(sx + lean + r * 0.12, bh * 0.52), maxf(1.0, r * 0.08), sh_col, 4)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		4: # Berry (Norovirus / Rhinovirus — rippling scalloped raspberry lobes + shifting dimples)
@@ -331,7 +331,7 @@ static func draw_shape(
 				var dir := Vector2(cos(a), sin(a))
 				var sp_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i) * (TAU / 4.0))
 				var sp_ext: float = 0.88 + sin(sp_phase) * 0.04
-				canvas.draw_line(pos + dir * (r * 0.20), pos + dir * (r * sp_ext * flare), dark, maxf(1.5, r * 0.14), false)
+				_draw_capsule_seg(canvas, pos + dir * (r * 0.20), pos + dir * (r * sp_ext * flare), maxf(1.5, r * 0.14), dark, 4)
 			var hub_pulse: float = 1.0 + sin(phase * 2.0 + 1.57) * 0.10
 			canvas.draw_circle(pos, r * 0.26 * hub_pulse, col)
 
@@ -364,7 +364,7 @@ static func draw_shape(
 				var dir := Vector2(cos(a), sin(a))
 				var sq_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i / 2) * (TAU / 4.0))
 				var squirm: float = 1.0 + sin(sq_phase) * 0.08
-				canvas.draw_line(pos + dir * (r * 0.28), pos + dir * (r * 0.86 * flare * squirm), rib_col, maxf(1.2, r * 0.08), false)
+				_draw_capsule_seg(canvas, pos + dir * (r * 0.28), pos + dir * (r * 0.86 * flare * squirm), maxf(1.2, r * 0.08), rib_col, 4)
 			# Lipid envelope ring & pulsing RNA nucleocapsid core.
 			var env_pulse: float = 1.0 + sin(phase * 2.0) * 0.06
 			var core_beat: float = 1.0 + sin(phase * 2.0 + 0.8) * 0.14
@@ -381,3 +381,42 @@ static func _bullet_poly(tail_x: float, dome: Vector2, half_h: float, arc_steps:
 		pts.append(dome + Vector2(cos(a), sin(a)) * half_h)
 	pts.append(Vector2(tail_x, half_h))
 	return pts
+
+
+static func _draw_capsule_seg(canvas: CanvasItem, a: Vector2, b: Vector2, width: float, color: Color, cap_steps: int = 8) -> void:
+	var half_w: float = width * 0.5
+	var diff: Vector2 = b - a
+	if diff.length_squared() < 0.001:
+		canvas.draw_circle(a, half_w, color)
+		return
+	var ang: float = diff.normalized().angle()
+	var poly := PackedVector2Array()
+	for i in range(cap_steps + 1):
+		var ca: float = ang - PI * 0.5 + float(i) * (PI / float(cap_steps))
+		poly.append(b + Vector2(cos(ca), sin(ca)) * half_w)
+	for i in range(cap_steps + 1):
+		var ca: float = ang + PI * 0.5 + float(i) * (PI / float(cap_steps))
+		poly.append(a + Vector2(cos(ca), sin(ca)) * half_w)
+	canvas.draw_colored_polygon(poly, color)
+
+
+static func _draw_rounded_arc(canvas: CanvasItem, center: Vector2, radius: float, start_ang: float, end_ang: float, width: float, color: Color, arc_steps: int = 32, cap_steps: int = 6) -> void:
+	var half_w: float = width * 0.5
+	var poly := PackedVector2Array()
+	for i in range(arc_steps + 1):
+		var a: float = lerpf(start_ang, end_ang, float(i) / float(arc_steps))
+		poly.append(center + Vector2(cos(a), sin(a)) * (radius + half_w))
+	var end_c: Vector2 = center + Vector2(cos(end_ang), sin(end_ang)) * radius
+	var end_t: float = Vector2(-sin(end_ang), cos(end_ang)).angle()
+	for i in range(1, cap_steps):
+		var ca: float = end_t - PI * 0.5 + float(i) * (PI / float(cap_steps))
+		poly.append(end_c + Vector2(cos(ca), sin(ca)) * half_w)
+	for i in range(arc_steps, -1, -1):
+		var a: float = lerpf(start_ang, end_ang, float(i) / float(arc_steps))
+		poly.append(center + Vector2(cos(a), sin(a)) * (radius - half_w))
+	var start_c: Vector2 = center + Vector2(cos(start_ang), sin(start_ang)) * radius
+	var start_t: float = Vector2(sin(start_ang), -cos(start_ang)).angle()
+	for i in range(1, cap_steps):
+		var ca: float = start_t - PI * 0.5 + float(i) * (PI / float(cap_steps))
+		poly.append(start_c + Vector2(cos(ca), sin(ca)) * half_w)
+	canvas.draw_colored_polygon(poly, color)

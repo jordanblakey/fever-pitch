@@ -516,9 +516,10 @@ func _process_falling(delta: float) -> void:
 		das_timer += delta
 		if das_timer >= GameConstants.DAS_DELAY:
 			arr_timer += delta
-			if arr_timer >= GameConstants.ARR_INTERVAL:
-				arr_timer = 0.0
-				_try_move(move_dir, 0)
+			while arr_timer >= GameConstants.ARR_INTERVAL:
+				arr_timer -= GameConstants.ARR_INTERVAL
+				if not _try_move(move_dir, 0):
+					break
 
 	# Gravity / soft drop.
 	var soft: bool = Input.is_action_pressed("soft_drop")
@@ -540,6 +541,7 @@ func _process_falling(delta: float) -> void:
 				lock_resets = 0
 			if soft:
 				score += 1
+				MenuSfx.play_move()
 				_emit_stats()
 	else:
 		lock_timer += delta
@@ -976,7 +978,7 @@ func _finish_clear() -> void:
 			# Scale Fever gain down gently with level's starting virus count so early levels
 			# keep their crisp feel while late levels don't hand out 3-4 Antibody Orbs effortlessly.
 			var start_viruses: float = float(GameConstants.get_virus_count(level))
-			var fever_scale: float = clampf(sqrt(10.0 / maxf(start_viruses, 1.0)), 0.36, 1.0)
+			var fever_scale: float = clampf(sqrt(16.0 / maxf(start_viruses, 1.0)), 0.58, 1.0)
 			fever_gain *= fever_scale
 			var prev_fever: float = fever
 			fever = minf(100.0, fever + fever_gain)
@@ -1183,6 +1185,10 @@ func _sync_held_input_on_fall_start() -> void:
 			held_dir = 1
 	if held_dir != 0:
 		_set_move_dir(held_dir)
+		# Pre-charge DAS when entering the bottle already holding a direction so the
+		# player skips the initial tap delay and can reach the far wall before row 1.
+		das_timer = GameConstants.DAS_DELAY
+		arr_timer = 0.0
 	if Input.is_action_pressed("soft_drop"):
 		fall_timer = GameConstants.SOFT_DROP_INTERVAL
 
