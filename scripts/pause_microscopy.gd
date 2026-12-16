@@ -293,7 +293,7 @@ func _process(delta: float) -> void:
 		_pause_elapsed += delta
 
 	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
-	var focal_depth: float = 0.5 + 0.5 * sin(_pause_elapsed * 0.42 - PI * 0.5)
+	var focal_depth: float = 0.5 + 0.5 * sin(_pause_elapsed * 0.55 - PI * 0.5)
 	var sqrt_dt: float = sqrt(maxf(delta, 0.0001))
 	var vp: Vector2 = size if size.x > 10.0 else Vector2(1280.0, 720.0)
 
@@ -393,9 +393,8 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		var focus_scale: float = lerpf(1.06, 0.93, defocus)
-		node.scale = Vector2(squash * focus_scale, (1.0 / squash) * focus_scale)
-		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0) * focus_scale
+		node.scale = Vector2(squash, 1.0 / squash)
+		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
 		node.modulate = Color(1.0, 1.0, 1.0, alpha)
@@ -431,9 +430,8 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		var focus_scale: float = lerpf(1.06, 0.93, defocus)
-		node.scale = Vector2.ONE * focus_scale
-		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0) * focus_scale
+		node.scale = Vector2.ONE
+		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
 		node.modulate = Color(1.0, 1.0, 1.0, alpha)
