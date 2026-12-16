@@ -938,6 +938,11 @@ func _finish_clear() -> void:
 			fever_gain += float(last_match_lines - 1) * 12.0
 		last_match_lines = 0
 		if fever_gain > 0.0:
+			# Scale Fever gain down gently with level's starting virus count so early levels
+			# keep their crisp feel while late levels don't hand out 3-4 Antibody Orbs effortlessly.
+			var start_viruses: float = float(GameConstants.get_virus_count(level))
+			var fever_scale: float = clampf(sqrt(10.0 / maxf(start_viruses, 1.0)), 0.36, 1.0)
+			fever_gain *= fever_scale
 			var prev_fever: float = fever
 			fever = minf(100.0, fever + fever_gain)
 			if prev_fever < 100.0 and fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
