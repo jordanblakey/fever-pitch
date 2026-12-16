@@ -28,6 +28,7 @@ config/icon="res://assets/icon.png"
 
 MenuSfx="*res://scripts/menu_sfx.gd"
 MusicManager="*res://scripts/music_manager.gd"
+DebugFps="*res://scripts/debug_fps.gd"
 
 [display]
 

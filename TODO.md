@@ -1,5 +1,9 @@
 # Fever Pitch — TODO
 
+## Triage
+
+Particularly on later levels... it's too easy to get 100% fever.
+
 ## P0 — Critical / Bugs
 
 *(All P0 items completed!)*

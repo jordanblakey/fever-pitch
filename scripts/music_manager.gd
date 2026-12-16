@@ -224,14 +224,20 @@ func _process(delta: float) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 
-	# While sitting on the title screen, silently pre-bake the first enabled track
-	# and both interstitials at a gentle 2.5ms/frame budget so gameplay starts with 0ms audio delay!
+	# While sitting on the title screen, silently pre-bake breadth-first at 2.5ms/frame:
+	#   1. "intro" of ALL 5 tracks first (instant 0ms start on any track or toggle!)
+	#   2. remaining sections of the first enabled track
+	#   3. both interstitials (So Clean + Game Over)
 	if _in_title_mode:
-		var first_track: int = _find_first_enabled_track()
-		if first_track >= 0 and not _is_track_fully_cached(first_track):
-			_pump_synth_job(first_track, 2500)
-		elif _synth_job.is_empty():
-			_pump_interstitial_job(2500)
+		var next_intro_track: int = _find_next_track_missing_intro()
+		if next_intro_track >= 0:
+			_pump_synth_job(next_intro_track, 2500, "intro")
+		else:
+			var first_track: int = _find_first_enabled_track()
+			if first_track >= 0 and not _is_track_fully_cached(first_track):
+				_pump_synth_job(first_track, 2500)
+			elif _synth_job.is_empty():
+				_pump_interstitial_job(2500)
 		return
 
 	if _current_idx < 0:
@@ -240,9 +246,17 @@ func _process(delta: float) -> void:
 		return
 
 	var waiting_for_start: bool = (not cur.playing)
-	_pump_synth_job(_current_idx, 4000 if waiting_for_start else 1800)
-	if not waiting_for_start and _synth_job.is_empty():
-		_pump_interstitial_job(1800)
+	if waiting_for_start:
+		_pump_synth_job(_current_idx, 4000, String(ARRANGEMENT[_arr_pos][0]))
+	else:
+		# Prioritize missing intros of all other tracks before interstitials so Tracklist toggles are instant!
+		var cur_missing_intro: int = _find_next_track_missing_intro()
+		if not _is_track_fully_cached(_current_idx):
+			_pump_synth_job(_current_idx, 1800)
+		elif cur_missing_intro >= 0:
+			_pump_synth_job(cur_missing_intro, 1800, "intro")
+		elif _synth_job.is_empty():
+			_pump_interstitial_job(1800)
 
 	if not cur.playing:
 		var section_name: String = String(ARRANGEMENT[_arr_pos][0])
@@ -632,6 +646,13 @@ func _advance_section() -> void:
 	_play_current_section(true)
 
 
+func _find_next_track_missing_intro() -> int:
+	for i in range(TRACKS.size()):
+		if not _section_cache.has(i) or not (_section_cache[i] as Dictionary).has("intro"):
+			return i
+	return -1
+
+
 func _find_first_enabled_track() -> int:
 	for i in range(TRACKS.size()):
 		if GameConstants.enabled_bgm_tracks[i]:
@@ -821,20 +842,23 @@ func _start_synth_job(track_idx: int, section: String) -> void:
 	}
 
 
-func _pump_synth_job(track_idx: int, budget_usec: int) -> void:
+func _pump_synth_job(track_idx: int, budget_usec: int, force_section: String = "") -> void:
 	if not _section_cache.has(track_idx):
 		_section_cache[track_idx] = {}
 	var cache: Dictionary = _section_cache[track_idx]
 
 	if _synth_job.is_empty():
-		var cur_section: String = String(ARRANGEMENT[_arr_pos][0])
-		if not cache.has(cur_section):
-			_start_synth_job(track_idx, cur_section)
+		if force_section != "" and not cache.has(force_section):
+			_start_synth_job(track_idx, force_section)
 		else:
-			for key in SECTION_KEYS:
-				if not cache.has(key):
-					_start_synth_job(track_idx, key)
-					break
+			var cur_section: String = String(ARRANGEMENT[_arr_pos][0])
+			if not cache.has(cur_section):
+				_start_synth_job(track_idx, cur_section)
+			else:
+				for key in SECTION_KEYS:
+					if not cache.has(key):
+						_start_synth_job(track_idx, key)
+						break
 		if _synth_job.is_empty():
 			return
 
