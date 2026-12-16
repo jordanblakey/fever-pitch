@@ -128,6 +128,7 @@ func _build_field(vp: Vector2) -> void:
 		grp_mat.shader = GROUP_BOKEH_SHADER
 		grp_mat.set_shader_parameter("blur_amount", 0.0)
 		grp_mat.set_shader_parameter("opacity", base_alpha)
+		grp_mat.set_shader_parameter("tap_count", 8 if OS.has_feature("web") else 16)
 		group.material = grp_mat
 		add_child(group)
 

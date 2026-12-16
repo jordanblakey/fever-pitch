@@ -142,11 +142,11 @@ func _build_specimens() -> void:
 	_drifters.clear()
 	_corners.clear()
 
-	# 24 meandering background specimens (3x!) sorted back-to-front across depth 0.0 -> 0.72.
-	# They crowd in gradually over ~22 seconds like a colony multiplying while paused!
-	const DRIFTER_COUNT: int = 24
-	for i in range(DRIFTER_COUNT):
-		var depth: float = float(i) / float(DRIFTER_COUNT - 1) * 0.72
+	# 24 meandering background specimens on desktop (8 on WebGL for smooth 60 FPS FBO budget)
+	# sorted back-to-front across depth 0.0 -> 0.72.
+	var drifter_count: int = 8 if OS.has_feature("web") else 24
+	for i in range(drifter_count):
+		var depth: float = float(i) / float(maxi(1, drifter_count - 1)) * 0.72
 		var nodes: Dictionary = _make_specimen_nodes(i % 7, i % 3, _rng.randf_range(40.0, 84.0), _rng.randf_range(0.0, TAU))
 		_drifters.append({
 			"halo": nodes["halo"],
@@ -393,8 +393,9 @@ func _process(delta: float) -> void:
 					db["bump"] = 0.70
 
 	var do_redraw: bool = false
+	var redraw_interval: float = 0.066 if OS.has_feature("web") else 0.033
 	_redraw_timer += delta
-	if _redraw_timer >= 0.033: # 30 Hz internal wobble; drift/rotation/collisions stay full 60 FPS!
+	if _redraw_timer >= redraw_interval: # 30 Hz desktop / 15 Hz WebGL wobble; drift stays 60 FPS!
 		_redraw_timer = 0.0
 		do_redraw = true
 
