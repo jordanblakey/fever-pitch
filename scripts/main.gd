@@ -29,7 +29,7 @@ enum PauseView {
 @onready var note_title: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/NoteTitle
 @onready var note_body: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteBody
 @onready var note_science: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteScience
-@onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTip
+@onready var note_tip: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTipHolder/NoteTip
 
 @onready var overlay: ColorRect = $Overlay
 @onready var clear_sparkle: ClearSparkle = $Overlay/ClearSparkle
@@ -124,8 +124,9 @@ func _ready() -> void:
 		note_tip.add_theme_font_override("font", hand_font)
 	note_tip.add_theme_font_size_override("font_size", 18)
 	note_tip.add_theme_color_override("font_color", Color(0.14, 0.28, 0.62, 0.92))
-	note_tip.rotation = deg_to_rad(-15.0)
-	note_tip.pivot_offset = Vector2(0.0, 12.0)
+	note_tip.resized.connect(func() -> void: note_tip.pivot_offset = note_tip.size * 0.5)
+	note_tip.pivot_offset = note_tip.size * 0.5
+	note_tip.rotation = deg_to_rad(-2.5)
 
 	board.stats_changed.connect(_on_stats_changed)
 	board.next_capsule_changed.connect(_on_next_capsule_changed)
@@ -380,11 +381,22 @@ func _set_clipboard_lifted(lifted: bool) -> void:
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
 	current_state = new_state
-	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
+	if new_state == GameConstants.State.GAME_OVER:
+		var remaining: Array[Dictionary] = []
+		for s in board.active_strains:
+			var c_idx: int = int(s["color_idx"])
+			if c_idx >= 0 and c_idx < board.eradicated_colors.size() and not board.eradicated_colors[c_idx]:
+				remaining.append(s)
+		if remaining.is_empty():
+			remaining = board.active_strains
+		pause_microscopy.set_round_strains(remaining, 0)
+	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.GAME_OVER, new_state == GameConstants.State.GAME_OVER)
 	clear_sparkle.set_active(new_state == GameConstants.State.STAGE_CLEAR)
 	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
 	if new_state == GameConstants.State.STAGE_CLEAR:
 		MusicManager.play_stage_clear_interstitial()
+	elif new_state == GameConstants.State.GAME_OVER:
+		MusicManager.play_game_over_interstitial()
 	elif new_state in [GameConstants.State.THROWING, GameConstants.State.FALLING]:
 		MusicManager.play_gameplay_music()
 	pause_menu_box.visible = false

@@ -200,6 +200,17 @@ theme_override_font_sizes/font_size = 13
 text = "Wears club-shaped spike proteins to latch onto host cells, earning its crown-like coronavirus name."
 autowrap_mode = 2
 
+[node name="FieldNoteDivider" type="ColorRect" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.55, 0.48, 0.38, 0.30)
+
+[node name="FieldNoteHeader" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.34, 0.32, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "FIELD NOTE"
+
 [node name="NoteScience" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.30, 0.36, 0.88)
@@ -212,8 +223,24 @@ custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.48, 0.38, 0.30)
 
-[node name="NoteTip" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+[node name="NoteTipHolder" type="Control" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox"]
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="NoteTip" type="Label" parent="MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/NoteTipHolder"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 4.0
+offset_top = -24.0
+offset_right = -4.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.0436332
 theme_override_colors/font_color = Color(0.32, 0.28, 0.24, 0.88)
 theme_override_font_sizes/font_size = 12
 text = "Match 4 antiviral doses of the same color to neutralize a strain."

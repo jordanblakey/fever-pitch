@@ -141,8 +141,11 @@ var _stem_dbs: Array[float] = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVE
 var _queued_advance: bool = false
 var _in_title_mode: bool = false
 var _in_clear_mode: bool = false
+var _in_gameover_mode: bool = false
 var _title_stream: AudioStreamWAV
 var _clear_stream: AudioStreamWAV
+var _gameover_stream: AudioStreamWAV
+var _interstitial_job: Dictionary = {} # time-sliced background preload (0ms startup hitch!)
 var _synth_job: Dictionary = {}
 var _noise_rng := RandomNumberGenerator.new()
 
@@ -178,7 +181,7 @@ func _process(delta: float) -> void:
 
 	# Smoothly crossfade each locked-pitch stem in as Fever crosses its threshold.
 	var targets: Array[float] = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
-	if not _in_title_mode and not _in_clear_mode:
+	if not _in_title_mode and not _in_clear_mode and not _in_gameover_mode:
 		if _fever_level >= 0.15:
 			var t1: float = clampf((_fever_level - 0.15) / 0.15, 0.0, 1.0)
 			targets[1] = lerpf(FEVER_MUTED_DB, -8.5, sqrt(t1))
@@ -199,14 +202,34 @@ func _process(delta: float) -> void:
 		for stem_i in range(NUM_STEMS):
 			(bank[stem_i] as AudioStreamPlayer).volume_db = _stem_dbs[stem_i]
 
-	if DisplayServer.get_name() == "headless" or _in_title_mode or _in_clear_mode or _current_idx < 0:
+	var cur: AudioStreamPlayer = _active_base()
+	if _in_clear_mode:
+		if not cur.playing:
+			if _clear_stream != null:
+				cur.stream = _clear_stream
+				cur.volume_db = BASE_VOL_DB
+				cur.play()
+			else:
+				_pump_interstitial_job(4000)
+		return
+	if _in_gameover_mode:
+		if not cur.playing:
+			if _gameover_stream != null:
+				cur.stream = _gameover_stream
+				cur.volume_db = BASE_VOL_DB
+				cur.play()
+			else:
+				_pump_interstitial_job(9000)
+		return
+	if DisplayServer.get_name() == "headless" or _in_title_mode or _current_idx < 0:
 		return
 	if not GameConstants.music_enabled or not GameConstants.enabled_bgm_tracks[_current_idx]:
 		return
 
-	var cur: AudioStreamPlayer = _active_base()
 	var waiting_for_start: bool = (not cur.playing)
-	_pump_synth_job(_current_idx, 4000 if waiting_for_start else 2200)
+	_pump_synth_job(_current_idx, 4000 if waiting_for_start else 1800)
+	if not waiting_for_start and _synth_job.is_empty():
+		_pump_interstitial_job(1800)
 
 	if not cur.playing:
 		var section_name: String = String(ARRANGEMENT[_arr_pos][0])
@@ -262,6 +285,7 @@ func play_stage_clear_interstitial() -> void:
 		return
 	_in_title_mode = false
 	_in_clear_mode = true
+	_in_gameover_mode = false
 	_fever_level = 0.0
 	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_synth_job = {}
@@ -270,23 +294,279 @@ func play_stage_clear_interstitial() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if _clear_stream == null:
-		_clear_stream = _synth_clear_interstitial()
+		if _interstitial_job.get("kind", "") != "clear":
+			_interstitial_job = _make_clear_job()
+		return
 	var p: AudioStreamPlayer = _active_base()
 	p.stream = _clear_stream
 	p.volume_db = BASE_VOL_DB
 	p.play()
 
 
-func play_gameplay_music() -> void:
-	if not _in_title_mode and not _in_clear_mode and _active_base().playing:
+func play_game_over_interstitial() -> void:
+	if _in_gameover_mode and _active_base().playing:
 		return
-	var was_special: bool = _in_title_mode or _in_clear_mode
 	_in_title_mode = false
 	_in_clear_mode = false
+	_in_gameover_mode = true
+	_fever_level = 0.0
+	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
+	_synth_job = {}
+	_queued_advance = false
+	_stop_all()
+	if DisplayServer.get_name() == "headless":
+		return
+	if _gameover_stream == null:
+		if _interstitial_job.get("kind", "") != "gameover":
+			_interstitial_job = _make_gameover_job()
+		return
+	var p: AudioStreamPlayer = _active_base()
+	p.stream = _gameover_stream
+	p.volume_db = BASE_VOL_DB
+	p.play()
+
+
+func play_gameplay_music() -> void:
+	if not _in_title_mode and not _in_clear_mode and not _in_gameover_mode and _active_base().playing:
+		return
+	var was_special: bool = _in_title_mode or _in_clear_mode or _in_gameover_mode
+	_in_title_mode = false
+	_in_clear_mode = false
+	_in_gameover_mode = false
 	if DisplayServer.get_name() == "headless":
 		return
 	if was_special or _current_idx < 0:
 		_play_next_enabled()
+
+
+func _pump_interstitial_job(budget_usec: int) -> void:
+	if _interstitial_job.is_empty():
+		if _clear_stream == null:
+			_interstitial_job = _make_clear_job()
+		elif _gameover_stream == null:
+			_interstitial_job = _make_gameover_job()
+		else:
+			return
+
+	var job: Dictionary = _interstitial_job
+	var kind: String = String(job["kind"])
+	var duration_sec: float = float(job["duration_sec"])
+	var total_samples: int = int(job["total_samples"])
+	var delay_len: int = int(job["delay_len"])
+	var delay_buf: PackedFloat32Array = job["delay_buf"]
+	var d_idx: int = int(job["d_idx"])
+	var data: PackedByteArray = job["data"]
+	var chords: Array = job["chords"]
+	var chimes: Array = job["chimes"]
+	var lament: Array = job["lament"]
+	var s: int = int(job["cursor"])
+	var phase_l: float = float(job.get("phase_l", 0.0))
+	var deadline: int = Time.get_ticks_usec() + budget_usec
+	var active_chimes: Array = []
+	var active_lament: Array = []
+	var bucket_end: int = -1
+
+	while s < total_samples:
+		var t: float = float(s) / float(SAMPLE_RATE)
+		# Only scan chimes/lament once every 512 samples (~23ms) instead of every sample (~100x faster!).
+		if s >= bucket_end:
+			bucket_end = s + 512
+			var t_win_end: float = float(mini(bucket_end, total_samples)) / float(SAMPLE_RATE)
+			active_chimes.clear()
+			var max_ch_dur: float = 1.8 if kind == "clear" else 2.2
+			for ch in chimes:
+				var c0: float = float(ch[0])
+				var dt_s: float = t - c0
+				if dt_s < 0.0:
+					dt_s += duration_sec
+				var dt_e: float = t_win_end - c0
+				if dt_e < 0.0:
+					dt_e += duration_sec
+				if dt_s < max_ch_dur or dt_e < max_ch_dur:
+					active_chimes.append(ch)
+			active_lament.clear()
+			for lm in lament:
+				var l0: float = float(lm[0])
+				var ld: float = float(lm[1])
+				if t_win_end >= l0 and t < l0 + ld:
+					active_lament.append(lm)
+
+		if kind == "clear":
+			var swell: float = 0.72 + 0.28 * sin(TAU * t / 4.0)
+			var pad: float = 0.0
+			if t < 4.0:
+				pad = (sin(TAU * 174.61 * t) * 0.20 + sin(TAU * 220.00 * t) * 0.14 + sin(TAU * 261.63 * t) * 0.12 + sin(TAU * 329.63 * t) * 0.10) * swell
+			else:
+				pad = (sin(TAU * 130.81 * t) * 0.20 + sin(TAU * 196.00 * t) * 0.14 + sin(TAU * 246.94 * t) * 0.12 + sin(TAU * 293.66 * t) * 0.10) * swell
+			var chime: float = 0.0
+			for ch in active_chimes:
+				var dt: float = t - float(ch[0])
+				if dt < 0.0:
+					dt += duration_sec
+				if dt >= 0.0 and dt < 1.8:
+					var f: float = float(ch[1])
+					var env: float = minf(dt * 80.0, 1.0) * exp(-dt * 3.8)
+					chime += (sin(TAU * f * dt) + sin(TAU * f * 2.0 * dt) * 0.18) * env * 0.22
+			var delayed: float = delay_buf[d_idx]
+			delay_buf[d_idx] = chime + delayed * 0.42
+			d_idx = (d_idx + 1) % delay_len
+			var v: float = clampf((pad * 0.48 + chime + delayed * 0.45) * 0.36, -0.95, 0.95)
+			data.encode_s16(s * 2, int(v * 32767.0))
+		else:
+			var bar_idx: int = mini(int(floor(t / 4.0)), chords.size() - 1)
+			var ch_notes: Array = chords[bar_idx]
+			var swell: float = 0.72 + 0.28 * sin(TAU * (t / 4.0))
+			var rest_fade: float = clampf((41.2 - t) / 3.2, 0.0, 1.0) if t > 38.0 else 1.0
+			var pad: float = (
+				sin(TAU * float(ch_notes[0]) * t) * 0.22
+				+ sin(TAU * float(ch_notes[1]) * t) * 0.14
+				+ sin(TAU * float(ch_notes[2]) * t) * 0.12
+				+ sin(TAU * float(ch_notes[3]) * t) * 0.09
+			) * swell * rest_fade
+			var bass: float = 0.0
+			if t >= 16.0:
+				var bass_fade: float = clampf((t - 16.0) / 2.0, 0.0, 1.0) * rest_fade
+				var root_low: float = float(ch_notes[0]) * 0.5
+				var beat_t: float = fmod(t, 2.0)
+				bass = sin(TAU * root_low * t) * 0.26 * bass_fade * (0.75 + 0.25 * exp(-beat_t * 3.2))
+			var lead: float = 0.0
+			for lm in active_lament:
+				var lt: float = t - float(lm[0])
+				var ldur: float = float(lm[1])
+				if lt >= 0.0 and lt < ldur:
+					var u: float = lt / ldur
+					var env_l: float = sin(u * PI)
+					var vib_depth: float = float(lm[3]) * env_l # vibrato fades naturally with amplitude!
+					var lf: float = float(lm[2]) * (1.0 + sin(lt * TAU * float(lm[4])) * vib_depth)
+					phase_l += TAU * lf / float(SAMPLE_RATE)
+					lead += (sin(phase_l) + sin(phase_l * 2.0) * 0.14) * env_l * 0.22
+			var chime: float = 0.0
+			for ch in active_chimes:
+				var dt: float = t - float(ch[0])
+				if dt < 0.0:
+					dt += duration_sec
+				if dt >= 0.0 and dt < 2.2:
+					var f: float = float(ch[1])
+					var env: float = minf(dt * 45.0, 1.0) * exp(-dt * 2.9)
+					chime += (sin(TAU * f * dt) + sin(TAU * f * 1.5 * dt) * 0.12) * env * 0.20
+			var delayed: float = delay_buf[d_idx]
+			delay_buf[d_idx] = chime + lead * 0.30 + delayed * 0.48
+			d_idx = (d_idx + 1) % delay_len
+			var v: float = clampf((pad * 0.48 + bass + lead + chime + delayed * 0.48) * 0.34, -0.95, 0.95)
+			data.encode_s16(s * 2, int(v * 32767.0))
+		s += 1
+		if (s & 255) == 0 and Time.get_ticks_usec() >= deadline:
+			break
+
+	job["delay_buf"] = delay_buf
+	job["d_idx"] = d_idx
+	job["data"] = data
+	job["cursor"] = s
+	job["phase_l"] = phase_l
+
+	if s >= total_samples:
+		var wav := AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = SAMPLE_RATE
+		wav.stereo = false
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = total_samples
+		wav.data = data
+		if kind == "clear":
+			_clear_stream = wav
+		else:
+			_gameover_stream = wav
+		_interstitial_job = {}
+
+
+func _make_clear_job() -> Dictionary:
+	var duration_sec: float = 8.0
+	var total_samples: int = int(duration_sec * float(SAMPLE_RATE))
+	var delay_len: int = int(0.32 * float(SAMPLE_RATE))
+	var delay_buf := PackedFloat32Array()
+	delay_buf.resize(delay_len)
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	return {
+		"kind": "clear",
+		"duration_sec": duration_sec,
+		"total_samples": total_samples,
+		"delay_len": delay_len,
+		"delay_buf": delay_buf,
+		"d_idx": 0,
+		"data": data,
+		"cursor": 0,
+		"chords": [],
+		"lament": [],
+		"chimes": [
+			[0.0, 523.25], [0.5, 659.25], [1.0, 783.99], [1.5, 987.77],
+			[2.0, 880.00], [2.75, 1046.50], [3.5, 783.99],
+			[4.0, 587.33], [4.5, 739.99], [5.0, 880.00], [5.5, 1174.66],
+			[6.0, 1046.50], [6.75, 987.77], [7.25, 783.99],
+		],
+	}
+
+
+func _make_gameover_job() -> Dictionary:
+	var duration_sec: float = 42.0
+	var total_samples: int = int(duration_sec * float(SAMPLE_RATE))
+	var delay_len: int = int(0.42 * float(SAMPLE_RATE))
+	var delay_buf := PackedFloat32Array()
+	delay_buf.resize(delay_len)
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	return {
+		"kind": "gameover",
+		"duration_sec": duration_sec,
+		"total_samples": total_samples,
+		"delay_len": delay_len,
+		"delay_buf": delay_buf,
+		"d_idx": 0,
+		"data": data,
+		"cursor": 0,
+		"chords": [
+			[146.83, 174.61, 220.00, 261.63],
+			[110.00, 130.81, 164.81, 196.00],
+			[146.83, 174.61, 220.00, 261.63],
+			[110.00, 130.81, 164.81, 196.00],
+			[116.54, 146.83, 174.61, 220.00],
+			[110.00, 146.83, 164.81, 207.65],
+			[146.83, 174.61, 220.00, 261.63],
+			[110.00, 130.81, 164.81, 220.00],
+			[164.81, 207.65, 246.94, 349.23],
+			[110.00, 130.81, 164.81, 220.00],
+			[110.00, 130.81, 164.81, 220.00],
+		],
+		"chimes": [
+			[0.0, 587.33], [0.5, 523.25], [1.0, 440.00], [1.5, 349.23],
+			[2.0, 329.63], [2.75, 293.66], [3.5, 349.23],
+			[4.0, 493.88], [4.5, 440.00], [5.0, 392.00], [5.5, 329.63],
+			[6.0, 261.63], [6.75, 246.94], [7.25, 220.00],
+			[8.0, 587.33], [8.5, 523.25], [9.0, 440.00], [9.5, 349.23],
+			[10.0, 329.63], [10.75, 293.66], [11.5, 349.23],
+			[12.0, 493.88], [12.5, 440.00], [13.0, 392.00], [13.5, 329.63],
+			[14.0, 261.63], [14.75, 246.94], [15.25, 220.00],
+			[16.0, 466.16], [16.5, 587.33], [17.0, 523.25], [17.5, 440.00],
+			[18.0, 392.00], [18.75, 349.23], [19.5, 440.00],
+			[20.0, 440.00], [20.5, 523.25], [21.0, 587.33], [21.5, 554.37],
+			[22.0, 440.00], [22.75, 392.00], [23.5, 329.63],
+			[24.0, 587.33], [24.5, 659.25], [25.0, 587.33], [25.5, 523.25],
+			[26.0, 440.00], [26.75, 392.00], [27.5, 349.23],
+			[28.0, 329.63], [28.75, 293.66], [29.5, 261.63], [30.5, 220.00],
+			[32.5, 349.23], [34.5, 329.63], [36.5, 220.00],
+		],
+		"lament": [
+			[24.0, 1.9, 698.46, 0.0075, 4.6], # F5
+			[26.0, 1.9, 659.25, 0.0075, 4.6], # E5
+			[28.0, 1.9, 587.33, 0.0075, 4.8], # D5
+			[30.0, 1.9, 523.25, 0.0075, 4.8], # C5
+			[32.0, 1.9, 659.25, 0.0075, 4.8], # E5
+			[34.0, 1.9, 698.46, 0.0080, 4.9], # F5 (wistful breath)
+			[36.0, 1.9, 659.25, 0.0075, 4.8], # E5
+			[38.0, 2.2, 440.00, 0.0075, 4.6], # A4 (quiet melancholic home note)
+		],
+	}
 
 
 func get_current_track_name() -> String:
@@ -294,6 +574,8 @@ func get_current_track_name() -> String:
 		return "Ambient (Title)"
 	if _in_clear_mode:
 		return "So Clean (Clear)"
+	if _in_gameover_mode:
+		return "Outbreak (Game Over)"
 	if _current_idx >= 0 and _current_idx < TRACKS.size():
 		return String(TRACKS[_current_idx]["name"])
 	return "None"
@@ -304,7 +586,7 @@ func on_track_toggled(track_idx: int, enabled: bool) -> void:
 		return
 	GameConstants.enabled_bgm_tracks[track_idx] = enabled
 	GameConstants.save_settings()
-	if _in_title_mode or _in_clear_mode:
+	if _in_title_mode or _in_clear_mode or _in_gameover_mode:
 		return
 	if not enabled and track_idx == _current_idx:
 		_play_next_enabled()
@@ -758,6 +1040,7 @@ func _synth_title_ambient() -> AudioStreamWAV:
 	var data := PackedByteArray()
 	data.resize(total_samples * 2)
 
+	var phase_l: float = 0.0
 	for s in range(total_samples):
 		var t: float = float(s) / float(SAMPLE_RATE)
 		var lfo_a: float = 0.55 + 0.45 * sin(TAU * t / duration_sec)
@@ -812,6 +1095,7 @@ func _synth_clear_interstitial() -> AudioStreamWAV:
 		[6.0, 1046.50], [6.75, 987.77], [7.25, 783.99],
 	]
 
+	var phase_l: float = 0.0
 	for s in range(total_samples):
 		var t: float = float(s) / float(SAMPLE_RATE)
 		var swell: float = 0.72 + 0.28 * sin(TAU * t / 4.0)
@@ -833,6 +1117,139 @@ func _synth_clear_interstitial() -> AudioStreamWAV:
 		delay_buf[d_idx] = chime + delayed * 0.42
 		d_idx = (d_idx + 1) % delay_len
 		var v: float = clampf((pad * 0.48 + chime + delayed * 0.45) * 0.36, -0.95, 0.95)
+		data.encode_s16(s * 2, int(v * 32767.0))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = total_samples
+	wav.data = data
+	return wav
+
+
+func _synth_game_over_interstitial() -> AudioStreamWAV:
+	# 42-second evolving minor mirror of "So Clean":
+	#   0-16s : sparse wistful Dm(add9) -> Am(add9) descending echo chimes (x2)
+	#   16-24s: low cello/sub-bass enters + Bbmaj7 -> A7sus4/A7 tension + counter-chimes
+	#   24-32s: original stepped glassy lament (F5 -> E5 -> D5 -> C5)
+	#   32-38s: higher haunting extension (E5 -> G5 -> A5 -> G#5)
+	#   38-42s: quiet echo rest before looping cleanly back to bar 1
+	var duration_sec: float = 42.0
+	var total_samples: int = int(duration_sec * float(SAMPLE_RATE))
+	var delay_len: int = int(0.42 * float(SAMPLE_RATE))
+	var delay_buf := PackedFloat32Array()
+	delay_buf.resize(delay_len)
+	var d_idx: int = 0
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+
+	var chords: Array = [
+		[146.83, 174.61, 220.00, 261.63], # 0-4s   Dm(add9)
+		[110.00, 130.81, 164.81, 196.00], # 4-8s   Am(add9)
+		[146.83, 174.61, 220.00, 261.63], # 8-12s  Dm(add9) (repeat)
+		[110.00, 130.81, 164.81, 196.00], # 12-16s Am(add9) (repeat)
+		[116.54, 146.83, 174.61, 220.00], # 16-20s Bbmaj7
+		[110.00, 146.83, 164.81, 207.65], # 20-24s A7sus4 / A7
+		[146.83, 174.61, 220.00, 261.63], # 24-28s Dm(add9)
+		[110.00, 130.81, 164.81, 220.00], # 28-32s Am
+		[164.81, 207.65, 246.94, 349.23], # 32-36s E7b9 (haunting extension)
+		[110.00, 130.81, 164.81, 220.00], # 36-40s Am ghost resolve
+		[110.00, 130.81, 164.81, 220.00], # 40-42s quiet echo tail rest
+	]
+
+	var chimes: Array = [
+		# Phrase 1a (0-8s)
+		[0.0, 587.33], [0.5, 523.25], [1.0, 440.00], [1.5, 349.23],
+		[2.0, 329.63], [2.75, 293.66], [3.5, 349.23],
+		[4.0, 493.88], [4.5, 440.00], [5.0, 392.00], [5.5, 329.63],
+		[6.0, 261.63], [6.75, 246.94], [7.25, 220.00],
+		# Phrase 1b (8-16s repeat)
+		[8.0, 587.33], [8.5, 523.25], [9.0, 440.00], [9.5, 349.23],
+		[10.0, 329.63], [10.75, 293.66], [11.5, 349.23],
+		[12.0, 493.88], [12.5, 440.00], [13.0, 392.00], [13.5, 329.63],
+		[14.0, 261.63], [14.75, 246.94], [15.25, 220.00],
+		# Phrase 2 (16-24s)
+		[16.0, 466.16], [16.5, 587.33], [17.0, 523.25], [17.5, 440.00],
+		[18.0, 392.00], [18.75, 349.23], [19.5, 440.00],
+		[20.0, 440.00], [20.5, 523.25], [21.0, 587.33], [21.5, 554.37],
+		[22.0, 440.00], [22.75, 392.00], [23.5, 329.63],
+		# Phrase 3 (24-32s)
+		[24.0, 587.33], [24.5, 659.25], [25.0, 587.33], [25.5, 523.25],
+		[26.0, 440.00], [26.75, 392.00], [27.5, 349.23],
+		[28.0, 329.63], [28.75, 293.66], [29.5, 261.63], [30.5, 220.00],
+		# Phrase 4 (32-38s): sparse haunting echo bells, then rest (38-42s)
+		[32.5, 349.23], [34.5, 329.63], [36.5, 220.00],
+	]
+
+	# Stepped glassy lament locked cleanly to the 2.0s half-bar grid (+25% vibrato vs original).
+	var lament: Array = [
+		[24.0, 1.9, 698.46, 0.0075, 4.6], # F5
+		[26.0, 1.9, 659.25, 0.0075, 4.6], # E5
+		[28.0, 1.9, 587.33, 0.0075, 4.8], # D5
+		[30.0, 1.9, 523.25, 0.0075, 4.8], # C5
+		[32.0, 1.9, 659.25, 0.0075, 4.8], # E5
+		[34.0, 1.9, 698.46, 0.0080, 4.9], # F5 (wistful breath)
+		[36.0, 1.9, 659.25, 0.0075, 4.8], # E5
+		[38.0, 2.2, 440.00, 0.0075, 4.6], # A4 (quiet melancholic home note)
+	]
+
+	var phase_l: float = 0.0
+	for s in range(total_samples):
+		var t: float = float(s) / float(SAMPLE_RATE)
+		var bar_idx: int = mini(int(floor(t / 4.0)), chords.size() - 1)
+		var ch_notes: Array = chords[bar_idx]
+		var swell: float = 0.72 + 0.28 * sin(TAU * (t / 4.0))
+		var rest_fade: float = 1.0
+		if t > 38.0:
+			rest_fade = clampf((41.2 - t) / 3.2, 0.0, 1.0)
+		var pad: float = (
+			sin(TAU * float(ch_notes[0]) * t) * 0.22
+			+ sin(TAU * float(ch_notes[1]) * t) * 0.14
+			+ sin(TAU * float(ch_notes[2]) * t) * 0.12
+			+ sin(TAU * float(ch_notes[3]) * t) * 0.09
+		) * swell * rest_fade
+
+		# Phrase 2, 3, 4 (16-38s): warm low cello/sub-bass drone + slow heartbeat pulse.
+		var bass: float = 0.0
+		if t >= 16.0:
+			var bass_fade: float = clampf((t - 16.0) / 2.0, 0.0, 1.0) * rest_fade
+			var root_low: float = float(ch_notes[0]) * 0.5
+			var beat_t: float = fmod(t, 2.0)
+			var pulse: float = 0.75 + 0.25 * exp(-beat_t * 3.2)
+			bass = sin(TAU * root_low * t) * 0.26 * bass_fade * pulse
+
+		# Stepped glassy theremin with balanced variable vibrato.
+		var lead: float = 0.0
+		for lm in lament:
+			var lt: float = t - float(lm[0])
+			var ldur: float = float(lm[1])
+			if lt >= 0.0 and lt < ldur:
+				var u: float = lt / ldur
+				var env_l: float = sin(u * PI)
+				var lenv: float = env_l * 0.22
+				var vib_depth: float = float(lm[3]) * env_l # vibrato fades naturally with amplitude!
+				var lf: float = float(lm[2]) * (1.0 + sin(lt * TAU * float(lm[4])) * vib_depth)
+				phase_l += TAU * lf / float(SAMPLE_RATE)
+				lead += (sin(phase_l) + sin(phase_l * 2.0) * 0.14) * lenv
+
+		var chime: float = 0.0
+		for ch in chimes:
+			var dt: float = t - float(ch[0])
+			if dt < 0.0:
+				dt += duration_sec
+			if dt >= 0.0 and dt < 2.2:
+				var f: float = float(ch[1])
+				var env: float = minf(dt * 45.0, 1.0) * exp(-dt * 2.9)
+				chime += (sin(TAU * f * dt) + sin(TAU * f * 1.5 * dt) * 0.12) * env * 0.20
+
+		var delayed: float = delay_buf[d_idx]
+		delay_buf[d_idx] = chime + lead * 0.30 + delayed * 0.48
+		d_idx = (d_idx + 1) % delay_len
+
+		var v: float = clampf((pad * 0.48 + bass + lead + chime + delayed * 0.48) * 0.34, -0.95, 0.95)
 		data.encode_s16(s * 2, int(v * 32767.0))
 
 	var wav := AudioStreamWAV.new()

@@ -61,6 +61,7 @@ var lowest_cap_row: int = 0
 var last_wall_kick_x: int = 0
 var rot_pivot_right: bool = false
 var state_timer: float = 0.0
+var overflow_fill_timer: float = 0.0
 var anim_time: float = 0.0
 
 ## Horizontal repeat (DAS/ARR).
@@ -251,9 +252,19 @@ func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
 	return count_v >= run_len
 
 
+func _pick_live_color() -> int:
+	var live: Array[int] = []
+	for c in range(3):
+		if not eradicated_colors[c]:
+			live.append(c)
+	if live.is_empty():
+		return rng.randi_range(0, 2)
+	return live[rng.randi_range(0, live.size() - 1)]
+
+
 func _roll_next_capsule() -> void:
-	next_color_a = rng.randi_range(0, 2)
-	next_color_b = rng.randi_range(0, 2)
+	next_color_a = _pick_live_color()
+	next_color_b = _pick_live_color()
 	next_capsule_changed.emit(next_color_a, next_color_b)
 	next_antibody_changed.emit(next_is_antibody)
 
@@ -352,6 +363,8 @@ func _process(delta: float) -> void:
 		_emit_stats()
 
 	match state:
+		GameConstants.State.GAME_OVER:
+			_process_overflow_fill(delta)
 		GameConstants.State.THROWING:
 			throw_timer += delta
 			if throw_timer >= THROW_DURATION:
@@ -764,6 +777,12 @@ func _check_eradicated_strains() -> void:
 	for c in range(3):
 		if counts[c] == 0 and not eradicated_colors[c]:
 			eradicated_colors[c] = true
+			if not next_is_antibody and (next_color_a == c or next_color_b == c):
+				if next_color_a == c:
+					next_color_a = _pick_live_color()
+				if next_color_b == c:
+					next_color_b = _pick_live_color()
+				next_capsule_changed.emit(next_color_a, next_color_b)
 			strain_eradicated.emit(c)
 			MenuSfx.play_strain_eradicated()
 			shake_strength = maxf(shake_strength, 10.0)
@@ -1048,12 +1067,36 @@ func _update_fx(delta: float) -> void:
 	action_lines = alive_lines
 
 
+func _process_overflow_fill(delta: float) -> void:
+	overflow_fill_timer += delta
+	if overflow_fill_timer < 0.032:
+		return
+	overflow_fill_timer = 0.0
+	for r in range(GameConstants.ROWS - 1, -1, -1):
+		var empty_cols: Array[int] = []
+		for c in range(GameConstants.COLS):
+			if grid[r][c]["kind"] == GameConstants.CellKind.EMPTY:
+				empty_cols.append(c)
+		if not empty_cols.is_empty():
+			var c_pick: int = empty_cols[rng.randi_range(0, empty_cols.size() - 1)]
+			var col_pick: int = _pick_live_color()
+			grid[r][c_pick] = {
+				"kind": GameConstants.CellKind.VIRUS,
+				"color": col_pick,
+				"pair_id": 0,
+			}
+			_spawn_pop_particles(_cell_center(c_pick, r), col_pick, false)
+			return
+
+
 func _set_state(new_state: GameConstants.State) -> void:
 	var prev_state: GameConstants.State = state
 	if new_state != GameConstants.State.FALLING:
 		move_dir = 0
 		das_timer = 0.0
 		arr_timer = 0.0
+	if new_state == GameConstants.State.GAME_OVER:
+		overflow_fill_timer = 0.0
 	_panic_dirty = true
 	state = new_state
 	if new_state == GameConstants.State.FALLING and prev_state != GameConstants.State.PAUSED:

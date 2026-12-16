@@ -26,23 +26,29 @@ const NOTES: Array[Dictionary] = [
 	{"title": "EPSTEIN-BARR",  "fact": "A herpesvirus carried quietly by most adults worldwide; best known for causing mononucleosis.",                "strain": 19, "shape": 2, "color": 1},
 ]
 
-## Middle paragraph: general immunology & epidemiology science notes (100% ASCII).
+## Middle paragraph (FIELD NOTE): 20 strain-matched immunology & epidemiology notes,
+## aligned 1:1 with NOTES[0..19] (100% ASCII).
 const SCIENCE_NOTES: Array[String] = [
-	"Why a fever? Raising body heat speeds immune cells up and slows many viruses.",
-	"Soap molecules wedge into fatty viral envelopes and pop them in ~20 seconds.",
-	"Phages are friends! Bacteriophages hunt bacteria, not human cells.",
-	"R0 (R-naught) estimates how many people one case infects in a fresh group.",
-	"Herd immunity breaks transmission chains to protect vulnerable neighbors.",
-	"Y-shaped antibodies lock onto viral spikes to block entry and flag cleanup.",
-	"Non-enveloped viruses lack a fatty coat, lasting longer on dry surfaces.",
-	"Phage therapy uses harmless phages against antibiotic-resistant bacteria.",
-	"Infected cells release interferons to warn neighbors to lock down early.",
-	"After clearing a bug, B and T memory cells stand guard for next time.",
-	"Viruses can't copy alone - they hijack host ribosomes like a rented shop.",
-	"There are roughly 10^31 bacteriophages on Earth, mostly in the oceans.",
-	"Targeted antivirals block replication rather than killing host cells directly.",
-	"Cool, dry winter air keeps droplets suspended longer and slows clearance.",
-	"Small copying typos gradually reshape surface proteins (antigenic drift).",
+	"Soap molecules wedge into its fatty envelope and break it apart in ~20 seconds.",     # 0 SARS-COV-2
+	"Small copying typos gradually reshape its H/N spikes - called antigenic drift.",       # 1 INFLUENZA A
+	"Non-enveloped capsids resist drying and alcohol, lasting longer on dry surfaces.",     # 2 ADENOVIRUS
+	"Over 160 rhinovirus types circulate, which is why colds keep coming back.",          # 3 RHINOVIRUS
+	"Alcohol hand gel struggles against its tough shell; soap and water work best.",      # 4 NOROVIRUS
+	"Young kids gain broader protection after repeated mild encounters early in life.",   # 5 ROTAVIRUS
+	"Herd immunity needs ~95% coverage to break measles' ultra-fast transmission.",       # 6 MEASLES
+	"Infected cells release interferons to warn nearby glands to lock down early.",       # 7 MUMPS
+	"Memory B and T cells stay on patrol for decades after childhood immunization.",      # 8 RUBELLA
+	"Traveling inside nerves lets rabies dodge bloodborne antibodies until late stages.", # 9 RABIES
+	"Mosquito-borne viruses expand when warm wet weather boosts breeding pools.",         # 10 DENGUE
+	"Vector control focuses on removing standing water where Aedes larvae hatch.",        # 11 ZIKA
+	"Inactivated and oral vaccines cut global polio cases by over 99.9% since 1988.",     # 12 POLIOVIRUS
+	"Tiny infant airways swell quickly when fused cells shed into mucus linings.",        # 13 RSV
+	"Cool, damp night air can calm swollen upper airways during a croup cough.",          # 14 PARAINFLUENZA
+	"Wild birds amplify the virus silently before mosquitoes bridge it to people.",       # 15 WEST NILE
+	"A single live-attenuated shot trains strong immunity against severe liver flares.",  # 16 YELLOW FEVER
+	"Fever itself speeds up immune cells and helps slow viral copying inside hosts.",     # 17 CHIKUNGUNYA
+	"Because it lacks a fatty coat, heat and chlorination are key to safe water.",        # 18 HEPATITIS A
+	"Latent herpesviruses tuck DNA away quietly, waking up when immunity dips.",          # 19 EPSTEIN-BARR
 ]
 
 ## Bottom margin note (handwritten blue ink): crisp gameplay tips (100% ASCII).

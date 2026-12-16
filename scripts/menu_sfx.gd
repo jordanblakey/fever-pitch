@@ -45,8 +45,8 @@ func _ready() -> void:
 	_sfx_antibody = _make_seq([587.33, 880.0, 1174.66], 0.065, 0.075)
 	# Loud triumphant pop + bright fanfare burst when an entire strain leaves the Petri dish!
 	_sfx_eradicated = _make_seq([440.0, 659.25, 880.0, 1318.5], 0.07, 0.14)
-	_sfx_stage_clear = _make_seq([523.25, 659.25, 783.99, 1046.5], 0.085, 0.075)
-	_sfx_game_over = _make_seq([392.0, 329.63, 261.63, 196.0], 0.095, 0.07)
+	_sfx_stage_clear = _make_clear_jingle(0.13)
+	_sfx_game_over = _make_overflow_jingle(0.14)
 
 	# Small pool so rapid hover/gameplay sounds never cut off the previous blip.
 	for i in range(6):
@@ -288,6 +288,96 @@ func _make_chime(freq_a: float, freq_b: float, duration: float, volume: float) -
 		var env: float = minf(1.0, t * 20.0) * pow(1.0 - t, 1.5)
 		var sample: float = sin(phase) * env * volume
 		var val: int = clampi(int(sample * 32767.0), -32768, 32767)
+		data.encode_s16(i * 2, val)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _make_clear_jingle(volume: float) -> AudioStreamWAV:
+	# Joyful ~1.55s ascending fanfare mirroring the overflow sting!
+	var notes: Array = [
+		[0.00, 0.14, 523.25, 523.25],   # C5
+		[0.14, 0.14, 659.25, 659.25],   # E5
+		[0.28, 0.16, 783.99, 783.99],   # G5
+		[0.46, 0.18, 880.00, 987.77],   # A5 -> B5 pickup
+		[0.66, 0.88, 1046.50, 1046.50], # Soaring C6 triumph sustain!
+	]
+	var total_sec: float = 1.60
+	var total_samples: int = int(total_sec * float(SAMPLE_RATE))
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	var phase_a: float = 0.0
+	var phase_h: float = 0.0
+	var phase_b: float = 0.0
+
+	for i in range(total_samples):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var sample: float = 0.0
+		for n in notes:
+			var start_t: float = float(n[0])
+			var dur: float = float(n[1])
+			if t >= start_t and t < start_t + dur:
+				var u: float = (t - start_t) / dur
+				var f: float = lerpf(float(n[2]), float(n[3]), u)
+				if start_t >= 0.65:
+					f *= 1.0 + sin(u * PI * 9.0) * 0.009 # bright celebratory vibrato
+				phase_a += TAU * f / float(SAMPLE_RATE)
+				phase_h += TAU * (f * 0.74915) / float(SAMPLE_RATE) # warm fifth below on sustain
+				phase_b += TAU * (f * 0.5) / float(SAMPLE_RATE)
+				var env: float = minf(1.0, u * 30.0) * pow(1.0 - u, 1.05)
+				var bright: float = sin(phase_a) * 0.68 + sin(phase_a * 2.0) * 0.18
+				var harm: float = sin(phase_h) * (0.28 if start_t >= 0.65 else 0.0)
+				sample += (bright * 0.58 + harm + sin(phase_b) * 0.24) * env
+		var val: int = clampi(int(sample * volume * 32767.0), -32768, 32767)
+		data.encode_s16(i * 2, val)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _make_overflow_jingle(volume: float) -> AudioStreamWAV:
+	# Dramatic ~1.55s descending "Oh no!" overflow sting with a drooping final note.
+	var notes: Array = [
+		[0.00, 0.22, 587.33, 587.33], # D5
+		[0.24, 0.22, 554.37, 554.37], # C#5
+		[0.48, 0.24, 523.25, 523.25], # C5
+		[0.74, 0.78, 440.00, 392.00], # A4 -> drooping down to G4!
+	]
+	var total_sec: float = 1.60
+	var total_samples: int = int(total_sec * float(SAMPLE_RATE))
+	var data := PackedByteArray()
+	data.resize(total_samples * 2)
+	var phase_a: float = 0.0
+	var phase_b: float = 0.0
+	var phase_sub: float = 0.0
+
+	for i in range(total_samples):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var sample: float = 0.0
+		for n in notes:
+			var start_t: float = float(n[0])
+			var dur: float = float(n[1])
+			if t >= start_t and t < start_t + dur:
+				var u: float = (t - start_t) / dur
+				var f: float = lerpf(float(n[2]), float(n[3]), u * u)
+				if start_t >= 0.7:
+					f *= 1.0 + sin(u * PI * 7.0) * 0.012 # subtle despairing vibrato on final sigh
+				phase_a += TAU * f / float(SAMPLE_RATE)
+				phase_b += TAU * (f * 0.5) / float(SAMPLE_RATE)
+				phase_sub += TAU * (f * 0.25) / float(SAMPLE_RATE)
+				var env: float = minf(1.0, u * 28.0) * pow(1.0 - u, 1.15)
+				var lead: float = sin(phase_a) * 0.65 + (0.28 if sin(phase_a) >= 0.0 else -0.28)
+				sample += (lead * 0.55 + sin(phase_b) * 0.30 + sin(phase_sub) * 0.22) * env
+		var val: int = clampi(int(sample * volume * 32767.0), -32768, 32767)
 		data.encode_s16(i * 2, val)
 
 	var wav := AudioStreamWAV.new()

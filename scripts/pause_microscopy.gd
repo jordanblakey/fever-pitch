@@ -23,6 +23,7 @@ class SpecimenDrawer extends Node2D:
 		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0)
 
 var _active: bool = false
+var _rapid_swarm: bool = false
 var _fade: float = 0.0
 var _pause_elapsed: float = 0.0
 var _halo_textures: Array[GradientTexture2D] = []
@@ -103,14 +104,16 @@ func _make_specimen_nodes(shape: int, color_idx: int, radius: float, phase: floa
 	}
 
 
-func set_active(active: bool) -> void:
-	if active and not _active:
-		# Every pause starts fresh with specimens drifting lazily in from off-screen!
+func set_active(active: bool, rapid_swarm: bool = false) -> void:
+	if active and (not _active or _rapid_swarm != rapid_swarm):
+		# Every pause/overflow starts fresh with specimens drifting in from off-screen!
+		_rapid_swarm = rapid_swarm
 		_pause_elapsed = 0.0
 		_reset_offscreen()
 	elif not active:
 		# Hide immediately on unpause so giant viruses never briefly flash unblurred.
 		_fade = 0.0
+		_rapid_swarm = false
 		visible = false
 	_active = active
 
@@ -198,9 +201,10 @@ func _reset_offscreen() -> void:
 		halo.texture = _halo_textures[node.color_idx]
 		halo.scale = Vector2.ONE * ((node.radius * 3.2) / 64.0)
 
-		# Staggered wave entrance: first few arrive quickly, then more multiply in over ~22s.
+		# Staggered wave entrance: rapid outbreak on Game Over, gradual colony on Pause.
 		var t_idx: float = float(i) / float(maxi(1, _drifters.size() - 1))
-		d["delay"] = pow(t_idx, 1.35) * 20.0 + _rng.randf_range(0.0, 1.4)
+		var wave_span: float = 5.5 if _rapid_swarm else 20.0
+		d["delay"] = pow(t_idx, 1.35) * wave_span + _rng.randf_range(0.0, 0.5 if _rapid_swarm else 1.4)
 		d["phase"] = _rng.randf_range(0.0, TAU)
 		d["phase_speed"] = _rng.randf_range(0.24, 0.58)
 		d["brown_vel"] = Vector2.ZERO
@@ -232,7 +236,7 @@ func _reset_offscreen() -> void:
 			if not overlaps:
 				break
 		var target_pt := Vector2(_rng.randf_range(160.0, vp.x - 160.0), _rng.randf_range(110.0, vp.y - 110.0))
-		var speed: float = _rng.randf_range(14.0, 30.0)
+		var speed: float = _rng.randf_range(34.0, 62.0) if _rapid_swarm else _rng.randf_range(14.0, 30.0)
 		d["pos"] = start_pos
 		d["vel"] = (target_pt - start_pos).normalized() * speed
 		group.position = start_pos

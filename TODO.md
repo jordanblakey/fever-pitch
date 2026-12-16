@@ -4,6 +4,7 @@
 Given what you now know about the  game and its visual style and gameplay and theme, create 10 better cover art comps for itch.io. store in a top level marketing folder.
 See if there's a way to headlessly create screenshots of the game in different states, highlighting different mechanics and visual features. Create 20 screenshots, store in a top level marketing folder
 Toggle switches are pixelated - need to make them scale properly.
+b button/esc to close menu.
 
 ## P0 — Critical / Bugs
 
@@ -26,10 +27,6 @@ Toggle switches are pixelated - need to make them scale properly.
   - Direction for real melodies: favorites are **Night Shift (2)**, **Petri Party (4)**, and **Fever Dream (5)**. Lean cooler/moodier rather than overly sweet; break away from repetitive arpeggios and walking-upward chord progressions.
 - [ ] **Cover / key art polish + screenshots** — *Effort: M | Value: High*
   - Iterate on [itch_cover.png](store/itch_cover.png) (`630x500`) and grab 3–5 fresh screenshots for `jordanblakey/fever-pitch`.
-- [ ] **Eliminated color stops spawning in new pills** — *Effort: S | Value: Medium (Design Decision / Playtest)*
-  - When all viruses of a color are eradicated, stop spawning that color in new capsules (check `eradicated_colors` in `board.gd`). Evaluate pros/cons and playtest late-game balance.
-- [ ] **Strain-relevant general notes + section header on clipboard** — *Effort: S | Value: Medium*
-  - Make `MicroFacts.get_science_for_level()` align with the level's featured strain where possible, and add a small subheader to contrast with `LAB NOTE` (e.g., `FIELD NOTE`, `CASE NOTE`, `CHART NOTE`, `BIO BRIEF`).
 
 ## P3 — Strategy / Discussion
 
@@ -37,6 +34,8 @@ Toggle switches are pixelated - need to make them scale properly.
 
 ## Done
 
+- [x] **Strain-relevant Field Notes + header on clipboard** — expanded `MicroFacts.SCIENCE_NOTES` to 20 dedicated notes aligned 1:1 with `NOTES[0..19]` and added the `FIELD NOTE` section header above `NoteScience` in `scenes/main.tscn`.
+- [x] **Eliminated color stops spawning in new pills** — `_pick_live_color()` in `scripts/board.gd` excludes `eradicated_colors` when rolling new capsules and immediately rerolls any eradicated half waiting in the Next preview.
 - [x] **WebGL freeze on Level 6 (itch.io HTML5 build)** — resolved by Flyweight `StyleBoxFlat` caching (eliminating ~300/sec allocations) and confirmed fixed in itch.io WebGL QA; also optimized `CanvasGroup` bokeh (9-tap, no mipmaps) for WebGL2 performance.
 - [x] **Immediate held move/drop on capsule fall start** — `_sync_held_input_on_fall_start()` in `scripts/board.gd` responds immediately to held left/right/soft-drop when entering `FALLING`.
 - [x] **Steam release brainstorm** — discussed Steam viability & positioning; decided to prioritize making cool, gimmick-free games (no forced roguelite layer) and finish polish first.
