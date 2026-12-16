@@ -221,7 +221,20 @@ func _process(delta: float) -> void:
 			else:
 				_pump_interstitial_job(9000)
 		return
-	if DisplayServer.get_name() == "headless" or _in_title_mode or _current_idx < 0:
+	if DisplayServer.get_name() == "headless":
+		return
+
+	# While sitting on the title screen, silently pre-bake the first enabled track
+	# and both interstitials at a gentle 2.5ms/frame budget so gameplay starts with 0ms audio delay!
+	if _in_title_mode:
+		var first_track: int = _find_first_enabled_track()
+		if first_track >= 0 and not _is_track_fully_cached(first_track):
+			_pump_synth_job(first_track, 2500)
+		elif _synth_job.is_empty():
+			_pump_interstitial_job(2500)
+		return
+
+	if _current_idx < 0:
 		return
 	if not GameConstants.music_enabled or not GameConstants.enabled_bgm_tracks[_current_idx]:
 		return
@@ -617,6 +630,23 @@ func _advance_section() -> void:
 		_play_next_enabled()
 		return
 	_play_current_section(true)
+
+
+func _find_first_enabled_track() -> int:
+	for i in range(TRACKS.size()):
+		if GameConstants.enabled_bgm_tracks[i]:
+			return i
+	return -1
+
+
+func _is_track_fully_cached(track_idx: int) -> bool:
+	if not _section_cache.has(track_idx):
+		return false
+	var cache: Dictionary = _section_cache[track_idx]
+	for key in SECTION_KEYS:
+		if not cache.has(key):
+			return false
+	return true
 
 
 func _play_next_enabled() -> void:
@@ -1040,7 +1070,24 @@ func _synth_title_ambient() -> AudioStreamWAV:
 	var data := PackedByteArray()
 	data.resize(total_samples * 2)
 
-	var phase_l: float = 0.0
+	# Pre-warm the delay line with the last ~2.5s of pings so the reverb tail wraps seamlessly across t=0.
+	var warm_samples: int = int(2.5 * float(SAMPLE_RATE))
+	for ws in range(total_samples - warm_samples, total_samples):
+		var wt: float = float(ws) / float(SAMPLE_RATE)
+		var wping: float = 0.0
+		for dr in drops:
+			var wdt: float = wt - float(dr[0])
+			if wdt < 0.0:
+				wdt += duration_sec
+			if wdt >= 0.0 and wdt < 2.8:
+				var wf: float = float(dr[1])
+				var wenv: float = minf(wdt * 45.0, 1.0) * exp(-wdt * 2.1)
+				wping += (sin(TAU * wf * wdt) + sin(TAU * wf * 2.0 * wdt) * 0.22) * wenv * 0.20
+		delay_buf[d_idx] = wping + delay_buf[d_idx] * 0.52
+		d_idx = (d_idx + 1) % delay_len
+
+	var mix := PackedFloat32Array()
+	mix.resize(total_samples)
 	for s in range(total_samples):
 		var t: float = float(s) / float(SAMPLE_RATE)
 		var lfo_a: float = 0.55 + 0.45 * sin(TAU * t / duration_sec)
@@ -1063,8 +1110,17 @@ func _synth_title_ambient() -> AudioStreamWAV:
 		var delayed: float = delay_buf[d_idx]
 		delay_buf[d_idx] = ping + delayed * 0.52
 		d_idx = (d_idx + 1) % delay_len
-		var v: float = clampf((drone + lp_air * 0.09 + ping + delayed * 0.55) * 0.34, -0.95, 0.95)
-		data.encode_s16(s * 2, int(v * 32767.0))
+		mix[s] = (drone + lp_air * 0.09 + ping + delayed * 0.55) * 0.34
+
+	# Tiny 128-sample equal-power crossfade across the seam so even filtered air noise has zero chirp.
+	var cf: int = 128
+	for k in range(cf):
+		var u: float = float(k) / float(cf)
+		var blended: float = lerpf(mix[total_samples - cf + k], mix[k], u)
+		mix[k] = blended
+
+	for s in range(total_samples):
+		data.encode_s16(s * 2, int(clampf(mix[s], -0.95, 0.95) * 32767.0))
 
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
