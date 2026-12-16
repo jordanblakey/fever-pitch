@@ -390,7 +390,6 @@ func _process(delta: float) -> void:
 	_update_fx(delta)
 
 	if state == GameConstants.State.PAUSED:
-		queue_redraw()
 		return
 
 	# Gentle fever cooling outside active clears.
