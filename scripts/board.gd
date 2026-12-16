@@ -1988,18 +1988,15 @@ func _draw_action_lines() -> void:
 func _draw_particles() -> void:
 	for p in particles:
 		var t: float = 1.0 - clampf(p["life"] / p["max_life"], 0.0, 1.0)
-		var inv: float = 1.0 - t
-		var ease_out: float = 1.0 - pow(inv, 2.5)
 		var pos: Vector2 = p["pos"]
-		var r: float = lerpf(float(p["r_start"]), float(p["r_end"]), ease_out)
 		var col: Color = p["color"]
 		var light: Color = p["light"]
 		GameConstants.draw_soap_pop(
 			self,
 			pos,
 			t,
-			float(p["start_r"]),
-			float(p["end_r"]),
+			float(p["r_start"]),
+			float(p["r_end"]),
 			col,
 			light,
 			int(p["droplets"]),
