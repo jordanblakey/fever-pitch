@@ -286,6 +286,11 @@ func _input(event: InputEvent) -> void:
 			MenuSfx.play_back()
 			_show_pause_view(PauseView.MENU)
 			get_viewport().set_input_as_handled()
+	elif pause_view == PauseView.MENU:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			board.toggle_pause()
+			get_viewport().set_input_as_handled()
 
 
 func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, _chain: int) -> void:
@@ -578,8 +583,11 @@ func _make_toggle_texture(is_on: bool) -> Texture2D:
 <rect x="1" y="1" width="56" height="28" rx="14" ry="14" fill="%s" stroke="%s" stroke-width="2"/>
 <circle cx="%s" cy="15" r="10.5" fill="#fafcff"/>
 </svg>""" % [track, border, knob_x]
+	var dpi_tex := DPITexture.create_from_string(svg, 1.0)
+	if dpi_tex != null:
+		return dpi_tex
 	var img := Image.new()
-	img.load_svg_from_string(svg, 1.0)
+	img.load_svg_from_string(svg, 2.0)
 	return ImageTexture.create_from_image(img)
 
 

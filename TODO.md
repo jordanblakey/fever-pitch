@@ -1,11 +1,5 @@
 # Fever Pitch — TODO
 
-## Triage
-Given what you now know about the  game and its visual style and gameplay and theme, create 10 better cover art comps for itch.io. store in a top level marketing folder.
-See if there's a way to headlessly create screenshots of the game in different states, highlighting different mechanics and visual features. Create 20 screenshots, store in a top level marketing folder
-Toggle switches are pixelated - need to make them scale properly.
-b button/esc to close menu.
-
 ## P0 — Critical / Bugs
 
 *(All P0 items completed!)*
@@ -25,8 +19,10 @@ b button/esc to close menu.
 - [ ] **Background music composition polish** — *Effort: M–L | Value: High*
   - Placeholder system is live (`scripts/music_manager.gd`): 5-stem locked-pitch Fever layering (`0% / 25% / 50% / 75% / 100%`), Tracklist submenu, ambient title soundscape, and *"So Clean"* clear interstitial.
   - Direction for real melodies: favorites are **Night Shift (2)**, **Petri Party (4)**, and **Fever Dream (5)**. Lean cooler/moodier rather than overly sweet; break away from repetitive arpeggios and walking-upward chord progressions.
-- [ ] **Cover / key art polish + screenshots** — *Effort: M | Value: High*
-  - Iterate on [itch_cover.png](store/itch_cover.png) (`630x500`) and grab 3–5 fresh screenshots for `jordanblakey/fever-pitch`.
+- [ ] **Cover / key art polish + 10 itch.io comps** — *Effort: M | Value: High*
+  - Create 10 stronger cover art comps tailored to *Fever Pitch*'s style, gameplay, and microbiology theme; store in top-level `marketing/`.
+- [ ] **Automated gameplay screenshots (20 shots)** — *Effort: M | Value: High*
+  - Explore headless/offscreen or automated capture across game states (title, early/late levels, Fever, Antibody, Spin Lab, Pause colony, Stage Clear, Overflow) and save 20 shots to top-level `marketing/`.
 
 ## P3 — Strategy / Discussion
 
@@ -34,6 +30,8 @@ b button/esc to close menu.
 
 ## Done
 
+- [x] **Crisp HiDPI toggle switches** — switched `_make_toggle_texture()` in `scripts/main.gd` to `DPITexture.create_from_string()` (with 2× SVG fallback) so toggles stay razor-sharp at any display scale.
+- [x] **B button / Esc closes Pause menu** — added `PauseView.MENU` `ui_cancel` handling in `scripts/main.gd` to unpause cleanly.
 - [x] **Strain-relevant Field Notes + header on clipboard** — expanded `MicroFacts.SCIENCE_NOTES` to 20 dedicated notes aligned 1:1 with `NOTES[0..19]` and added the `FIELD NOTE` section header above `NoteScience` in `scenes/main.tscn`.
 - [x] **Eliminated color stops spawning in new pills** — `_pick_live_color()` in `scripts/board.gd` excludes `eradicated_colors` when rolling new capsules and immediately rerolls any eradicated half waiting in the Next preview.
 - [x] **WebGL freeze on Level 6 (itch.io HTML5 build)** — resolved by Flyweight `StyleBoxFlat` caching (eliminating ~300/sec allocations) and confirmed fixed in itch.io WebGL QA; also optimized `CanvasGroup` bokeh (9-tap, no mipmaps) for WebGL2 performance.

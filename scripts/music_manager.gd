@@ -38,7 +38,7 @@ const SECTION_KEYS: Array[String] = [
 const TRACKS: Array[Dictionary] = [
 	{
 		"name": "Bedside Boogie",
-		"bpm": 118.0,
+		"bpm": 94.0,
 		"wave": "square",
 		"volume": 0.22,
 		"roots_verse": [130.81, 146.83, 164.81, 196.00], # C - Dm - Em - G
@@ -72,7 +72,7 @@ const TRACKS: Array[Dictionary] = [
 	},
 	{
 		"name": "Code Blue",
-		"bpm": 130.0,
+		"bpm": 94.0,
 		"wave": "saw",
 		"volume": 0.19,
 		"roots_verse": [82.41, 82.41, 98.00, 110.00], # Em - Em - G - A
@@ -89,7 +89,7 @@ const TRACKS: Array[Dictionary] = [
 	},
 	{
 		"name": "Petri Party",
-		"bpm": 124.0,
+		"bpm": 94.0,
 		"wave": "square",
 		"volume": 0.21,
 		"roots_verse": [174.61, 130.81, 146.83, 116.54], # F - C - Dm - Bb
@@ -106,7 +106,7 @@ const TRACKS: Array[Dictionary] = [
 	},
 	{
 		"name": "Fever Dream",
-		"bpm": 126.0,
+		"bpm": 94.0,
 		"wave": "saw",
 		"volume": 0.19,
 		"roots_verse": [146.83, 130.81, 116.54, 130.81], # Dm - C - Bb - C

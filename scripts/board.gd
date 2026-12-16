@@ -777,6 +777,7 @@ func _check_eradicated_strains() -> void:
 	for c in range(3):
 		if counts[c] == 0 and not eradicated_colors[c]:
 			eradicated_colors[c] = true
+			_clear_color_pills_from_board(c)
 			if not next_is_antibody and (next_color_a == c or next_color_b == c):
 				if next_color_a == c:
 					next_color_a = _pick_live_color()
@@ -786,6 +787,25 @@ func _check_eradicated_strains() -> void:
 			strain_eradicated.emit(c)
 			MenuSfx.play_strain_eradicated()
 			shake_strength = maxf(shake_strength, 10.0)
+
+
+func _clear_color_pills_from_board(color_idx: int) -> void:
+	var detached_pairs: Dictionary = {}
+	for r in range(GameConstants.ROWS):
+		for col in range(GameConstants.COLS):
+			var cell: Dictionary = grid[r][col]
+			var kind: int = int(cell["kind"])
+			if (kind == GameConstants.CellKind.HALF or kind == GameConstants.CellKind.SINGLE) and int(cell["color"]) == color_idx:
+				if kind == GameConstants.CellKind.HALF and int(cell["pair_id"]) > 0:
+					detached_pairs[int(cell["pair_id"])] = true
+				grid[r][col] = _make_empty_cell()
+				_spawn_pop_particles(_cell_center(col, r), color_idx, false)
+	if not detached_pairs.is_empty():
+		for r in range(GameConstants.ROWS):
+			for col in range(GameConstants.COLS):
+				var cell: Dictionary = grid[r][col]
+				if cell["kind"] == GameConstants.CellKind.HALF and detached_pairs.has(int(cell["pair_id"])):
+					grid[r][col] = {"kind": GameConstants.CellKind.SINGLE, "color": cell["color"], "pair_id": 0}
 
 
 func _check_matches_or_spawn() -> void:
