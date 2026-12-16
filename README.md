@@ -14,10 +14,6 @@ Match 4 or more capsules and viruses of the same color horizontally or verticall
 
 *(Interactive HTML/SVG manual mockup: [`marketing/manual_page_01_gameplay.html`](marketing/manual_page_01_gameplay.html).)*
 
-## Pathogen Roster
-
-![Human Pathogen Roster](marketing/pathogen_roster_holding_hands.jpeg)
-
 ## Features
 
 - **Fever Meter & Antibody Orb** — Virus clears, chains, and multi-line combos heat the meter (`2×` score at `≥50%`, graduated drop speedup, level-scaled Fever gain). Hit `100%` to earn a single-cell Antibody Orb that clears every cell of the color it touches (target priority: `down → up → left → right`)—or whiffs on empty space.
