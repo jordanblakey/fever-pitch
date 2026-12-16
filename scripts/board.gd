@@ -62,6 +62,8 @@ var last_wall_kick_x: int = 0
 var rot_pivot_right: bool = false
 var state_timer: float = 0.0
 var overflow_fill_timer: float = 0.0
+var overflow_redraw_timer: float = 0.0
+var overflow_filled: bool = false
 var anim_time: float = 0.0
 
 ## Horizontal repeat (DAS/ARR).
@@ -354,7 +356,6 @@ func _process(delta: float) -> void:
 	_update_fx(delta)
 
 	if state == GameConstants.State.PAUSED:
-		queue_redraw()
 		return
 
 	# Gentle fever cooling outside active clears.
@@ -365,6 +366,11 @@ func _process(delta: float) -> void:
 	match state:
 		GameConstants.State.GAME_OVER:
 			_process_overflow_fill(delta)
+			overflow_redraw_timer += delta
+			if overflow_redraw_timer >= 0.033: # ~30 Hz keeps the blurred bottle silky while staying at 60 FPS!
+				overflow_redraw_timer = 0.0
+				queue_redraw()
+			return
 		GameConstants.State.THROWING:
 			throw_timer += delta
 			if throw_timer >= THROW_DURATION:
@@ -1111,7 +1117,9 @@ func _process_overflow_fill(delta: float) -> void:
 				"pair_id": 0,
 			}
 			_spawn_pop_particles(_cell_center(c_pick, r), col_pick, false)
+			overflow_filled = false
 			return
+	overflow_filled = true
 
 
 func _set_state(new_state: GameConstants.State) -> void:
@@ -1122,6 +1130,8 @@ func _set_state(new_state: GameConstants.State) -> void:
 		arr_timer = 0.0
 	if new_state == GameConstants.State.GAME_OVER:
 		overflow_fill_timer = 0.0
+		overflow_redraw_timer = 0.0
+		overflow_filled = false
 	_panic_dirty = true
 	state = new_state
 	if new_state == GameConstants.State.FALLING and prev_state != GameConstants.State.PAUSED:

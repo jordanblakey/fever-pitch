@@ -79,28 +79,20 @@ func _make_specimen_nodes(shape: int, color_idx: int, radius: float, phase: floa
 	halo.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	add_child(halo)
 
-	var group := CanvasGroup.new()
-	group.use_mipmaps = false
-	group.fit_margin = 22.0
-	group.clear_margin = 22.0
-	var grp_mat := ShaderMaterial.new()
-	grp_mat.shader = GROUP_BOKEH_SHADER
-	grp_mat.set_shader_parameter("blur_amount", 0.0)
-	grp_mat.set_shader_parameter("opacity", 0.0)
-	group.material = grp_mat
-	add_child(group)
-
+	# Plain Node2D (0 offscreen CanvasGroup render targets!) — the frosted Overlay
+	# already blurs this entire layer smoothly, giving a massive WebGL2 & Desktop speedup!
 	var drawer := SpecimenDrawer.new()
 	drawer.shape = shape
 	drawer.color_idx = color_idx
 	drawer.radius = radius
 	drawer.phase = phase
-	group.add_child(drawer)
+	drawer.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(drawer)
 
 	return {
 		"halo": halo,
-		"group": group,
-		"group_mat": grp_mat,
+		"group": drawer,
+		"group_mat": null,
 		"node": drawer,
 	}
 
@@ -189,7 +181,7 @@ func _reset_offscreen() -> void:
 		var d: Dictionary = _drifters[i]
 		var node: SpecimenDrawer = d["node"]
 		var halo: Sprite2D = d["halo"]
-		var group: CanvasGroup = d["group"]
+		var group: Node2D = d["group"]
 		if has_round:
 			var pick_slot: int = _featured_slot if (i % 2 == 0) else _rng.randi_range(0, _round_strains.size() - 1)
 			var s: Dictionary = _round_strains[pick_slot]
@@ -247,7 +239,7 @@ func _reset_offscreen() -> void:
 		var idx: int = int(c["idx"])
 		var node: SpecimenDrawer = c["node"]
 		var halo: Sprite2D = c["halo"]
-		var group: CanvasGroup = c["group"]
+		var group: Node2D = c["group"]
 		if has_round:
 			var pick_slot: int = _featured_slot if idx < 2 else (idx - 1) % _round_strains.size()
 			var s: Dictionary = _round_strains[pick_slot]
@@ -377,15 +369,12 @@ func _process(delta: float) -> void:
 		_redraw_timer = 0.0
 		do_redraw = true
 
-	# 3. Apply transforms, halos, and visibility (skip per-specimen bokeh since the frosted
-	# Overlay already runs a full-screen separable Gaussian blur directly over this layer!).
+	# 3. Apply transforms, halos, and visibility (direct modulate.a — 0 offscreen FBOs!).
 	for d in _drifters:
 		var node: SpecimenDrawer = d["node"]
-		var group: CanvasGroup = d["group"]
 		var halo: Sprite2D = d["halo"]
-		var grp_mat: ShaderMaterial = d["group_mat"]
 		var active_now: bool = (_pause_elapsed >= float(d["delay"]))
-		group.visible = active_now
+		node.visible = active_now
 		halo.visible = active_now
 		if not active_now:
 			continue
@@ -394,9 +383,9 @@ func _process(delta: float) -> void:
 		var bump: float = float(d["bump"])
 
 		halo.position = pos
-		group.position = pos
+		node.position = pos
 		var squash: float = 1.0 + sin(bump * PI * 2.0) * 0.05 * bump
-		group.scale = Vector2(squash, 1.0 / squash)
+		node.scale = Vector2(squash, 1.0 / squash)
 		node.rotation = float(d["rot"])
 		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
 		node.flare = 1.0 + sin(node.phase) * 0.04
@@ -404,21 +393,21 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
+		var focus_scale: float = lerpf(1.06, 0.93, defocus)
+		node.scale = Vector2(squash * focus_scale, (1.0 / squash) * focus_scale)
+		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0) * focus_scale
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
-		grp_mat.set_shader_parameter("blur_amount", 0.0)
-		grp_mat.set_shader_parameter("opacity", alpha)
+		node.modulate = Color(1.0, 1.0, 1.0, alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.38))
 
-	# 4. Corner hero specimens with gentle Brownian tumble (frosted overlay handles blur).
+	# 4. Corner hero specimens with gentle Brownian tumble.
 	for c in _corners:
 		var node: SpecimenDrawer = c["node"]
-		var group: CanvasGroup = c["group"]
 		var halo: Sprite2D = c["halo"]
-		var grp_mat: ShaderMaterial = c["group_mat"]
 		var delay: float = float(c["delay"])
 		var active_now: bool = (_pause_elapsed >= delay)
-		group.visible = active_now
+		node.visible = active_now
 		halo.visible = active_now
 		if not active_now:
 			continue
@@ -434,7 +423,7 @@ func _process(delta: float) -> void:
 		var bob := Vector2(sin(phase * 0.9) * 10.0, cos(phase * 0.7) * 8.0) * glide
 		var pos: Vector2 = c["out_pos"].lerp(c["in_pos"], glide) + bob
 		halo.position = pos
-		group.position = pos
+		node.position = pos
 		node.rotation = float(c["rot"])
 		node.phase = phase
 		node.flare = 1.0 + sin(phase) * 0.045
@@ -442,8 +431,10 @@ func _process(delta: float) -> void:
 			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
+		var focus_scale: float = lerpf(1.06, 0.93, defocus)
+		node.scale = Vector2.ONE * focus_scale
+		halo.scale = Vector2.ONE * ((node.radius * 3.4) / 64.0) * focus_scale
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
-		grp_mat.set_shader_parameter("blur_amount", 0.0)
-		grp_mat.set_shader_parameter("opacity", alpha)
+		node.modulate = Color(1.0, 1.0, 1.0, alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.44))

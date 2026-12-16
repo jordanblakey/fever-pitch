@@ -1,8 +1,47 @@
 extends CanvasLayer
 
-## Lightweight FPS counter overlay shown only when GameConstants.is_debug_menu_enabled() is true.
+## Lightweight FPS counter + sparkline overlay shown only when GameConstants.is_debug_menu_enabled() is true.
+
+class Sparkline extends Control:
+	var samples: Array[float] = []
+	const MAX_SAMPLES: int = 48
+
+	func push_sample(fps: float) -> void:
+		samples.append(clampf(fps, 0.0, 90.0))
+		if samples.size() > MAX_SAMPLES:
+			samples.pop_front()
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 4.0 or h < 4.0:
+			return
+		# Subtle 60 FPS reference line.
+		var y60: float = h - (60.0 / 75.0) * h
+		draw_line(Vector2(0.0, y60), Vector2(w, y60), Color(0.55, 0.65, 0.85, 0.25), 1.0)
+		if samples.size() < 2:
+			return
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var denom: float = float(MAX_SAMPLES - 1)
+		var x_offset: float = float(MAX_SAMPLES - samples.size())
+		for i in range(samples.size()):
+			var v: float = samples[i]
+			var x: float = ((float(i) + x_offset) / denom) * w
+			var y: float = clampf(h - (v / 75.0) * h, 1.0, h - 1.0)
+			pts.append(Vector2(x, y))
+			if v >= 55.0:
+				cols.append(Color(0.45, 0.95, 0.62, 0.92))
+			elif v >= 35.0:
+				cols.append(Color(1.0, 0.84, 0.36, 0.92))
+			else:
+				cols.append(Color(1.0, 0.42, 0.48, 0.92))
+		for i in range(pts.size() - 1):
+			draw_line(pts[i], pts[i + 1], cols[i + 1], 1.5, true)
 
 var _label: Label
+var _spark: Sparkline
 var _timer: float = 0.0
 
 
@@ -24,29 +63,43 @@ func _ready() -> void:
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(999)
 	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 3.0
-	style.content_margin_bottom = 3.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
 	panel.add_theme_stylebox_override("panel", style)
+
+	var hbox := HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_theme_constant_override("separation", 8)
 
 	_label = Label.new()
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.custom_minimum_size = Vector2(54.0, 0.0)
 	_label.add_theme_font_size_override("font_size", 13)
 	_label.text = "-- FPS"
-	panel.add_child(_label)
+	hbox.add_child(_label)
+
+	_spark = Sparkline.new()
+	_spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spark.custom_minimum_size = Vector2(64.0, 18.0)
+	hbox.add_child(_spark)
+
+	panel.add_child(hbox)
 	add_child(panel)
 
 
 func _process(delta: float) -> void:
 	_timer += delta
-	if _timer < 0.25:
+	if _timer < 0.35:
 		return
 	_timer = 0.0
-	var fps: int = int(Engine.get_frames_per_second())
-	_label.text = "%d FPS" % fps
-	if fps >= 55:
+	var fps: float = Engine.get_frames_per_second()
+	var fps_i: int = int(fps)
+	_label.text = "%d FPS" % fps_i
+	if fps_i >= 55:
 		_label.add_theme_color_override("font_color", Color(0.45, 0.95, 0.62))
-	elif fps >= 35:
+	elif fps_i >= 35:
 		_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
 	else:
 		_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.48))
+	_spark.push_sample(fps)
