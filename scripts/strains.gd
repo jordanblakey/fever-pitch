@@ -88,7 +88,7 @@ static func compute_motion(anim_time: float, seed_offset: int, personality: int,
 		# Game Over smug bounce.
 		phase = base_phase * 6.5
 		bob = sin(phase) * 2.6
-		squash = 1.0 + sin(phase * 2.0) * 0.10
+		squash = 1.0 + sin(phase * 2.0) * 0.085
 		flare = 1.06
 	else:
 		match personality:
@@ -154,35 +154,48 @@ static func draw_shape(
 	shape: int,
 	phase: float,
 	flare: float,
-	emote: int = 0
+	emote: int = 0,
+	seamless: bool = false
 ) -> void:
 	match shape:
-		0: # Corona (round sphere + 8 club spikes + coiled RNA ring)
+		0: # Corona (round sphere + 8 waving club spikes + writhing inner RNA ring)
 			for i in range(8):
-				var a: float = float(i) * (TAU / 8.0) + sin(phase * 0.45) * (0.28 if emote == 1 else 0.14)
+				var spike_wobble: float = sin((phase if seamless else phase * 0.45) + float(i) * (TAU / 8.0))
+				var spike_ext: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 4.0)) * 0.06
+				var a: float = float(i) * (TAU / 8.0) + spike_wobble * (0.20 if emote == 1 else 0.11)
 				var dir := Vector2(cos(a), sin(a))
-				var tip: Vector2 = pos + dir * (r * 1.18 * flare)
+				var tip: Vector2 = pos + dir * (r * 1.16 * flare * spike_ext)
 				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(2.0, r * 0.22), false)
 				canvas.draw_circle(tip, r * 0.30, dark)
 				canvas.draw_circle(tip, r * 0.20, col)
 			canvas.draw_circle(pos, r, dark)
 			canvas.draw_circle(pos, r * 0.85, col)
-			canvas.draw_arc(pos, r * 0.44, phase * 0.5, phase * 0.5 + PI * 1.45, 32, Color(dark.r, dark.g, dark.b, 0.55), maxf(1.5, r * 0.16))
-			canvas.draw_circle(pos + Vector2(-r * 0.30, -r * 0.32), r * 0.21, Color(light.r, light.g, light.b, 0.65))
+			# Double lipid bilayer membrane & pulsing glowing RNA nucleocapsid core.
+			var bilayer_r: float = r * (0.72 + sin(phase * 2.0) * 0.03)
+			var core_pulse: float = 1.0 + sin(phase * 2.0 + 1.0) * 0.12
+			canvas.draw_arc(pos, bilayer_r, 0.0, TAU, 36, Color(light.r, light.g, light.b, 0.32), maxf(1.2, r * 0.08))
+			canvas.draw_circle(pos, r * 0.56, Color(dark.r, dark.g, dark.b, 0.22))
+			canvas.draw_circle(pos, r * 0.34 * core_pulse, Color(light.r, light.g, light.b, 0.34))
+			var arc_start: float = phase if seamless else phase * 0.5
+			var arc_r: float = r * (0.44 + sin(phase * 2.0) * 0.04)
+			var arc_span: float = PI * (1.35 + sin(phase) * 0.18)
+			canvas.draw_arc(pos, arc_r, arc_start, arc_start + arc_span, 32, Color(dark.r, dark.g, dark.b, 0.55), maxf(1.5, r * 0.16))
 
-		1: # Flu (tilted ovoid + alternating HA triangles & NA T-stalks + 8 RNA dashes)
-			var tilt: float = sin(phase * (1.5 if emote == 1 else 0.7)) * (0.24 if emote == 1 else 0.14)
+		1: # Flu (tilted ovoid + flexing HA/NA stalks + bobbing 8 RNA genome segments)
+			var tilt: float = sin(phase if seamless else phase * (1.5 if emote == 1 else 0.7)) * (0.24 if emote == 1 else 0.14)
 			canvas.draw_set_transform(pos, tilt, Vector2.ONE)
 			var rx: float = r * 1.06
 			var ry: float = r * 0.78
 			for i in range(10):
-				var a: float = float(i) * (TAU / 10.0)
-				var base := Vector2(cos(a) * rx * 0.82, sin(a) * ry * 0.82)
-				var tip := Vector2(cos(a) * (rx + r * 0.42 * flare), sin(a) * (ry + r * 0.42 * flare))
+				var base_a: float = float(i) * (TAU / 10.0)
+				var flex_a: float = base_a + sin(phase + float(i) * (TAU / 5.0)) * 0.10
+				var ext: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 5.0)) * 0.06
+				var base := Vector2(cos(base_a) * rx * 0.82, sin(base_a) * ry * 0.82)
+				var tip := Vector2(cos(flex_a) * (rx + r * 0.40 * flare * ext), sin(flex_a) * (ry + r * 0.40 * flare * ext))
 				canvas.draw_line(base, tip, dark, maxf(1.8, r * 0.18), false)
-				var perp := Vector2(-sin(a), cos(a)) * (r * 0.22)
+				var perp := Vector2(-sin(flex_a), cos(flex_a)) * (r * 0.22)
 				if i % 2 == 0:
-					var out := Vector2(cos(a), sin(a))
+					var out := Vector2(cos(flex_a), sin(flex_a))
 					canvas.draw_colored_polygon(PackedVector2Array([
 						tip + out * (r * 0.18),
 						tip - out * (r * 0.14) + perp,
@@ -193,101 +206,178 @@ static func draw_shape(
 					canvas.draw_line(tip - perp, tip + perp, col, maxf(1.4, r * 0.15), false)
 			var pts := PackedVector2Array()
 			var pts_in := PackedVector2Array()
+			var pts_m1 := PackedVector2Array()
+			var m1_pulse: float = 1.0 + sin(phase * 2.0) * 0.04
 			for i in range(48):
 				var a: float = float(i) * (TAU / 48.0)
 				pts.append(Vector2(cos(a) * rx, sin(a) * ry))
 				pts_in.append(Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.84))
+				pts_m1.append(Vector2(cos(a) * rx * 0.66 * m1_pulse, sin(a) * ry * 0.62 * m1_pulse))
 			canvas.draw_colored_polygon(pts, dark)
 			canvas.draw_colored_polygon(pts_in, col)
-			var seg_col := Color(dark.r, dark.g, dark.b, 0.50)
+			# Translucent inner M1 matrix protein shell framing the 8 wriggling RNA segments.
+			canvas.draw_colored_polygon(pts_m1, Color(light.r, light.g, light.b, 0.28))
+			canvas.draw_circle(Vector2.ZERO, r * (0.36 + sin(phase * 2.0) * 0.04), Color(dark.r, dark.g, dark.b, 0.18))
+			var seg_col := Color(dark.r, dark.g, dark.b, 0.52)
 			for s in range(4):
 				var sx: float = (float(s) - 1.5) * (r * 0.31)
-				canvas.draw_line(Vector2(sx, -r * 0.34), Vector2(sx, -r * 0.06), seg_col, maxf(1.4, r * 0.14), false)
-				canvas.draw_line(Vector2(sx, r * 0.08), Vector2(sx, r * 0.36), seg_col, maxf(1.4, r * 0.14), false)
-			canvas.draw_circle(Vector2(-rx * 0.34, -ry * 0.36), r * 0.20, Color(light.r, light.g, light.b, 0.65))
+				var sy_top: float = sin(phase * 2.0 + float(s) * 1.57) * (r * 0.07)
+				var sy_bot: float = sin(phase * 2.0 + float(s) * 1.57 + 2.1) * (r * 0.07)
+				canvas.draw_line(Vector2(sx, -r * 0.34 + sy_top), Vector2(sx, -r * 0.06 + sy_top), seg_col, maxf(1.4, r * 0.14), false)
+				canvas.draw_line(Vector2(sx, r * 0.08 + sy_bot), Vector2(sx, r * 0.36 + sy_bot), seg_col, maxf(1.4, r * 0.14), false)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		2: # Adeno (faceted icosahedron + long knobbed antenna fibers)
-			var rot: float = phase * (0.35 if emote == 1 else 0.14)
+		2: # Adeno (faceted icosahedron + articulated swaying antenna fibers + clockwork core)
+			var rot: float = (phase / 6.0) if seamless else (phase * (0.35 if emote == 1 else 0.14))
 			var verts := PackedVector2Array()
 			var verts_in := PackedVector2Array()
 			for i in range(6):
 				var a: float = float(i) * (TAU / 6.0) + rot
 				var dir := Vector2(cos(a), sin(a))
-				var tip: Vector2 = pos + dir * (r * 1.30 * flare)
+				var perp := Vector2(-dir.y, dir.x)
+				var sway_phase: float = phase if seamless else (phase + float(i) * (TAU / 6.0))
+				var ext_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i) * (TAU / 3.0))
+				var sway: float = sin(sway_phase) * r * 0.10
+				var ext: float = 1.0 + sin(ext_phase) * 0.055
+				var tip: Vector2 = pos + dir * (r * 1.28 * flare * ext) + perp * sway
 				canvas.draw_line(pos + dir * (r * 0.72), tip, dark, maxf(1.6, r * 0.16), false)
-				canvas.draw_circle(tip, r * 0.21, light)
-				canvas.draw_arc(tip, r * 0.21, 0.0, TAU, 24, dark, 1.1)
+				canvas.draw_circle(tip, r * 0.21, dark)
+				canvas.draw_circle(tip, r * 0.12, col)
 				verts.append(pos + dir * (r * 0.92))
 				verts_in.append(pos + dir * (r * 0.76))
 			canvas.draw_colored_polygon(verts, dark)
 			canvas.draw_colored_polygon(verts_in, col)
+			# Icosahedral triangular facet lattice ribs + pulsing hex DNA core + counter-rotating facet.
+			var rib_col := Color(dark.r, dark.g, dark.b, 0.34)
+			var hex_core := PackedVector2Array()
+			var hex_pulse: float = 1.0 + sin(phase * 2.0) * 0.09
+			for i in range(6):
+				var a: float = float(i) * (TAU / 6.0) + rot
+				canvas.draw_line(pos, pos + Vector2(cos(a), sin(a)) * (r * 0.78), rib_col, maxf(1.2, r * 0.08), false)
+				var a_mid: float = a + (TAU / 12.0)
+				hex_core.append(pos + Vector2(cos(a_mid), sin(a_mid)) * (r * 0.48 * hex_pulse))
+			canvas.draw_colored_polygon(hex_core, Color(light.r, light.g, light.b, 0.30))
 			var tri := PackedVector2Array()
+			var tri_rot: float = (-rot * 2.0) if seamless else (-phase * 0.28)
 			for i in range(3):
-				var a: float = rot + float(i) * (TAU / 3.0) + PI / 3.0
+				var a: float = tri_rot + float(i) * (TAU / 3.0) + PI / 3.0
 				tri.append(pos + Vector2(cos(a), sin(a)) * (r * 0.42))
-			canvas.draw_colored_polygon(tri, Color(dark.r, dark.g, dark.b, 0.30))
-			canvas.draw_circle(pos + Vector2(-r * 0.26, -r * 0.30), r * 0.19, Color(light.r, light.g, light.b, 0.65))
+			canvas.draw_colored_polygon(tri, Color(dark.r, dark.g, dark.b, 0.32))
+			canvas.draw_circle(pos, r * (0.22 + sin(phase * 2.0 + 1.2) * 0.035), Color(light.r, light.g, light.b, 0.36))
 
-		3: # Bullet (Rhabdovirus / Rabies — rounded bullet dome + flat tail + helical coil stripes)
-			var tilt: float = sin(phase * 0.6) * 0.16 - 0.18
+		3: # Bullet (Rhabdovirus / Rabies — seamless bullet dome + crawling helical RNP coils)
+			var tilt: float = sin(phase if seamless else phase * 0.6) * 0.16 - 0.18
 			canvas.draw_set_transform(pos, tilt, Vector2.ONE)
 			var bw: float = r * 1.36 * flare
 			var bh: float = r * 0.78
 			var dome := Vector2(bw * 0.22, 0.0)
 			var tail_x: float = -bw * 0.76
-			canvas.draw_rect(Rect2(tail_x, -bh, dome.x - tail_x, bh * 2.0), dark, true)
-			canvas.draw_circle(dome, bh, dark)
-			canvas.draw_rect(Rect2(tail_x + r * 0.14, -bh + r * 0.14, dome.x - tail_x, (bh - r * 0.14) * 2.0), col, true)
-			canvas.draw_circle(dome, bh - r * 0.14, col)
-			# Helical inner stripes.
-			var stripe_col := Color(dark.r, dark.g, dark.b, 0.45)
-			for s in range(3):
-				var sx: float = tail_x + r * (0.45 + float(s) * 0.40)
-				canvas.draw_line(Vector2(sx, -bh * 0.62), Vector2(sx + r * 0.15, bh * 0.62), stripe_col, maxf(1.6, r * 0.15), false)
-			canvas.draw_circle(dome + Vector2(-r * 0.12, -bh * 0.40), r * 0.18, Color(light.r, light.g, light.b, 0.65))
+			# Build each layer as a single seamless polygon (flat tail + semicircular dome)
+			# so overlapping rect+circle seams never show when drawn semi-transparently.
+			var pad_in: float = r * 0.14
+			var inner_h: float = bh * (0.64 + sin(phase * 2.0) * 0.04)
+			var outer_poly := _bullet_poly(tail_x, dome, bh)
+			var body_poly := _bullet_poly(tail_x + pad_in, dome, bh - pad_in)
+			var sheath_poly := _bullet_poly(tail_x + r * 0.28, dome, inner_h)
+			canvas.draw_colored_polygon(outer_poly, dark)
+			canvas.draw_colored_polygon(body_poly, col)
+			# Translucent inner nucleocapsid sheath & travelling helical RNP coils (Rhabdovirus cryo-EM!).
+			canvas.draw_colored_polygon(sheath_poly, Color(light.r, light.g, light.b, 0.26))
+			var stripe_col := Color(dark.r, dark.g, dark.b, 0.46)
+			var shine_col := Color(light.r, light.g, light.b, 0.34)
+			var scroll: float = fposmod(phase / TAU, 1.0)
+			var step_x: float = r * 0.34
+			for s in range(4):
+				var t_slot: float = (float(s) + scroll) / 4.0
+				var env_a: float = clampf(sin(t_slot * PI) * 1.4, 0.0, 1.0)
+				var sx: float = tail_x + r * 0.26 + (float(s) + scroll) * step_x
+				var lean: float = r * (0.14 + sin(phase + float(s) * 1.57) * 0.04)
+				var s_col := Color(stripe_col.r, stripe_col.g, stripe_col.b, stripe_col.a * env_a)
+				var sh_col := Color(shine_col.r, shine_col.g, shine_col.b, shine_col.a * env_a)
+				canvas.draw_line(Vector2(sx, -bh * 0.56), Vector2(sx + lean, bh * 0.56), s_col, maxf(1.5, r * 0.13), false)
+				canvas.draw_line(Vector2(sx + r * 0.12, -bh * 0.52), Vector2(sx + lean + r * 0.12, bh * 0.52), sh_col, maxf(1.0, r * 0.08), false)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		4: # Berry (Norovirus / Rhinovirus — bumpy scalloped raspberry cluster with dimples)
+		4: # Berry (Norovirus / Rhinovirus — rippling scalloped raspberry lobes + shifting dimples)
+			var berry_rot: float = (sin(phase) * 0.09) if seamless else (phase * 0.12)
 			for i in range(8):
-				var a: float = float(i) * (TAU / 8.0) + phase * 0.12
-				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.64 * flare)
-				canvas.draw_circle(lobe, r * 0.44, dark)
+				var a: float = float(i) * (TAU / 8.0) + berry_rot
+				var ripple: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 4.0)) * 0.07
+				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.64 * flare * ripple)
+				canvas.draw_circle(lobe, r * (0.44 + sin(phase * 2.0 + float(i) * 1.57) * 0.025), dark)
 			for i in range(8):
-				var a: float = float(i) * (TAU / 8.0) + phase * 0.12
-				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.62 * flare)
-				canvas.draw_circle(lobe, r * 0.34, col)
+				var a: float = float(i) * (TAU / 8.0) + berry_rot
+				var ripple: float = 1.0 + sin(phase * 2.0 + float(i) * (TAU / 4.0)) * 0.07
+				var lobe: Vector2 = pos + Vector2(cos(a), sin(a)) * (r * 0.62 * flare * ripple)
+				canvas.draw_circle(lobe, r * (0.34 + sin(phase * 2.0 + float(i) * 1.57) * 0.02), col)
 			canvas.draw_circle(pos, r * 0.68, col)
-			# Cute capsid dimples.
-			for d in [Vector2(-0.22, -0.18), Vector2(0.24, -0.12), Vector2(-0.04, 0.24)]:
-				canvas.draw_circle(pos + d * r, r * 0.15, Color(dark.r, dark.g, dark.b, 0.38))
-			canvas.draw_circle(pos + Vector2(-r * 0.30, -r * 0.30), r * 0.20, Color(light.r, light.g, light.b, 0.65))
+			# Shifting breathing capsid dimples.
+			var dimples := [Vector2(-0.22, -0.18), Vector2(0.24, -0.12), Vector2(-0.04, 0.24)]
+			for d_i in range(dimples.size()):
+				var d: Vector2 = dimples[d_i]
+				var drift := Vector2(sin(phase + float(d_i) * 2.094), cos(phase + float(d_i) * 2.094)) * (r * 0.045)
+				var dr: float = r * (0.15 + sin(phase * 2.0 + float(d_i) * 2.094) * 0.025)
+				canvas.draw_circle(pos + d * r + drift, dr, Color(dark.r, dark.g, dark.b, 0.38))
 
-		5: # Wheel (Rotavirus — concentric double-ring spoked wheel!)
-			var rot: float = phase * (0.45 if emote == 1 else 0.18)
+		5: # Wheel (Rotavirus — rippling spoked wheel + iris-pulsing inner hub)
+			var rot: float = (phase / 8.0) if seamless else (phase * (0.45 if emote == 1 else 0.18))
+			var iris_pulse: float = 1.0 + sin(phase * 2.0) * 0.07
 			canvas.draw_circle(pos, r * 1.05 * flare, dark)
 			canvas.draw_circle(pos, r * 0.90 * flare, col)
-			canvas.draw_circle(pos, r * 0.64, dark)
-			canvas.draw_circle(pos, r * 0.54, light.lerp(col, 0.55))
+			canvas.draw_circle(pos, r * 0.64 * iris_pulse, dark)
+			canvas.draw_circle(pos, r * 0.54 * iris_pulse, light.lerp(col, 0.55))
 			for i in range(8):
 				var a: float = rot + float(i) * (TAU / 8.0)
 				var dir := Vector2(cos(a), sin(a))
-				canvas.draw_line(pos + dir * (r * 0.20), pos + dir * (r * 0.88 * flare), dark, maxf(1.5, r * 0.14), false)
-			canvas.draw_circle(pos, r * 0.26, col)
-			canvas.draw_circle(pos + Vector2(-r * 0.12, -r * 0.12), r * 0.10, Color(light.r, light.g, light.b, 0.8))
+				var sp_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i) * (TAU / 4.0))
+				var sp_ext: float = 0.88 + sin(sp_phase) * 0.04
+				canvas.draw_line(pos + dir * (r * 0.20), pos + dir * (r * sp_ext * flare), dark, maxf(1.5, r * 0.14), false)
+			var hub_pulse: float = 1.0 + sin(phase * 2.0 + 1.57) * 0.10
+			canvas.draw_circle(pos, r * 0.26 * hub_pulse, col)
 
-		_: # Star (Flavivirus: Dengue / Zika / West Nile — crisp 8-point geometric star shell)
-			var rot: float = phase * (0.30 if emote == 1 else 0.12)
+		_: # Star (Flavivirus — undulating crown points + counter-rotating E-protein raft + heartbeat core)
+			var rot: float = (phase / 8.0) if seamless else (phase * (0.30 if emote == 1 else 0.12))
+			var raft_rot: float = (-rot) if seamless else (-phase * 0.12)
 			var outer := PackedVector2Array()
 			var inner := PackedVector2Array()
+			var raft := PackedVector2Array()
 			var pts_n: int = 16
 			for i in range(pts_n):
 				var a: float = rot + float(i) * (TAU / float(pts_n))
-				var rad_o: float = r * (1.16 * flare if i % 2 == 0 else 0.72)
-				var rad_i: float = r * (0.96 * flare if i % 2 == 0 else 0.58)
+				var sq_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i / 2) * (TAU / 4.0))
+				var squirm: float = 1.0 + sin(sq_phase) * 0.08 if i % 2 == 0 else 1.0
+				var rad_o: float = r * (1.14 * flare * squirm if i % 2 == 0 else 0.72)
+				var rad_i: float = r * (0.94 * flare * squirm if i % 2 == 0 else 0.58)
 				outer.append(pos + Vector2(cos(a), sin(a)) * rad_o)
 				inner.append(pos + Vector2(cos(a), sin(a)) * rad_i)
+				# Interlocking inner E-protein raft kept strictly inside the outer valleys (0.58).
+				var ar: float = raft_rot + float(i) * (TAU / float(pts_n)) + (TAU / 32.0)
+				var rad_r: float = r * (0.56 if i % 2 == 0 else 0.36)
+				raft.append(pos + Vector2(cos(ar), sin(ar)) * rad_r)
 			canvas.draw_colored_polygon(outer, dark)
 			canvas.draw_colored_polygon(inner, col)
-			canvas.draw_arc(pos, r * 0.40, 0.0, TAU, 36, Color(dark.r, dark.g, dark.b, 0.42), maxf(1.5, r * 0.14))
-			canvas.draw_circle(pos + Vector2(-r * 0.20, -r * 0.22), r * 0.18, Color(light.r, light.g, light.b, 0.70))
+			canvas.draw_colored_polygon(raft, Color(light.r, light.g, light.b, 0.34))
+			# Subtle icosahedral surface ribs evoking Flavivirus glycoprotein rafts under cryo-EM.
+			var rib_col := Color(dark.r, dark.g, dark.b, 0.36)
+			for i in range(0, pts_n, 2):
+				var a: float = rot + float(i) * (TAU / float(pts_n))
+				var dir := Vector2(cos(a), sin(a))
+				var sq_phase: float = (phase * 2.0) if seamless else (phase * 2.0 + float(i / 2) * (TAU / 4.0))
+				var squirm: float = 1.0 + sin(sq_phase) * 0.08
+				canvas.draw_line(pos + dir * (r * 0.28), pos + dir * (r * 0.86 * flare * squirm), rib_col, maxf(1.2, r * 0.08), false)
+			# Lipid envelope ring & pulsing RNA nucleocapsid core.
+			var env_pulse: float = 1.0 + sin(phase * 2.0) * 0.06
+			var core_beat: float = 1.0 + sin(phase * 2.0 + 0.8) * 0.14
+			canvas.draw_circle(pos, r * 0.44 * env_pulse, Color(dark.r, dark.g, dark.b, 0.26))
+			canvas.draw_arc(pos, r * 0.44 * env_pulse, 0.0, TAU, 36, Color(dark.r, dark.g, dark.b, 0.48), maxf(1.5, r * 0.11))
+			canvas.draw_circle(pos, r * 0.26 * core_beat, Color(light.r, light.g, light.b, 0.44))
+
+
+static func _bullet_poly(tail_x: float, dome: Vector2, half_h: float, arc_steps: int = 24) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	pts.append(Vector2(tail_x, -half_h))
+	for i in range(arc_steps + 1):
+		var a: float = -PI * 0.5 + float(i) * (PI / float(arc_steps))
+		pts.append(dome + Vector2(cos(a), sin(a)) * half_h)
+	pts.append(Vector2(tail_x, half_h))
+	return pts

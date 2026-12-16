@@ -365,17 +365,6 @@ layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2_board")
 
-[node name="PauseMicroscopy" type="Control" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("8_microscopy")
-
 [node name="Overlay" type="ColorRect" parent="."]
 material = SubResource("ShaderMaterial_blur")
 layout_mode = 1
@@ -385,6 +374,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(1, 1, 1, 1)
+
+[node name="PauseMicroscopy" type="Control" parent="Overlay"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_microscopy")
 
 [node name="ClearSparkle" type="Control" parent="Overlay"]
 visible = false

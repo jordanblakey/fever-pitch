@@ -33,7 +33,7 @@ enum PauseView {
 
 @onready var overlay: ColorRect = $Overlay
 @onready var clear_sparkle: ClearSparkle = $Overlay/ClearSparkle
-@onready var pause_microscopy: PauseMicroscopy = $PauseMicroscopy
+@onready var pause_microscopy: PauseMicroscopy = $Overlay/PauseMicroscopy
 @onready var overlay_title: Label = $Overlay/Center/Card/Margin/VBox/Title
 @onready var overlay_subtitle: Label = $Overlay/Center/Card/Margin/VBox/Subtitle
 @onready var level_row: HBoxContainer = $Overlay/Center/Card/Margin/VBox/LevelRow
@@ -104,6 +104,8 @@ var last_bg_level: int = -1
 var debug_selected_level: int = 1
 var _toggle_on_tex: Texture2D
 var _toggle_off_tex: Texture2D
+var _blur_elapsed: float = 0.0
+var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
 
 
@@ -247,7 +249,17 @@ func _process(delta: float) -> void:
 	if absf(target_fever - displayed_fever) < 0.05:
 		displayed_fever = target_fever
 	_apply_fever_visuals(displayed_fever)
-	throw_layer.queue_redraw()
+	if current_state == GameConstants.State.THROWING:
+		throw_layer.queue_redraw()
+	if overlay.visible and _blur_pass_h != null:
+		_blur_elapsed += delta
+		var breathe_r: float = clampf(_blur_base_radius + sin(_blur_elapsed * 0.72) * 2.5, 4.0, 12.0)
+		var h_mat: ShaderMaterial = _blur_pass_h.material as ShaderMaterial
+		var ov_mat: ShaderMaterial = overlay.material as ShaderMaterial
+		if h_mat != null:
+			h_mat.set_shader_parameter("blur_radius", breathe_r)
+		if ov_mat != null:
+			ov_mat.set_shader_parameter("blur_radius", breathe_r)
 
 
 func _input(event: InputEvent) -> void:
@@ -395,7 +407,9 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		if remaining.is_empty():
 			remaining = board.active_strains
 		pause_microscopy.set_round_strains(remaining, 0)
-	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.GAME_OVER, new_state == GameConstants.State.GAME_OVER)
+	var overlay_active: bool = (new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.GAME_OVER)
+	pause_microscopy.set_active(overlay_active, new_state == GameConstants.State.GAME_OVER)
+	throw_layer.queue_redraw()
 	clear_sparkle.set_active(new_state == GameConstants.State.STAGE_CLEAR)
 	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
 	if new_state == GameConstants.State.STAGE_CLEAR:
@@ -531,6 +545,9 @@ func _setup_separable_blur() -> void:
 	var ov_mat: ShaderMaterial = overlay.material as ShaderMaterial
 	if ov_mat == null or ov_mat.shader == null:
 		return
+	var base_r: Variant = ov_mat.get_shader_parameter("blur_radius")
+	if base_r != null:
+		_blur_base_radius = float(base_r)
 	var idx: int = overlay.get_index()
 
 	# Horizontal pass copies everything behind Overlay and blurs left-right (no tint yet).
@@ -546,7 +563,7 @@ func _setup_separable_blur() -> void:
 	var h_mat := ShaderMaterial.new()
 	h_mat.shader = ov_mat.shader
 	h_mat.set_shader_parameter("direction", Vector2(1.0, 0.0))
-	h_mat.set_shader_parameter("blur_radius", ov_mat.get_shader_parameter("blur_radius"))
+	h_mat.set_shader_parameter("blur_radius", _blur_base_radius)
 	h_mat.set_shader_parameter("tint_amount", 0.0)
 	_blur_pass_h.material = h_mat
 	add_child(_blur_pass_h)

@@ -7,13 +7,17 @@ uniform vec4 tint_color : source_color = vec4(0.05, 0.04, 0.10, 0.64);
 uniform float tint_amount : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
-	// Fast bilinear 5-tap separable Gaussian (exploits linear filtering for the same smooth 13-tap blur!).
-	vec2 px = SCREEN_PIXEL_SIZE * direction * max(0.0, blur_radius * 0.14);
+	// Smooth 9-tap separable Gaussian (dense weights eliminate ghosting/banding at wide radii).
+	vec2 px = SCREEN_PIXEL_SIZE * direction * max(0.0, blur_radius * 0.24);
 	vec3 col = texture(screen_tex, SCREEN_UV).rgb * 0.2270;
-	col += texture(screen_tex, SCREEN_UV + px * 1.3846).rgb * 0.3162;
-	col += texture(screen_tex, SCREEN_UV - px * 1.3846).rgb * 0.3162;
-	col += texture(screen_tex, SCREEN_UV + px * 3.2308).rgb * 0.0703;
-	col += texture(screen_tex, SCREEN_UV - px * 3.2308).rgb * 0.0703;
+	col += texture(screen_tex, SCREEN_UV + px * 1.0).rgb * 0.1946;
+	col += texture(screen_tex, SCREEN_UV - px * 1.0).rgb * 0.1946;
+	col += texture(screen_tex, SCREEN_UV + px * 2.0).rgb * 0.1216;
+	col += texture(screen_tex, SCREEN_UV - px * 2.0).rgb * 0.1216;
+	col += texture(screen_tex, SCREEN_UV + px * 3.0).rgb * 0.0541;
+	col += texture(screen_tex, SCREEN_UV - px * 3.0).rgb * 0.0541;
+	col += texture(screen_tex, SCREEN_UV + px * 4.0).rgb * 0.0162;
+	col += texture(screen_tex, SCREEN_UV - px * 4.0).rgb * 0.0162;
 
 	col = mix(col, tint_color.rgb, tint_color.a * tint_amount);
 	COLOR = vec4(col, 1.0);

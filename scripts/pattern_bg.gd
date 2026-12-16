@@ -116,8 +116,8 @@ func _draw_tile(pos: Vector2, s: float, row: int, col: int, fg: Color, fg_soft: 
 				c + Vector2(0, d), c + Vector2(-d, 0),
 			]), fg_soft)
 		5: # Concentric Rings
-			draw_arc(c, s * 0.36, 0.0, TAU, 24, fg_soft, 2.0)
-			draw_arc(c, s * 0.20, 0.0, TAU, 18, fg, 2.0)
+			draw_arc(c, s * 0.36, 0.0, TAU, 48, fg_soft, 2.0, true)
+			draw_arc(c, s * 0.20, 0.0, TAU, 36, fg, 2.0, true)
 		6: # Chevrons
 			draw_line(pos + Vector2(0, s * 0.7), pos + Vector2(s * 0.5, s * 0.25), fg, 3.0)
 			draw_line(pos + Vector2(s * 0.5, s * 0.25), pos + Vector2(s, s * 0.7), fg, 3.0)
@@ -160,10 +160,10 @@ func _draw_tile(pos: Vector2, s: float, row: int, col: int, fg: Color, fg_soft: 
 				draw_rect(Rect2(pos + Vector2(s - 22, 4), Vector2(12, s - 8)), fg_soft, true)
 		13: # Sine Waves
 			var pts := PackedVector2Array()
-			for i in range(9):
-				var t: float = float(i) / 8.0
+			for i in range(33):
+				var t: float = float(i) / 32.0
 				pts.append(pos + Vector2(t * s, s * 0.5 + sin(t * TAU) * s * 0.18))
-			draw_polyline(pts, fg, 2.5)
+			draw_polyline(pts, fg, 2.5, true)
 		14: # Concentric Squares
 			draw_rect(Rect2(pos + Vector2(8, 8), Vector2(s - 16, s - 16)), fg_soft, false, 2.0)
 			draw_rect(Rect2(pos + Vector2(20, 20), Vector2(s - 40, s - 40)), fg, false, 2.0)
@@ -185,8 +185,8 @@ func _draw_tile(pos: Vector2, s: float, row: int, col: int, fg: Color, fg_soft: 
 				draw_line(pos + Vector2(12, 12), pos + Vector2(s - 12, s - 12), fg_soft, 3.5)
 		18: # Seigaiha Arc Scales
 			var ac: Vector2 = pos + Vector2(s * 0.5, s)
-			draw_arc(ac, s * 0.45, PI, TAU, 16, fg_soft, 2.0)
-			draw_arc(ac, s * 0.28, PI, TAU, 12, fg, 2.0)
+			draw_arc(ac, s * 0.45, PI, TAU, 36, fg_soft, 2.0, true)
+			draw_arc(ac, s * 0.28, PI, TAU, 28, fg, 2.0, true)
 		19: # Circuit Nodes
 			draw_line(c, c + Vector2(s * 0.5, 0), fg_soft, 2.0)
 			draw_line(c, c + Vector2(0, s * 0.5), fg_soft, 2.0)

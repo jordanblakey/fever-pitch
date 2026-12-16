@@ -365,7 +365,7 @@ func _process(delta: float) -> void:
 
 	var do_redraw: bool = false
 	_redraw_timer += delta
-	if _redraw_timer >= 0.085: # ~12 Hz subtle wobble saves huge WebGL2 tessellation cost
+	if _redraw_timer >= 0.033: # 30 Hz internal wobble; drift/rotation/collisions stay full 60 FPS!
 		_redraw_timer = 0.0
 		do_redraw = true
 
@@ -398,7 +398,7 @@ func _process(delta: float) -> void:
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
 		node.modulate = Color(1.0, 1.0, 1.0, alpha)
-		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.38))
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.45, 0.0, 0.56))
 
 	# 4. Corner hero specimens with gentle Brownian tumble.
 	for c in _corners:
@@ -435,4 +435,4 @@ func _process(delta: float) -> void:
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
 		node.modulate = Color(1.0, 1.0, 1.0, alpha)
-		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.44))
+		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.45, 0.0, 0.62))
