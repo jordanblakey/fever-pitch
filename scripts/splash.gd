@@ -36,6 +36,7 @@ func _ready() -> void:
 		continue_btn.text = "Continue"
 		new_game_btn.grab_focus()
 	MenuSfx.hook_buttons(self)
+	MusicManager.play_title_theme()
 
 
 func _process(delta: float) -> void:

@@ -481,6 +481,12 @@ theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "Music"
 
+[node name="TracklistButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Tracklist"
+
 [node name="SfxToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
@@ -510,6 +516,21 @@ text = "Controls"
 
 [node name="SettingsBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox"]
 custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Back"
+
+[node name="TracklistBox" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TracklistBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Back"
@@ -717,19 +738,42 @@ text = "Win Current Level"
 
 [node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
-[node name="MaxFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="Fever0Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Fever 100%"
+theme_override_font_sizes/font_size = 14
+text = "0%"
 
-[node name="ZeroFeverButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="Fever25Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Fever 0%"
+theme_override_font_sizes/font_size = 14
+text = "25%"
+
+[node name="Fever50Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "50%"
+
+[node name="Fever75Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "75%"
+
+[node name="Fever100Button" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "100%"
 
 [node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox"]
 layout_mode = 2

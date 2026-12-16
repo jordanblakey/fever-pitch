@@ -1,5 +1,10 @@
 # Fever Pitch — TODO
 
+## Triage
+Given what you now know about the  game and its visual style and gameplay and theme, create 10 better cover art comps for itch.io. store in a top level marketing folder.
+See if there's a way to headlessly create screenshots of the game in different states, highlighting different mechanics and visual features. Create 20 screenshots, store in a top level marketing folder
+Toggle switches are pixelated - need to make them scale properly.
+
 ## P0 — Critical / Bugs
 
 *(All P0 items completed!)*
@@ -16,8 +21,9 @@
 
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
-- [ ] **Background music loop** — *Effort: M–L | Value: High*
-  - Procedural upbeat loop (speeding up in Fever Pitch) routed to the `Music` audio bus so the Pause → Settings toggle is live.
+- [ ] **Background music composition polish** — *Effort: M–L | Value: High*
+  - Placeholder system is live (`scripts/music_manager.gd`): 5-stem locked-pitch Fever layering (`0% / 25% / 50% / 75% / 100%`), Tracklist submenu, ambient title soundscape, and *"So Clean"* clear interstitial.
+  - Direction for real melodies: favorites are **Night Shift (2)**, **Petri Party (4)**, and **Fever Dream (5)**. Lean cooler/moodier rather than overly sweet; break away from repetitive arpeggios and walking-upward chord progressions.
 - [ ] **Cover / key art polish + screenshots** — *Effort: M | Value: High*
   - Iterate on [itch_cover.png](store/itch_cover.png) (`630x500`) and grab 3–5 fresh screenshots for `jordanblakey/fever-pitch`.
 - [ ] **Eliminated color stops spawning in new pills** — *Effort: S | Value: Medium (Design Decision / Playtest)*

@@ -27,6 +27,7 @@ config/icon="res://assets/icon.png"
 [autoload]
 
 MenuSfx="*res://scripts/menu_sfx.gd"
+MusicManager="*res://scripts/music_manager.gd"
 
 [display]
 

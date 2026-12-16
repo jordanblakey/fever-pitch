@@ -5,6 +5,7 @@ const SPLASH_SCENE_PATH: String = "res://scenes/splash.tscn"
 enum PauseView {
 	MENU,
 	SETTINGS,
+	TRACKLIST,
 	CONTROLS,
 	DEBUG,
 	SPIN_LAB,
@@ -48,11 +49,15 @@ enum PauseView {
 
 @onready var settings_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SettingsBox
 @onready var music_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/MusicToggle
+@onready var tracklist_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/TracklistButton
 @onready var sfx_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/SfxToggle
 @onready var ghost_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GhostToggle
 @onready var shake_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/ShakeToggle
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
+@onready var tracklist_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox
+@onready var tracklist_items: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistItems
+@onready var tracklist_back_btn: Button = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBackButton
 
 @onready var controls_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox
 @onready var controls_tabs: TabContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs
@@ -64,8 +69,11 @@ enum PauseView {
 @onready var debug_level_plus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelPlus
 @onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
 @onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
-@onready var max_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/MaxFeverButton
-@onready var zero_fever_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/ZeroFeverButton
+@onready var fever_0_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever0Button
+@onready var fever_25_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever25Button
+@onready var fever_50_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever50Button
+@onready var fever_75_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever75Button
+@onready var fever_100_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever100Button
 @onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
 @onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
@@ -96,6 +104,7 @@ var last_bg_level: int = -1
 var debug_selected_level: int = 1
 var _toggle_on_tex: Texture2D
 var _toggle_off_tex: Texture2D
+var _track_toggles: Array[CheckButton] = []
 
 
 func _ready() -> void:
@@ -141,6 +150,9 @@ func _ready() -> void:
 
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
+	tracklist_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.TRACKLIST))
+	tracklist_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
+	_build_tracklist_ui()
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	ghost_toggle.toggled.connect(_on_ghost_toggled)
 	shake_toggle.toggled.connect(_on_shake_toggled)
@@ -162,10 +174,11 @@ func _ready() -> void:
 		debug_level_plus_btn.focus_neighbor_right = jump_level_btn.get_path()
 		jump_level_btn.focus_neighbor_left = debug_level_plus_btn.get_path()
 		jump_level_btn.focus_neighbor_right = debug_level_minus_btn.get_path()
-		max_fever_btn.focus_neighbor_right = zero_fever_btn.get_path()
-		max_fever_btn.focus_neighbor_left = zero_fever_btn.get_path()
-		zero_fever_btn.focus_neighbor_left = max_fever_btn.get_path()
-		zero_fever_btn.focus_neighbor_right = max_fever_btn.get_path()
+		var fever_btns: Array[Button] = [fever_0_btn, fever_25_btn, fever_50_btn, fever_75_btn, fever_100_btn]
+		for fi in range(fever_btns.size()):
+			var b: Button = fever_btns[fi]
+			b.focus_neighbor_left = fever_btns[(fi - 1 + fever_btns.size()) % fever_btns.size()].get_path()
+			b.focus_neighbor_right = fever_btns[(fi + 1) % fever_btns.size()].get_path()
 		clear_viruses_btn.focus_neighbor_right = game_over_debug_btn.get_path()
 		clear_viruses_btn.focus_neighbor_left = game_over_debug_btn.get_path()
 		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
@@ -188,8 +201,11 @@ func _ready() -> void:
 		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
 		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
-		max_fever_btn.pressed.connect(board.debug_max_fever)
-		zero_fever_btn.pressed.connect(board.debug_zero_fever)
+		fever_0_btn.pressed.connect(func() -> void: board.debug_set_fever(0.0))
+		fever_25_btn.pressed.connect(func() -> void: board.debug_set_fever(25.0))
+		fever_50_btn.pressed.connect(func() -> void: board.debug_set_fever(50.0))
+		fever_75_btn.pressed.connect(func() -> void: board.debug_set_fever(75.0))
+		fever_100_btn.pressed.connect(func() -> void: board.debug_set_fever(100.0))
 		game_over_debug_btn.pressed.connect(board.debug_trigger_game_over)
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	else:
@@ -211,6 +227,7 @@ func _ready() -> void:
 	if sfx_bus >= 0:
 		AudioServer.set_bus_mute(sfx_bus, not GameConstants.sfx_enabled)
 	MenuSfx.hook_buttons(self)
+	MusicManager.play_gameplay_music()
 
 	if GameConstants.pending_start_level > 0:
 		var start_level: int = GameConstants.pending_start_level
@@ -245,6 +262,11 @@ func _input(event: InputEvent) -> void:
 			MenuSfx.play_hover()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_show_pause_view(PauseView.SETTINGS)
+			get_viewport().set_input_as_handled()
+	elif pause_view == PauseView.TRACKLIST:
+		if event.is_action_pressed("ui_cancel"):
 			MenuSfx.play_back()
 			_show_pause_view(PauseView.SETTINGS)
 			get_viewport().set_input_as_handled()
@@ -287,6 +309,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		note_tip.text = MicroFacts.get_tip_for_level(level)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
+	MusicManager.set_fever_intensity(target_fever / 100.0)
 
 
 func _apply_fever_visuals(value: float) -> void:
@@ -360,6 +383,10 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 	pause_microscopy.set_active(new_state == GameConstants.State.PAUSED)
 	clear_sparkle.set_active(new_state == GameConstants.State.STAGE_CLEAR)
 	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
+	if new_state == GameConstants.State.STAGE_CLEAR:
+		MusicManager.play_stage_clear_interstitial()
+	elif new_state in [GameConstants.State.THROWING, GameConstants.State.FALLING]:
+		MusicManager.play_gameplay_music()
 	pause_menu_box.visible = false
 	settings_box.visible = false
 	controls_box.visible = false
@@ -413,6 +440,7 @@ func _show_pause_view(view: PauseView) -> void:
 
 	pause_menu_box.visible = (view == PauseView.MENU)
 	settings_box.visible = (view == PauseView.SETTINGS)
+	tracklist_box.visible = (view == PauseView.TRACKLIST)
 	controls_box.visible = (view == PauseView.CONTROLS)
 	debug_box.visible = (view == PauseView.DEBUG and GameConstants.is_debug_menu_enabled())
 	spin_lab_box.visible = (view == PauseView.SPIN_LAB and GameConstants.is_debug_menu_enabled())
@@ -426,6 +454,13 @@ func _show_pause_view(view: PauseView) -> void:
 			overlay_title.text = "SETTINGS"
 			overlay_subtitle.text = "Saved automatically."
 			music_toggle.grab_focus()
+		PauseView.TRACKLIST:
+			overlay_title.text = "TRACKLIST"
+			overlay_subtitle.text = "Now Playing: %s" % MusicManager.get_current_track_name()
+			if not _track_toggles.is_empty():
+				_track_toggles[0].grab_focus()
+			else:
+				tracklist_back_btn.grab_focus()
 		PauseView.CONTROLS:
 			overlay_title.text = "CONTROLS"
 			overlay_subtitle.text = "Keyboard & gamepad bindings."
@@ -572,6 +607,30 @@ func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("hover_pressed", hover)
 	btn.add_theme_stylebox_override("focus", focus)
+
+
+func _build_tracklist_ui() -> void:
+	for child in tracklist_items.get_children():
+		child.queue_free()
+	_track_toggles.clear()
+	for i in range(MusicManager.TRACKS.size()):
+		var track_name: String = String(MusicManager.TRACKS[i]["name"])
+		var btn := CheckButton.new()
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.add_theme_font_size_override("font_size", 16)
+		var is_on: bool = GameConstants.enabled_bgm_tracks[i]
+		btn.set_pressed_no_signal(is_on)
+		_style_toggle(btn, track_name, is_on)
+		btn.toggled.connect(func(enabled: bool) -> void: _on_track_toggled(i, btn, track_name, enabled))
+		tracklist_items.add_child(btn)
+		_track_toggles.append(btn)
+
+
+func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: bool) -> void:
+	MusicManager.on_track_toggled(idx, enabled)
+	_style_toggle(btn, track_name, enabled)
+	if pause_view == PauseView.TRACKLIST:
+		overlay_subtitle.text = "Now Playing: %s" % MusicManager.get_current_track_name()
 
 
 func _on_music_toggled(enabled: bool) -> void:

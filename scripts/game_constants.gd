@@ -86,6 +86,7 @@ static var show_ghost: bool = true
 static var screen_shake: bool = true
 static var music_enabled: bool = true
 static var sfx_enabled: bool = true
+static var enabled_bgm_tracks: Array[bool] = [true, true, true, true, true]
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -99,6 +100,10 @@ static func load_save() -> Dictionary:
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
+	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
+	if saved_tracks is Array and saved_tracks.size() == 5:
+		for i in range(5):
+			enabled_bgm_tracks[i] = bool(saved_tracks[i])
 	return {
 		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
@@ -118,6 +123,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "screen_shake", screen_shake)
 	cfg.set_value("settings", "music_enabled", music_enabled)
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
+	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 
 

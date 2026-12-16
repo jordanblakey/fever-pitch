@@ -81,7 +81,7 @@ func _build_field(vp: Vector2) -> void:
 		var depth: float = float(k) / float(total - 1) # 0.0 (furthest) -> 1.0 (closest)
 		var idx: int = order[k]
 		var shape: int = idx % NUM_SHAPES
-		var c_idx: int = idx / NUM_SHAPES
+		var c_idx: int = int(floor(float(idx) / float(NUM_SHAPES)))
 
 		var radius: float = lerpf(18.0, 92.0, pow(depth, 1.35))
 		var speed: float = lerpf(16.0, 72.0, pow(depth, 1.25))

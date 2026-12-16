@@ -1119,6 +1119,18 @@ func debug_zero_fever() -> void:
 	queue_redraw()
 
 
+func debug_set_fever(pct: float) -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	fever = clampf(pct, 0.0, 100.0)
+	if fever >= 100.0 and not next_is_antibody and not cap_is_antibody:
+		next_is_antibody = true
+		next_antibody_changed.emit(true)
+		MenuSfx.play_antibody_ready()
+	_emit_stats()
+	queue_redraw()
+
+
 func debug_trigger_game_over() -> void:
 	if not GameConstants.is_debug_menu_enabled():
 		return
