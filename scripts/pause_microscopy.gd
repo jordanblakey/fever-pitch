@@ -26,6 +26,7 @@ var _active: bool = false
 var _rapid_swarm: bool = false
 var _fade: float = 0.0
 var _pause_elapsed: float = 0.0
+var _redraw_timer: float = 0.0
 var _halo_textures: Array[GradientTexture2D] = []
 var _drifters: Array[Dictionary] = []
 var _corners: Array[Dictionary] = []
@@ -370,12 +371,24 @@ func _process(delta: float) -> void:
 					da["bump"] = 0.70
 					db["bump"] = 0.70
 
-	# 3. Apply transforms, live focal-plane bokeh, and halos to drifters.
+	var do_redraw: bool = false
+	_redraw_timer += delta
+	if _redraw_timer >= 0.085: # ~12 Hz subtle wobble saves huge WebGL2 tessellation cost
+		_redraw_timer = 0.0
+		do_redraw = true
+
+	# 3. Apply transforms, halos, and visibility (skip per-specimen bokeh since the frosted
+	# Overlay already runs a full-screen separable Gaussian blur directly over this layer!).
 	for d in _drifters:
 		var node: SpecimenDrawer = d["node"]
 		var group: CanvasGroup = d["group"]
 		var halo: Sprite2D = d["halo"]
 		var grp_mat: ShaderMaterial = d["group_mat"]
+		var active_now: bool = (_pause_elapsed >= float(d["delay"]))
+		group.visible = active_now
+		halo.visible = active_now
+		if not active_now:
+			continue
 		var pos: Vector2 = d["pos"]
 		var depth: float = float(d["depth"])
 		var bump: float = float(d["bump"])
@@ -387,23 +400,28 @@ func _process(delta: float) -> void:
 		node.rotation = float(d["rot"])
 		node.phase = float(d["phase"]) + _pause_elapsed * float(d["phase_speed"])
 		node.flare = 1.0 + sin(node.phase) * 0.04
-		node.queue_redraw()
+		if do_redraw:
+			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		var blur_amount: float = defocus * defocus * 0.88 + defocus * 0.12
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
-		grp_mat.set_shader_parameter("blur_amount", blur_amount)
+		grp_mat.set_shader_parameter("blur_amount", 0.0)
 		grp_mat.set_shader_parameter("opacity", alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.38))
 
-	# 4. Corner hero specimens with gentle Brownian tumble + focal bokeh.
+	# 4. Corner hero specimens with gentle Brownian tumble (frosted overlay handles blur).
 	for c in _corners:
 		var node: SpecimenDrawer = c["node"]
 		var group: CanvasGroup = c["group"]
 		var halo: Sprite2D = c["halo"]
 		var grp_mat: ShaderMaterial = c["group_mat"]
 		var delay: float = float(c["delay"])
+		var active_now: bool = (_pause_elapsed >= delay)
+		group.visible = active_now
+		halo.visible = active_now
+		if not active_now:
+			continue
 		var depth: float = float(c["depth"])
 		var u: float = clampf((_pause_elapsed - delay) / 3.4, 0.0, 1.0)
 		var glide: float = 1.0 - pow(1.0 - u, 2.6)
@@ -420,12 +438,12 @@ func _process(delta: float) -> void:
 		node.rotation = float(c["rot"])
 		node.phase = phase
 		node.flare = 1.0 + sin(phase) * 0.045
-		node.queue_redraw()
+		if do_redraw:
+			node.queue_redraw()
 
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.45, 0.0, 1.0)
-		var blur_amount: float = defocus * defocus * 0.85 + defocus * 0.15
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
-		grp_mat.set_shader_parameter("blur_amount", blur_amount)
+		grp_mat.set_shader_parameter("blur_amount", 0.0)
 		grp_mat.set_shader_parameter("opacity", alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.44))
