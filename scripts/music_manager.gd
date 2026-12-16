@@ -12,7 +12,7 @@ extends Node
 ##   (driving percussion + rapid counter-arp + bright octave lead) in as the
 ##   Fever meter rises — just like Tetris Effect / Lumines!
 
-const SAMPLE_RATE: int = 22050
+const SAMPLE_RATE: int = 11025 # 2x faster synth & half RAM on WebGL2 with warm retro tone!
 const BUS_NAME: String = "Music"
 const BASE_VOL_DB: float = -7.0
 const FEVER_MUTED_DB: float = -48.0
@@ -231,13 +231,13 @@ func _process(delta: float) -> void:
 	if _in_title_mode:
 		var next_intro_track: int = _find_next_track_missing_intro()
 		if next_intro_track >= 0:
-			_pump_synth_job(next_intro_track, 2500, "intro")
+			_pump_synth_job(next_intro_track, 4500, "intro")
 		else:
 			var first_track: int = _find_first_enabled_track()
 			if first_track >= 0 and not _is_track_fully_cached(first_track):
-				_pump_synth_job(first_track, 2500)
+				_pump_synth_job(first_track, 3500)
 			elif _synth_job.is_empty():
-				_pump_interstitial_job(2500)
+				_pump_interstitial_job(3500)
 		return
 
 	if _current_idx < 0:
@@ -247,7 +247,7 @@ func _process(delta: float) -> void:
 
 	var waiting_for_start: bool = (not cur.playing)
 	if waiting_for_start:
-		_pump_synth_job(_current_idx, 4000, String(ARRANGEMENT[_arr_pos][0]))
+		_pump_synth_job(_current_idx, 7500, String(ARRANGEMENT[_arr_pos][0]))
 	else:
 		# Prioritize missing intros of all other tracks before interstitials so Tracklist toggles are instant!
 		var cur_missing_intro: int = _find_next_track_missing_intro()
