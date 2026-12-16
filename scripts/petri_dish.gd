@@ -124,7 +124,9 @@ func _draw() -> void:
 			shape,
 			float(motion["phase"]),
 			float(motion["flare"]),
-			0
+			0,
+			false,
+			int(s.get("variant", 0))
 		)
 
 		# Adorable color-coded name badge pill underneath each strain.

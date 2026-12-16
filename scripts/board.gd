@@ -122,6 +122,7 @@ class VirusFlipbookDrawer extends Node2D:
 		for c_idx in range(mini(3, strains.size())):
 			var s: Dictionary = strains[c_idx]
 			var shape: int = int(s["shape"])
+			var variant: int = int(s.get("variant", 0))
 			var col: Color = GameConstants.COLORS[c_idx]
 			var dark: Color = GameConstants.COLORS_DARK[c_idx]
 			var light: Color = GameConstants.COLORS_LIGHT[c_idx]
@@ -133,7 +134,7 @@ class VirusFlipbookDrawer extends Node2D:
 				var gy: int = base_row + int(f / VIRUS_ATLAS_COLS)
 				var cx: float = (float(gx) + 0.5) * float(VIRUS_ATLAS_BAKE_CELL)
 				var cy: float = (float(gy) + 0.5) * float(VIRUS_ATLAS_BAKE_CELL)
-				Strains.draw_shape(self, Vector2(cx, cy), VIRUS_ATLAS_DRAW_R, col, dark, light, shape, phase, flare, 0, true)
+				Strains.draw_shape(self, Vector2(cx, cy), VIRUS_ATLAS_DRAW_R, col, dark, light, shape, phase, flare, 0, true, variant)
 
 func _ready() -> void:
 	_bottle_glow_style = StyleBoxFlat.new()
@@ -1844,10 +1845,10 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 func _ensure_virus_flipbook() -> void:
 	if DisplayServer.get_name() == "headless" or active_strains.size() < 3:
 		return
-	var sig: String = "%d:%d:%d" % [
-		int(active_strains[0]["shape"]),
-		int(active_strains[1]["shape"]),
-		int(active_strains[2]["shape"]),
+	var sig: String = "%d.%d:%d.%d:%d.%d" % [
+		int(active_strains[0]["shape"]), int(active_strains[0].get("variant", 0)),
+		int(active_strains[1]["shape"]), int(active_strains[1].get("variant", 0)),
+		int(active_strains[2]["shape"]), int(active_strains[2].get("variant", 0)),
 	]
 	if sig == _virus_flipbook_sig:
 		return
@@ -1908,9 +1909,11 @@ func _bake_virus_flipbook_async() -> void:
 func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Vector2i) -> void:
 	var emote: int = _get_virus_emote(grid_pos)
 	var shape: int = color_idx
+	var variant: int = 0
 	var personality: int = color_idx
 	if color_idx >= 0 and color_idx < active_strains.size():
 		shape = int(active_strains[color_idx]["shape"])
+		variant = int(active_strains[color_idx].get("variant", 0))
 		personality = int(active_strains[color_idx]["personality"])
 
 	var motion: Dictionary = Strains.compute_motion(anim_time, seed_offset, personality, emote)
@@ -1941,7 +1944,9 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 		shape,
 		float(motion["phase"]),
 		float(motion["flare"]),
-		emote
+		emote,
+		false,
+		variant
 	)
 
 

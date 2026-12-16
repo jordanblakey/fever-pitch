@@ -2,7 +2,7 @@
 
 ## Triage
 
-Particularly on later levels... it's too easy to get 100% fever.
+- Think about updating the color scheme based on the cover art. Punchy colors. Look at the flaming capsule.
 
 ## P0 — Critical / Bugs
 

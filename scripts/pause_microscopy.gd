@@ -11,6 +11,7 @@ const NUM_COLORS: int = 3
 
 class SpecimenDrawer extends Node2D:
 	var shape: int = 0
+	var variant: int = 0
 	var color_idx: int = 0
 	var radius: float = 70.0
 	var phase: float = 0.0
@@ -20,7 +21,7 @@ class SpecimenDrawer extends Node2D:
 		var col: Color = GameConstants.COLORS[color_idx]
 		var dark: Color = GameConstants.COLORS_DARK[color_idx]
 		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
-		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0)
+		Strains.draw_shape(self, Vector2.ZERO, radius, col, dark, light, shape, phase, flare, 0, false, variant)
 
 var _active: bool = false
 var _rapid_swarm: bool = false
@@ -186,9 +187,11 @@ func _reset_offscreen() -> void:
 			var pick_slot: int = _featured_slot if (i % 2 == 0) else _rng.randi_range(0, _round_strains.size() - 1)
 			var s: Dictionary = _round_strains[pick_slot]
 			node.shape = int(s["shape"])
+			node.variant = int(s.get("variant", 0))
 			node.color_idx = int(s["color_idx"])
 		else:
 			node.shape = _rng.randi_range(0, 6)
+			node.variant = 0
 			node.color_idx = _rng.randi_range(0, 2)
 		node.radius = lerpf(36.0, 82.0, float(d["depth"]) / 0.72) * _rng.randf_range(0.86, 1.12)
 		halo.texture = _halo_textures[node.color_idx]
@@ -244,9 +247,11 @@ func _reset_offscreen() -> void:
 			var pick_slot: int = _featured_slot if idx < 2 else (idx - 1) % _round_strains.size()
 			var s: Dictionary = _round_strains[pick_slot]
 			node.shape = int(s["shape"])
+			node.variant = int(s.get("variant", 0))
 			node.color_idx = int(s["color_idx"])
 		else:
 			node.shape = _rng.randi_range(0, 6)
+			node.variant = 0
 			node.color_idx = _rng.randi_range(0, 2)
 		node.radius = _rng.randf_range(60.0, 86.0)
 		halo.texture = _halo_textures[node.color_idx]

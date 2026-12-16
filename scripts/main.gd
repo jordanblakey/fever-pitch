@@ -318,7 +318,9 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		var note: Dictionary = MicroFacts.get_note_for_level(level)
 		var strain_color: int = int(note.get("color", int(note.get("strain", 0)) % 3))
 		var strain_shape: int = int(note.get("shape", 0))
-		micro_icon.set_specimen(strain_shape, strain_color)
+		var strain_idx: int = clampi(int(note.get("strain", 0)), 0, Strains.ROSTER.size() - 1)
+		var strain_variant: int = int(Strains.ROSTER[strain_idx].get("variant", 0))
+		micro_icon.set_specimen(strain_shape, strain_color, strain_variant)
 		note_kicker.text = "LAB NOTE  |  LVL %d" % level
 		note_title.text = String(note["title"])
 		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain_color])

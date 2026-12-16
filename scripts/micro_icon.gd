@@ -4,13 +4,15 @@ extends Control
 ## Animated miniature illustration matching the active Lab Note strain (all 7 silhouettes).
 
 var shape: int = 0
+var variant: int = 0
 var color_idx: int = 0
 var _time: float = 0.0
 
 
-func set_specimen(shape_idx: int, col_idx: int) -> void:
+func set_specimen(shape_idx: int, col_idx: int, variant_idx: int = 0) -> void:
 	shape = clampi(shape_idx, 0, 6)
 	color_idx = clampi(col_idx, 0, 2)
+	variant = variant_idx
 	queue_redraw()
 
 
@@ -29,4 +31,4 @@ func _draw() -> void:
 
 	# Soft tinted backdrop circle.
 	draw_circle(center, 24.0, Color(col.r, col.g, col.b, 0.14))
-	Strains.draw_shape(self, pos, 16.0, col, dark, light, shape, _time * 1.4, 1.0, 0)
+	Strains.draw_shape(self, pos, 16.0, col, dark, light, shape, _time * 1.4, 1.0, 0, false, variant)
