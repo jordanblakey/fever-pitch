@@ -104,8 +104,9 @@ func _build_field(vp: Vector2) -> void:
 		var radius: float = lerpf(18.0, 92.0, pow(depth, 1.35))
 		var speed: float = lerpf(16.0, 72.0, pow(depth, 1.25))
 		var base_alpha: float = lerpf(0.20, 0.34, depth)
-		var x_pos: float = _pick_x(depth, vp.x, radius)
-		var y_pos: float = _rng.randf_range(-radius, vp.y + radius)
+		var spawn_pos: Vector2 = _pick_free_pos(depth, vp, radius)
+		var x_pos: float = spawn_pos.x
+		var y_pos: float = spawn_pos.y
 
 		# Soft radial luminescence halo directly behind the clean CanvasGroup silhouette.
 		var halo := Sprite2D.new()
@@ -162,6 +163,23 @@ func _build_field(vp: Vector2) -> void:
 		})
 
 
+func _pick_free_pos(depth: float, vp: Vector2, radius: float, fixed_y: float = -9999.0) -> Vector2:
+	var best := Vector2(_pick_x(depth, vp.x, radius), _rng.randf_range(-radius, vp.y + radius) if fixed_y < -5000.0 else fixed_y)
+	for _attempt in range(28):
+		var cx: float = _pick_x(depth, vp.x, radius)
+		var cy: float = _rng.randf_range(-radius, vp.y + radius) if fixed_y < -5000.0 else fixed_y
+		var cand := Vector2(cx, cy)
+		var ok: bool = true
+		for other in _viruses:
+			var min_d: float = (radius + float(other["radius"])) * 1.42 + 16.0
+			if cand.distance_to(Vector2(float(other["x"]), float(other["y"]))) < min_d:
+				ok = false
+				break
+		if ok:
+			return cand
+	return best
+
+
 func _pick_x(depth: float, vp_w: float, radius: float) -> float:
 	if depth > 0.72:
 		# Bias closest large specimens toward the left/right edges to frame the title.
@@ -199,7 +217,7 @@ func _process(delta: float) -> void:
 		var y: float = float(v["y"]) - float(v["speed"]) * delta + vy * delta
 		if y < -r * 1.8:
 			y = vp.y + r * 1.8
-			x = _pick_x(depth, vp.x, r)
+			x = _pick_free_pos(depth, vp, r, y).x
 			vx = 0.0
 			vy = 0.0
 			ang_vel = 0.0
@@ -222,45 +240,42 @@ func _process(delta: float) -> void:
 
 	# 2. Smooth fluid repulsion between viruses on the same parallax depth band (zero jitter).
 	var n: int = _viruses.size()
-	for i in range(n):
-		var a: Dictionary = _viruses[i]
-		var da: float = float(a["depth"])
-		var ra: float = float(a["radius"]) * 1.15
-		for j in range(i + 1, n):
-			var b: Dictionary = _viruses[j]
-			if absf(da - float(b["depth"])) > 0.16:
-				continue
-			var rb: float = float(b["radius"]) * 1.15
-			var diff := Vector2(float(b["x"]) - float(a["x"]), float(b["y"]) - float(a["y"]))
-			var dist_sq: float = diff.length_squared()
-			var min_dist: float = ra + rb
-			if dist_sq < min_dist * min_dist and dist_sq > 0.001:
-				var dist: float = sqrt(dist_sq)
-				var normal: Vector2 = diff / dist
-				var pen_ratio: float = (min_dist - dist) / min_dist
-				# Smooth quadratic spring force weighted softly by area (bigger = heavier).
-				var ma: float = ra * ra
-				var mb: float = rb * rb
-				var total_m: float = ma + mb
-				var wa: float = mb / total_m
-				var wb: float = ma / total_m
-				var accel: float = (pen_ratio * 240.0 + pen_ratio * pen_ratio * 420.0) * delta
-				a["vx"] = float(a["vx"]) - normal.x * accel * wa
-				a["vy"] = float(a["vy"]) - normal.y * accel * wa
-				b["vx"] = float(b["vx"]) + normal.x * accel * wb
-				b["vy"] = float(b["vy"]) + normal.y * accel * wb
+	for _iter in range(2):
+		for i in range(n):
+			var a: Dictionary = _viruses[i]
+			var ra: float = float(a["radius"]) * 1.42
+			for j in range(i + 1, n):
+				var b: Dictionary = _viruses[j]
+				var rb: float = float(b["radius"]) * 1.42
+				var diff := Vector2(float(b["x"]) - float(a["x"]), float(b["y"]) - float(a["y"]))
+				var dist_sq: float = diff.length_squared()
+				var min_dist: float = ra + rb + 16.0
+				if dist_sq < min_dist * min_dist and dist_sq > 0.001:
+					var dist: float = sqrt(dist_sq)
+					var normal: Vector2 = diff / dist
+					var pen_ratio: float = (min_dist - dist) / min_dist
+					var ma: float = ra * ra
+					var mb: float = rb * rb
+					var total_m: float = ma + mb
+					var wa: float = mb / total_m
+					var wb: float = ma / total_m
+					if _iter == 0:
+						var accel: float = (pen_ratio * 240.0 + pen_ratio * pen_ratio * 420.0) * delta
+						a["vx"] = float(a["vx"]) - normal.x * accel * wa
+						a["vy"] = float(a["vy"]) - normal.y * accel * wa
+						b["vx"] = float(b["vx"]) + normal.x * accel * wb
+						b["vy"] = float(b["vy"]) + normal.y * accel * wb
+						if float(a["bump"]) <= 0.04 and float(b["bump"]) <= 0.04 and pen_ratio > 0.06:
+							a["bump"] = 0.75
+							b["bump"] = 0.75
 
-				# Gentle capped positional relaxation only when deeply overlapped.
-				var push_amt: float = minf((min_dist - dist) * 0.08, 1.8)
-				a["base_x"] = float(a["base_x"]) - normal.x * push_amt * wa
-				a["y"] = float(a["y"]) - normal.y * push_amt * wa
-				b["base_x"] = float(b["base_x"]) + normal.x * push_amt * wb
-				b["y"] = float(b["y"]) + normal.y * push_amt * wb
-
-				# Only trigger subtle squash wobble on fresh contact (prevents strobe/jitter).
-				if float(a["bump"]) <= 0.04 and float(b["bump"]) <= 0.04 and pen_ratio > 0.06:
-					a["bump"] = 0.75
-					b["bump"] = 0.75
+					var push_amt: float = (min_dist - dist) * 0.45
+					a["base_x"] = float(a["base_x"]) - normal.x * push_amt * wa
+					a["x"] = float(a["x"]) - normal.x * push_amt * wa
+					a["y"] = float(a["y"]) - normal.y * push_amt * wa
+					b["base_x"] = float(b["base_x"]) + normal.x * push_amt * wb
+					b["x"] = float(b["x"]) + normal.x * push_amt * wb
+					b["y"] = float(b["y"]) + normal.y * push_amt * wb
 
 	# 3. Apply transforms, focal-plane bokeh, and gentle bump wobble.
 	for v in _viruses:

@@ -13,6 +13,8 @@ signal strains_changed(strains: Array[Dictionary])
 signal strain_eradicated(color_idx: int)
 ## Emitted when the next capsule switches to/from an Antibody Pill.
 signal next_antibody_changed(is_antibody: bool)
+## Emitted whenever a level is initialized so the HUD can flash the level banner.
+signal level_started(level: int)
 
 ## Board grid indexed as grid[row][col].
 ## Each cell is a Dictionary: {kind, color, pair_id}.
@@ -202,6 +204,8 @@ func _setup_level(target_level: int, keep_strains: bool = false) -> void:
 	_roll_next_capsule()
 	_spawn_capsule()
 	_emit_stats()
+	MenuSfx.play_level_start()
+	level_started.emit(target_level)
 	queue_redraw()
 
 

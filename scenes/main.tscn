@@ -31,15 +31,15 @@ shadow_offset = Vector2(4, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_bg"]
 bg_color = Color(0.05, 0.03, 0.1, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.98, 0.34, 0.44, 0.45)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.46, 0.56, 0.92)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_fill"]
 bg_color = Color(1, 0.3, 0.4, 1)
@@ -572,8 +572,14 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=1674292630]
+[node name="TracklistScroll" type="ScrollContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=1674292629]
+custom_minimum_size = Vector2(360, 260)
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll" unique_id=1674292630]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="TracklistBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=900591169]

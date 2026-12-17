@@ -44,19 +44,56 @@ var _tile: float = 64.0
 var _level_map: Array[int] = []
 var _tile_vp: SubViewport
 var _tile_drawer: TileDrawer
+var _glow_mat: ShaderMaterial
 
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_build_level_map()
 	_setup_tile_cache()
+	_setup_bottom_glow()
+	_update_glow_color()
+
+
+func _setup_bottom_glow() -> void:
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+uniform vec4 glow_color : source_color = vec4(0.18, 0.28, 0.42, 1.0);
+uniform float max_alpha = 0.16;
+
+void fragment() {
+	float g = smoothstep(0.32, 1.0, UV.y);
+	g = g * g;
+	// Triangular screen-space dithering eliminates 8-bit gradient banding on dark backgrounds
+	float r1 = fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453);
+	float r2 = fract(sin(dot(FRAGCOORD.xy, vec2(39.3468, 11.135))) * 43758.5453);
+	float dither = (r1 + r2 - 1.0) / 255.0;
+	float alpha = clamp(g * max_alpha + dither * smoothstep(0.0, 0.04, g), 0.0, 1.0);
+	COLOR = vec4(glow_color.rgb, alpha);
+}
+"""
+	_glow_mat = ShaderMaterial.new()
+	_glow_mat.shader = shader
+
+	var glow_rect := ColorRect.new()
+	glow_rect.name = "BottomGlow"
+	glow_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow_rect.material = _glow_mat
+	add_child(glow_rect)
+
+
+func _update_glow_color() -> void:
+	if _glow_mat != null:
+		var pal: Array = PALETTES[pattern_index % PALETTES.size()]
+		_glow_mat.set_shader_parameter("glow_color", pal[1])
 
 
 func _setup_tile_cache() -> void:
 	var period: int = int(_tile * 2.0)
 	_tile_vp = SubViewport.new()
 	_tile_vp.size = Vector2i(period, period)
-	_tile_vp.transparent_bg = true
+	_tile_vp.transparent_bg = false
 	_tile_vp.disable_3d = true
 	_tile_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 	_tile_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -84,6 +121,7 @@ func set_level(level: int) -> void:
 	if _tile_vp != null and _tile_drawer != null:
 		_tile_drawer.queue_redraw()
 		_tile_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_update_glow_color()
 	queue_redraw()
 
 
@@ -98,19 +136,26 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var pal: Array = PALETTES[pattern_index % PALETTES.size()]
-	var bg: Color = pal[0]
-	draw_rect(Rect2(Vector2.ZERO, size), bg, true)
 	if _tile_vp != null:
-		draw_texture_rect_region(_tile_vp.get_texture(), Rect2(Vector2.ZERO, size), Rect2(-_scroll, size))
+		var tex: Texture2D = _tile_vp.get_texture()
+		var period: float = _tile * 2.0
+		var y: float = -period + _scroll.y
+		while y < size.y:
+			var x: float = -period + _scroll.x
+			while x < size.x:
+				draw_texture_rect(tex, Rect2(x, y, period, period), false)
+				x += period
+			y += period
 
 
 func _draw_tile_sheet(canvas: CanvasItem) -> void:
 	var pal: Array = PALETTES[pattern_index % PALETTES.size()]
+	var bg: Color = pal[0]
 	var accent: Color = pal[1]
 	var fg: Color = Color(accent.r, accent.g, accent.b, 0.085)
 	var fg_soft: Color = Color(accent.r, accent.g, accent.b, 0.048)
 	var step: float = _tile
+	canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(step * 2.0, step * 2.0)), bg, true)
 
 	if pattern_index == 13:
 		var seg_dx: float = step / 24.0

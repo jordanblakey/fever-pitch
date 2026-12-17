@@ -20,7 +20,11 @@ var _sfx_bubble: AudioStreamWAV
 var _sfx_antibody: AudioStreamWAV
 var _sfx_eradicated: AudioStreamWAV
 var _sfx_stage_clear: AudioStreamWAV
+var _sfx_level_start: AudioStreamWAV
 var _sfx_game_over: AudioStreamWAV
+var _sfx_fire_whoosh: AudioStreamWAV
+var _sfx_fire_loop: AudioStream
+var _fire_loop_player: AudioStreamPlayer
 var _ready_time_ms: int = 0
 var _last_hover_ms: int = 0
 
@@ -46,7 +50,12 @@ func _ready() -> void:
 	# Loud triumphant pop + bright fanfare burst when an entire strain leaves the Petri dish!
 	_sfx_eradicated = _make_seq([440.0, 659.25, 880.0, 1318.5], 0.07, 0.14)
 	_sfx_stage_clear = _make_clear_jingle(0.13)
+	_sfx_level_start = _make_level_start_chime(0.11)
 	_sfx_game_over = _make_overflow_jingle(0.14)
+	_sfx_fire_whoosh = _make_fire_whoosh(0.95, 0.15)
+	_sfx_fire_loop = load("res://assets/sfx/fire_loop.ogg")
+	if _sfx_fire_loop is AudioStreamOggVorbis:
+		(_sfx_fire_loop as AudioStreamOggVorbis).loop = true
 
 	# Small pool so rapid hover/gameplay sounds never cut off the previous blip.
 	for i in range(6):
@@ -54,6 +63,12 @@ func _ready() -> void:
 		p.bus = BUS_NAME
 		add_child(p)
 		_player_pool.append(p)
+
+	_fire_loop_player = AudioStreamPlayer.new()
+	_fire_loop_player.bus = BUS_NAME
+	_fire_loop_player.stream = _sfx_fire_loop
+	_fire_loop_player.volume_db = -24.3
+	add_child(_fire_loop_player)
 
 
 func _ensure_sfx_bus() -> void:
@@ -179,11 +194,11 @@ func play_virus_pop() -> void:
 	_play_stream(_sfx_virus_pop)
 
 
-func play_bubble_pop(step: int = 0, is_virus: bool = false) -> void:
+func play_bubble_pop(step: int = 0, is_virus: bool = false, volume_db: float = 0.0) -> void:
 	if not GameConstants.sfx_enabled:
 		return
 	var pitch: float = minf(1.85, (1.12 if is_virus else 0.96) + float(step) * 0.09)
-	_play_stream(_sfx_bubble, pitch)
+	_play_stream(_sfx_bubble, pitch, volume_db)
 
 
 func play_antibody_ready() -> void:
@@ -205,10 +220,34 @@ func play_stage_clear() -> void:
 	_play_stream(_sfx_stage_clear)
 
 
+func play_level_start() -> void:
+	if not GameConstants.sfx_enabled or DisplayServer.get_name() == "headless":
+		return
+	_play_stream(_sfx_level_start)
+
+
 func play_game_over() -> void:
 	if not GameConstants.sfx_enabled:
 		return
 	_play_stream(_sfx_game_over)
+
+
+func play_fire_whoosh() -> void:
+	if not GameConstants.sfx_enabled or DisplayServer.get_name() == "headless":
+		return
+	_play_stream(_sfx_fire_whoosh)
+
+
+func start_fire_ambience() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _fire_loop_player != null and not _fire_loop_player.playing:
+		_fire_loop_player.play()
+
+
+func stop_fire_ambience() -> void:
+	if _fire_loop_player != null and _fire_loop_player.playing:
+		_fire_loop_player.stop()
 
 
 func hook_buttons(root: Node) -> void:
@@ -241,13 +280,14 @@ func hook_buttons(root: Node) -> void:
 			hook_buttons(child)
 
 
-func _play_stream(stream: AudioStreamWAV, pitch_scale: float = 1.0) -> void:
+func _play_stream(stream: AudioStream, pitch_scale: float = 1.0, volume_db: float = 0.0) -> void:
 	if _player_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = _player_pool[_pool_idx]
 	_pool_idx = (_pool_idx + 1) % _player_pool.size()
 	p.stream = stream
 	p.pitch_scale = pitch_scale
+	p.volume_db = volume_db
 	p.play()
 
 
@@ -296,6 +336,11 @@ func _make_chime(freq_a: float, freq_b: float, duration: float, volume: float) -
 	wav.stereo = false
 	wav.data = data
 	return wav
+
+
+func _make_level_start_chime(volume: float) -> AudioStreamWAV:
+	# Clean 2-tone ascending fifth chime (D5 -> A5) on level start.
+	return _make_seq([587.33, 880.0], 0.085, volume)
 
 
 func _make_clear_jingle(volume: float) -> AudioStreamWAV:
@@ -409,5 +454,97 @@ func _make_seq(freqs: Array, note_duration: float, volume: float) -> AudioStream
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = SAMPLE_RATE
 	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _make_fire_whoosh(duration: float, volume: float) -> AudioStreamWAV:
+	# NES-style stepped LFSR chiptune noise sweeping from bright hiss down to warm flame roar.
+	var count: int = int(SAMPLE_RATE * duration)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7711
+	var hold_val: float = 0.0
+	var hold_rem: int = 0
+	var lp: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / float(maxi(1, count - 1))
+		if hold_rem <= 0:
+			hold_val = rng.randf_range(-1.0, 1.0)
+			hold_rem = int(lerpf(9.0, 32.0, t))
+		hold_rem -= 1
+		lp += (hold_val - lp) * lerpf(0.28, 0.08, t)
+		var env: float = minf(1.0, t * 10.0) * pow(1.0 - t, 1.35)
+		var sample: float = lp * env * volume
+		data.encode_s16(i * 2, clampi(int(sample * 32767.0), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _make_fire_loop(duration: float, volume: float) -> AudioStreamWAV:
+	# Quiet, cozy low-pitch NES noise-channel chiptune growl with chirp-suppression
+	# (capped consecutive polarity flips + slower step rate) and equal-power loop crossfade.
+	var count: int = int(SAMPLE_RATE * duration)
+	var xfade: int = mini(2048, count / 4)
+	var total: int = count + xfade
+	var buf := PackedFloat32Array()
+	buf.resize(total)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9091
+	var hold_val: float = 0.0
+	var prev_sign: int = 1
+	var flip_streak: int = 0
+	var hold_rem: int = 0
+	var lp: float = 0.0
+
+	for i in range(total):
+		if hold_rem <= 0:
+			var next_val: float = rng.randf_range(-1.0, 1.0)
+			var next_sign: int = 1 if next_val >= 0.0 else -1
+			if next_sign != prev_sign:
+				flip_streak += 1
+				# Forbid >=3 alternating +/- steps in a row so it never forms a tonal chirp.
+				if flip_streak >= 3:
+					next_val = absf(next_val) * float(prev_sign)
+					next_sign = prev_sign
+					flip_streak = 0
+			else:
+				flip_streak = 0
+			prev_sign = next_sign
+			hold_val = next_val
+			hold_rem = rng.randi_range(24, 34)
+		hold_rem -= 1
+		lp += (hold_val - lp) * 0.11
+
+		var t: float = float(i % count) / float(maxi(1, count - 1))
+		var flicker: float = 0.82 + 0.18 * sin(t * TAU * 3.0) * cos(t * TAU * 5.0)
+		buf[i] = lp * flicker
+
+	# Equal-power crossfade of the tail into the head so the loop seam is inaudible.
+	for i in range(xfade):
+		var u: float = float(i) / float(maxi(1, xfade))
+		var fade_in: float = sin(u * PI * 0.5)
+		var fade_out: float = cos(u * PI * 0.5)
+		buf[i] = buf[i] * fade_in + buf[count + i] * fade_out
+
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	for i in range(count):
+		var sample: float = buf[i] * volume
+		data.encode_s16(i * 2, clampi(int(sample * 32767.0), -32768, 32767))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
 	wav.data = data
 	return wav

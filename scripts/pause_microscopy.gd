@@ -219,6 +219,7 @@ func _build_specimens() -> void:
 			"phase": _rng.randf_range(0.0, TAU),
 			"phase_speed": _rng.randf_range(0.25, 0.55),
 			"delay": float(i) * 0.9,
+			"spawned": false,
 		})
 
 	var corner_defs: Array[Dictionary] = [
@@ -287,6 +288,7 @@ func _reset_offscreen() -> void:
 		d["ang_vel"] = 0.0
 		d["rot"] = _rng.randf_range(-0.30, 0.30)
 		d["bump"] = 0.0
+		d["spawned"] = false
 		sprite.rotation = float(d["rot"])
 
 		var pad: float = r * 1.65
@@ -364,6 +366,40 @@ func _reset_offscreen() -> void:
 		halo.position = out_pos
 
 
+func _pick_free_edge_spawn(d: Dictionary, vp: Vector2) -> Vector2:
+	var r: float = float(d["radius"])
+	var pad: float = r * 1.65
+	var my_r: float = r * 1.42
+	var best_pos := Vector2(-pad, vp.y * 0.5)
+	var best_clearance: float = -1e9
+	for _attempt in range(40):
+		var side: int = _rng.randi_range(0, 3)
+		var candidate: Vector2
+		match side:
+			0: candidate = Vector2(-pad, _rng.randf_range(60.0, vp.y - 60.0))
+			1: candidate = Vector2(vp.x + pad, _rng.randf_range(60.0, vp.y - 60.0))
+			2: candidate = Vector2(_rng.randf_range(80.0, vp.x - 80.0), -pad)
+			_: candidate = Vector2(_rng.randf_range(80.0, vp.x - 80.0), vp.y + pad)
+		var min_clearance: float = 1e9
+		for other in _drifters:
+			if not bool(other.get("spawned", false)):
+				continue
+			var min_d: float = my_r + float(other["radius"]) * 1.42 + 24.0
+			min_clearance = minf(min_clearance, candidate.distance_to(other["pos"]) - min_d)
+		for c in _corners:
+			if _pause_elapsed < float(c["delay"]):
+				continue
+			var pc: Vector2 = (c["sprite"] as Sprite2D).position
+			var min_c: float = my_r + float(c["radius"]) * 1.42 + 24.0
+			min_clearance = minf(min_clearance, candidate.distance_to(pc) - min_c)
+		if min_clearance >= 0.0:
+			return candidate
+		if min_clearance > best_clearance:
+			best_clearance = min_clearance
+			best_pos = candidate
+	return best_pos
+
+
 func _process(delta: float) -> void:
 	var target: float = 1.0 if _active else 0.0
 	_fade = move_toward(_fade, target, delta * (2.6 if _active else 6.0))
@@ -394,6 +430,15 @@ func _process(delta: float) -> void:
 	for d in _drifters:
 		if _pause_elapsed < float(d["delay"]):
 			continue
+		if not bool(d.get("spawned", false)):
+			var spawn_pos: Vector2 = _pick_free_edge_spawn(d, vp)
+			var target_pt := Vector2(_rng.randf_range(160.0, vp.x - 160.0), _rng.randf_range(110.0, vp.y - 110.0))
+			var speed: float = float(d["vel"].length())
+			if speed < 1.0:
+				speed = _rng.randf_range(34.0, 62.0) if _rapid_swarm else _rng.randf_range(14.0, 30.0)
+			d["pos"] = spawn_pos
+			d["vel"] = (target_pt - spawn_pos).normalized() * speed
+			d["spawned"] = true
 		var r: float = float(d["radius"])
 		var mobility: float = sqrt(32.0 / maxf(r, 8.0))
 		var b_vel: Vector2 = d["brown_vel"] * exp(-3.4 * delta) + Vector2(
@@ -420,33 +465,45 @@ func _process(delta: float) -> void:
 		d["pos"] = pos
 		d["vel"] = vel
 
-	# 2. Smooth fluid repulsion between active drifters.
-	for i in range(_drifters.size()):
-		var da: Dictionary = _drifters[i]
-		if _pause_elapsed < float(da["delay"]):
-			continue
-		for j in range(i + 1, _drifters.size()):
-			var db: Dictionary = _drifters[j]
-			if _pause_elapsed < float(db["delay"]):
+	# 2. Smooth fluid repulsion between all active drifters and corner heroes (zero overlap).
+	for _iter in range(2):
+		for i in range(_drifters.size()):
+			var da: Dictionary = _drifters[i]
+			if _pause_elapsed < float(da["delay"]):
 				continue
-			var pa: Vector2 = da["pos"]
-			var pb: Vector2 = db["pos"]
-			var diff: Vector2 = pb - pa
-			var dist: float = diff.length()
-			var ra: float = float(da["radius"]) * 1.38
-			var rb: float = float(db["radius"]) * 1.38
-			var min_dist: float = ra + rb + 18.0
-			if dist > 0.001 and dist < min_dist:
-				var n: Vector2 = diff / dist
-				var pen_ratio: float = (min_dist - dist) / min_dist
-				var push_amt: float = (min_dist - dist) * 0.5
-				var wa: float = rb / (ra + rb)
-				var wb: float = ra / (ra + rb)
-				da["pos"] = pa - n * push_amt * wa
-				db["pos"] = pb + n * push_amt * wb
-				if float(da["bump"]) <= 0.04 and float(db["bump"]) <= 0.04 and pen_ratio > 0.06:
-					da["bump"] = 0.70
-					db["bump"] = 0.70
+			for j in range(i + 1, _drifters.size()):
+				var db: Dictionary = _drifters[j]
+				if _pause_elapsed < float(db["delay"]):
+					continue
+				var pa: Vector2 = da["pos"]
+				var pb: Vector2 = db["pos"]
+				var diff: Vector2 = pb - pa
+				var dist: float = diff.length()
+				var ra: float = float(da["radius"]) * 1.42
+				var rb: float = float(db["radius"]) * 1.42
+				var min_dist: float = ra + rb + 18.0
+				if dist > 0.001 and dist < min_dist:
+					var n: Vector2 = diff / dist
+					var pen_ratio: float = (min_dist - dist) / min_dist
+					var push_amt: float = minf((min_dist - dist) * 0.35, 3.5)
+					var wa: float = rb / (ra + rb)
+					var wb: float = ra / (ra + rb)
+					da["pos"] = pa - n * push_amt * wa
+					db["pos"] = pb + n * push_amt * wb
+					if _iter == 0 and float(da["bump"]) <= 0.04 and float(db["bump"]) <= 0.04 and pen_ratio > 0.06:
+						da["bump"] = 0.70
+						db["bump"] = 0.70
+			for c in _corners:
+				if _pause_elapsed < float(c["delay"]):
+					continue
+				var pa: Vector2 = da["pos"]
+				var pc: Vector2 = (c["sprite"] as Sprite2D).position
+				var diff_c: Vector2 = pa - pc
+				var dist_c: float = diff_c.length()
+				var min_c: float = (float(da["radius"]) + float(c["radius"])) * 1.42 + 18.0
+				if dist_c > 0.001 and dist_c < min_c:
+					var push_c: float = minf((min_c - dist_c) * 0.35, 3.5)
+					da["pos"] = pa + (diff_c / dist_c) * push_c
 
 	# 3. Apply transforms, halos, and visibility (zero FBO switches!).
 	for d in _drifters:

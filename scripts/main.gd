@@ -56,7 +56,7 @@ enum PauseView {
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
 @onready var tracklist_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox
-@onready var tracklist_items: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistItems
+@onready var tracklist_items: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll/TracklistItems
 @onready var tracklist_back_btn: Button = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBackButton
 
 @onready var controls_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox
@@ -102,6 +102,7 @@ var pause_view: PauseView = PauseView.MENU
 var target_fever: float = 0.0
 var displayed_fever: float = 0.0
 var fever_fill_style: StyleBoxFlat
+var fever_bg_style: StyleBoxFlat
 var ui_time: float = 0.0
 var last_bg_level: int = -1
 var debug_selected_level: int = 1
@@ -110,6 +111,8 @@ var _toggle_off_tex: Texture2D
 var _blur_elapsed: float = 0.0
 var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
+var _level_flash_label: Label
+var _level_flash_tween: Tween
 
 
 func _ready() -> void:
@@ -117,7 +120,12 @@ func _ready() -> void:
 	if existing_fill is StyleBoxFlat:
 		fever_fill_style = existing_fill.duplicate() as StyleBoxFlat
 		fever_bar.add_theme_stylebox_override("fill", fever_fill_style)
+	var existing_bg: StyleBox = fever_bar.get_theme_stylebox("background")
+	if existing_bg is StyleBoxFlat:
+		fever_bg_style = existing_bg.duplicate() as StyleBoxFlat
+		fever_bar.add_theme_stylebox_override("background", fever_bg_style)
 	_setup_separable_blur()
+	_setup_level_flash()
 	_apply_fever_visuals(0.0)
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
@@ -144,6 +152,7 @@ func _ready() -> void:
 	)
 	board.strain_eradicated.connect(petri_dish.mark_eradicated)
 	board.next_antibody_changed.connect(next_preview.set_antibody)
+	board.level_started.connect(_flash_level_banner)
 	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))
 
 	primary_btn.pressed.connect(_on_primary_pressed)
@@ -352,6 +361,8 @@ func _apply_fever_visuals(value: float) -> void:
 
 	if fever_fill_style != null:
 		fever_fill_style.bg_color = col
+	if fever_bg_style != null:
+		fever_bg_style.border_color = col
 
 	if value >= 75.0:
 		fever_status.text = "BURNING UP! (2x Score)"
@@ -365,6 +376,48 @@ func _apply_fever_visuals(value: float) -> void:
 	else:
 		fever_status.text = "Cool"
 		fever_status.modulate = Color(0.65, 0.82, 0.96)
+
+
+func _setup_level_flash() -> void:
+	_level_flash_label = Label.new()
+	_level_flash_label.name = "LevelFlashLabel"
+	_level_flash_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_level_flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_flash_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_level_flash_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_level_flash_label.visible = false
+	var thin_font: Font = load("res://assets/fonts/Poppins-Medium.ttf")
+	if thin_font != null:
+		_level_flash_label.add_theme_font_override("font", thin_font)
+	_level_flash_label.add_theme_font_size_override("font_size", 52)
+	_level_flash_label.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
+	_level_flash_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.08, 0.72))
+	_level_flash_label.add_theme_constant_override("shadow_offset_x", 0)
+	_level_flash_label.add_theme_constant_override("shadow_offset_y", 4)
+	_level_flash_label.resized.connect(func() -> void:
+		_level_flash_label.pivot_offset = _level_flash_label.size * 0.5
+	)
+	add_child(_level_flash_label)
+	move_child(_level_flash_label, overlay.get_index())
+
+
+func _flash_level_banner(lvl: int) -> void:
+	if _level_flash_label == null:
+		return
+	if _level_flash_tween != null and _level_flash_tween.is_valid():
+		_level_flash_tween.kill()
+	_level_flash_label.text = "Level %d" % lvl
+	_level_flash_label.visible = true
+	_level_flash_label.pivot_offset = _level_flash_label.size * 0.5
+	_level_flash_label.modulate = Color.WHITE
+	_level_flash_label.scale = Vector2.ONE
+	_level_flash_tween = create_tween()
+	_level_flash_tween.tween_interval(0.50)
+	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = false)
+	_level_flash_tween.tween_interval(0.11)
+	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = true)
+	_level_flash_tween.tween_interval(0.13)
+	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = false)
 
 
 func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
@@ -504,6 +557,9 @@ func _show_pause_view(view: PauseView) -> void:
 		PauseView.TRACKLIST:
 			overlay_title.text = "TRACKLIST"
 			overlay_subtitle.text = "Now Playing: %s" % MusicManager.get_current_track_name()
+			var scroll: ScrollContainer = tracklist_items.get_parent() as ScrollContainer
+			if scroll != null:
+				scroll.scroll_vertical = 0
 			if not _track_toggles.is_empty():
 				_track_toggles[0].grab_focus()
 			else:
@@ -668,6 +724,9 @@ func _build_tracklist_ui() -> void:
 	for child in tracklist_items.get_children():
 		child.queue_free()
 	_track_toggles.clear()
+	var scroll: ScrollContainer = tracklist_items.get_parent() as ScrollContainer
+	if scroll != null:
+		scroll.follow_focus = true
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
 		var btn := CheckButton.new()
@@ -677,8 +736,21 @@ func _build_tracklist_ui() -> void:
 		btn.set_pressed_no_signal(is_on)
 		_style_toggle(btn, track_name, is_on)
 		btn.toggled.connect(func(enabled: bool) -> void: _on_track_toggled(i, btn, track_name, enabled))
+		if scroll != null:
+			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible(btn))
 		tracklist_items.add_child(btn)
 		_track_toggles.append(btn)
+
+	# Wire explicit vertical focus neighbors so gamepad navigation scrolls through all 20 tracks
+	# instead of jumping to Back at the bottom of the visible viewport.
+	if not _track_toggles.is_empty():
+		var count: int = _track_toggles.size()
+		for i in range(count):
+			var cur: CheckButton = _track_toggles[i]
+			cur.focus_neighbor_top = _track_toggles[i - 1].get_path() if i > 0 else tracklist_back_btn.get_path()
+			cur.focus_neighbor_bottom = _track_toggles[i + 1].get_path() if i < count - 1 else tracklist_back_btn.get_path()
+		tracklist_back_btn.focus_neighbor_top = _track_toggles[count - 1].get_path()
+		tracklist_back_btn.focus_neighbor_bottom = _track_toggles[0].get_path()
 
 
 func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: bool) -> void:

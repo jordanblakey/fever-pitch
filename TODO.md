@@ -2,8 +2,7 @@
 
 ## Triage
 
-*(Empty — all items triaged below!)*
-
+*(All triage items completed!)*
 
 ## P0 — Critical / Bugs
 
@@ -28,6 +27,10 @@
 *(All current discussion items completed!)*
 
 ## Done
+
+- [x] **Triage polish pass (microscopy, fever meter, music, victory & title polish)** — enforced zero-overlap microscopy spacing with wake-up edge clearance (`scripts/pause_microscopy.gd`, `scripts/splash_viruses.gd`), added a `3px` fill-synced Fever Meter border (`scenes/main.tscn`, `scripts/main.gd`), re-baked all 20 tracks with bandlimited zero-DC additive waveforms (`assets/music/*.ogg`), added a dithered bottom-lit horizon glow (`scripts/pattern_bg.gd`), baked the 8-bit fire loop (`assets/sfx/fire_loop.ogg`) and added a 2-tone level start chime + `Level %d` blink (`scripts/menu_sfx.gd`, `scripts/board.gd`, `scripts/main.gd`), fixed Tracklist gamepad scrolling (`scripts/main.gd`), replaced `LAB CLEARED` stars with glowing antibody orbs (`scenes/splash.tscn`, `scripts/splash.gd`), and added virus pop SFX + fire ambience + antibody orbs to `scripts/victory.gd`.
+- [x] **Title screen hero capsule plunge trail & chiptune fire audio** — animated `HeroTex` plunging in from upper-right with a 5-ghost flame-tinted sprite trail (`scripts/splash.gd`), paired with a stepped LFSR chiptune fire whoosh on entry and a quiet looping chiptune ember crackle while the title screen is open (`scripts/menu_sfx.gd`).
+- [x] **20-track pre-rendered OGG music pipeline** — baked all 20 tracks (`01`–`20` × 5 phase-locked OGG stems + 3 looping interstitials) to `assets/music/*.ogg`, wired on-demand stem streaming in `scripts/music_manager.gd`, expanded `GameConstants.enabled_bgm_tracks` to 20, and added a scrollable Tracklist menu in `scenes/main.tscn`.
 
 - [x] **Cover-art palette alignment check (`GameConstants.COLORS`)** — evaluated in-game capsule and virus colors alongside the new UI/logo overhaul; coral, cyan, and gold already match the hero artwork cleanly with strong darkfield contrast.
 

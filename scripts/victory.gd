@@ -47,7 +47,12 @@ func _ready() -> void:
 	_init_parade()
 	_puff_rng.seed = 4242
 	MenuSfx.hook_buttons(self)
+	MenuSfx.start_fire_ambience()
 	MusicManager.play_title_theme()
+
+
+func _exit_tree() -> void:
+	MenuSfx.stop_fire_ambience()
 
 
 func _init_confetti() -> void:
@@ -141,6 +146,7 @@ func _process(delta: float) -> void:
 				item["pop_t"] = 0.0
 				var py: float = ground_y + sin(elapsed * 5.0 + float(item["bob_phase"])) * 4.5
 				_spawn_puff(Vector2(float(item["x"]), py), int(item["color_idx"]))
+				MenuSfx.play_bubble_pop(_puff_rng.randi_range(0, 2), true, 9.5)
 			if item["x"] > w + 80.0:
 				item["x"] = -80.0
 		else:
@@ -182,14 +188,9 @@ func _draw_stars() -> void:
 		if pop_in <= 0.0:
 			continue
 		var pulse: float = 1.0 + 0.08 * sin(elapsed * 3.5 + float(i) * 0.9)
-		var r_outer: float = 10.5 * pop_in * pulse
+		var r_outer: float = 9.0 * pop_in * pulse
 		var c := Vector2(start_x + float(i) * spacing, cy)
-		var pts := PackedVector2Array()
-		for k in range(10):
-			var a: float = -PI * 0.5 + float(k) * (TAU / 10.0)
-			var r: float = r_outer if k % 2 == 0 else r_outer * 0.44
-			pts.append(c + Vector2(cos(a), sin(a)) * r)
-		stars_row.draw_colored_polygon(pts, Color(1.0, 0.84, 0.28, 1.0))
+		GameConstants.draw_antibody_orb(stars_row, c, r_outer, 1.0, elapsed + float(i) * 0.4)
 
 
 func _draw_stage() -> void:

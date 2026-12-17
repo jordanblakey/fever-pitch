@@ -94,7 +94,12 @@ static var show_ghost: bool = true
 static var screen_shake: bool = true
 static var music_enabled: bool = true
 static var sfx_enabled: bool = true
-static var enabled_bgm_tracks: Array[bool] = [true, true, true, true, true]
+static var enabled_bgm_tracks: Array[bool] = [
+	true, true, true, true, true,
+	true, true, true, true, true,
+	true, true, true, true, true,
+	true, true, true, true, true,
+]
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
