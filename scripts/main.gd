@@ -43,6 +43,7 @@ enum PauseView {
 
 @onready var pause_menu_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/PauseMenuBox
 @onready var resume_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/ResumeButton
+@onready var how_to_play_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/HowToPlayButton
 @onready var settings_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/SettingsButton
 @onready var debug_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/DebugButton
 @onready var main_menu_btn: Button = $Overlay/Center/Card/Margin/VBox/PauseMenuBox/MainMenuButton
@@ -113,6 +114,8 @@ var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
 var _level_flash_label: Label
 var _level_flash_tween: Tween
+var _manual_overlay: ColorRect
+var _manual_back_btn: Button
 
 
 func _ready() -> void:
@@ -160,8 +163,15 @@ func _ready() -> void:
 
 	# Pause menu wiring.
 	resume_btn.pressed.connect(board.toggle_pause)
+	how_to_play_btn.pressed.connect(_open_manual)
 	settings_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	main_menu_btn.pressed.connect(_on_main_menu_pressed)
+
+	var manual_ui: Dictionary = GameConstants.create_manual_overlay(self, _close_manual)
+	_manual_overlay = manual_ui["overlay"]
+	_manual_back_btn = manual_ui["back_btn"]
+	_manual_overlay.z_index = 100
+	move_child(_manual_overlay, get_child_count() - 1)
 
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
@@ -275,6 +285,12 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if current_state != GameConstants.State.PAUSED:
+		return
+	if _manual_overlay != null and _manual_overlay.visible:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_close_manual()
+			get_viewport().set_input_as_handled()
 		return
 	if pause_view == PauseView.CONTROLS:
 		var prev_tab: bool = event.is_action_pressed("ui_left") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_SHOULDER)
@@ -418,6 +434,23 @@ func _flash_level_banner(lvl: int) -> void:
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = true)
 	_level_flash_tween.tween_interval(0.13)
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = false)
+
+
+func _open_manual() -> void:
+	if _manual_overlay == null:
+		return
+	lab_note_card.visible = false
+	_manual_overlay.visible = true
+	if _manual_back_btn != null:
+		_manual_back_btn.grab_focus()
+
+
+func _close_manual() -> void:
+	if _manual_overlay == null:
+		return
+	_manual_overlay.visible = false
+	lab_note_card.visible = true
+	how_to_play_btn.grab_focus()
 
 
 func _on_next_capsule_changed(color_a: int, color_b: int) -> void:

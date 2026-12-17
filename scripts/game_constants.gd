@@ -298,3 +298,44 @@ static func draw_single_pill(
 	canvas.draw_circle(center, r * 0.84, c, true, -1.0, true)
 	var scale: float = r / 24.0
 	canvas.draw_circle(center + Vector2(-6.5, -7.5) * scale, maxf(1.5, 3.2 * scale), Color(1.0, 1.0, 1.0, 0.42 * alpha), true, -1.0, true)
+
+
+static func create_manual_overlay(parent: Control, on_close: Callable) -> Dictionary:
+	var scrim := ColorRect.new()
+	scrim.name = "ManualOverlay"
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.03, 0.03, 0.08, 0.90)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.visible = false
+	parent.add_child(scrim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 44)
+	margin.add_theme_constant_override("margin_right", 44)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	scrim.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(vbox)
+
+	var tex_rect := TextureRect.new()
+	tex_rect.texture = load("res://assets/manual_spread_gameplay.jpg")
+	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(tex_rect)
+
+	var back_btn := Button.new()
+	back_btn.name = "ManualBackButton"
+	back_btn.custom_minimum_size = Vector2(200, 44)
+	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back_btn.add_theme_font_size_override("font_size", 16)
+	back_btn.text = "Back"
+	back_btn.pressed.connect(on_close)
+	vbox.add_child(back_btn)
+
+	return {"overlay": scrim, "back_btn": back_btn}

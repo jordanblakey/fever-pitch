@@ -496,6 +496,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Resume"
 
+[node name="HowToPlayButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=834987770]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "How to Play"
+
 [node name="SettingsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/PauseMenuBox" unique_id=1807937461]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
