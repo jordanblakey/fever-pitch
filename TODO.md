@@ -16,9 +16,6 @@
 
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
-- [ ] **Background music composition polish** — *Effort: M–L | Value: High*
-  - Placeholder system is live (`scripts/music_manager.gd`): 5-stem locked-pitch Fever layering (`0% / 25% / 50% / 75% / 100%`), Tracklist submenu, ambient title soundscape, and *"So Clean"* clear interstitial.
-  - Direction for real melodies: favorites are **Night Shift (2)**, **Petri Party (4)**, and **Fever Dream (5)**. Lean cooler/moodier rather than overly sweet; break away from repetitive arpeggios and walking-upward chord progressions.
 - [ ] **Automated gameplay screenshots (20 shots)** — *Effort: M | Value: High*
   - Explore headless/offscreen or automated capture across game states (title, early/late levels, Fever, Antibody, Spin Lab, Pause colony, Stage Clear, Overflow) and save 20 shots to top-level `marketing/`.
 
@@ -28,6 +25,7 @@
 
 ## Done
 
+- [x] **Background music composition polish** — expanded to 20 distinct pre-rendered tracks (`01`–`20` × 5 Fever stems + 3 looping interstitials) with varied synth patches (`fm_bell`, `fm_organ`, `hollow`, `soft_saw`, `tri`, bandlimited `pulse`/`square`), arpeggio styles (`down`, `updown`, `pedal`, `octave`), sustained/syncopated melodies, custom drum grooves, and bandlimited zero-DC additive synthesis.
 - [x] **Triage polish pass (microscopy, fever meter, music, victory & title polish)** — enforced zero-overlap microscopy spacing with wake-up edge clearance (`scripts/pause_microscopy.gd`, `scripts/splash_viruses.gd`), added a `3px` fill-synced Fever Meter border (`scenes/main.tscn`, `scripts/main.gd`), re-baked all 20 tracks with bandlimited zero-DC additive waveforms (`assets/music/*.ogg`), added a dithered bottom-lit horizon glow (`scripts/pattern_bg.gd`), baked the 8-bit fire loop (`assets/sfx/fire_loop.ogg`) and added a 2-tone level start chime + `Level %d` blink (`scripts/menu_sfx.gd`, `scripts/board.gd`, `scripts/main.gd`), fixed Tracklist gamepad scrolling (`scripts/main.gd`), replaced `LAB CLEARED` stars with glowing antibody orbs (`scenes/splash.tscn`, `scripts/splash.gd`), and added virus pop SFX + fire ambience + antibody orbs to `scripts/victory.gd`.
 - [x] **Title screen hero capsule plunge trail & chiptune fire audio** — animated `HeroTex` plunging in from upper-right with a 5-ghost flame-tinted sprite trail (`scripts/splash.gd`), paired with a stepped LFSR chiptune fire whoosh on entry and a quiet looping chiptune ember crackle while the title screen is open (`scripts/menu_sfx.gd`).
 - [x] **20-track pre-rendered OGG music pipeline** — baked all 20 tracks (`01`–`20` × 5 phase-locked OGG stems + 3 looping interstitials) to `assets/music/*.ogg`, wired on-demand stem streaming in `scripts/music_manager.gd`, expanded `GameConstants.enabled_bgm_tracks` to 20, and added a scrollable Tracklist menu in `scenes/main.tscn`.
