@@ -49,6 +49,8 @@ var _active: bool = false
 var _rapid_swarm: bool = false
 var _fade: float = 0.0
 var _pause_elapsed: float = 0.0
+var _anim_timer: float = 0.0
+var _anim_slot: int = 0
 var _halo_textures: Array[GradientTexture2D] = []
 var _strain_pool: Array[Dictionary] = []
 var _drifters: Array[Dictionary] = []
@@ -361,6 +363,20 @@ func _process(delta: float) -> void:
 	visible = true
 
 	_pause_elapsed += delta
+	# Round-robin animate 1 strain slot at a time (at most one 224x224 SubViewport redraw!)
+	# so cilia, coils, and lobes stay alive with zero CanvasGroup FBO overhead.
+	_anim_timer += delta
+	if _anim_timer >= 0.033 and not _strain_pool.is_empty():
+		_anim_timer = 0.0
+		var active_slots: int = mini(MAX_STRAIN_SLOTS, maxi(1, _round_strains.size()))
+		_anim_slot = (_anim_slot + 1) % active_slots
+		var entry: Dictionary = _strain_pool[_anim_slot]
+		var drawer: SpecimenDrawer = entry["drawer"]
+		var vp_slot: SubViewport = entry["vp"]
+		drawer.phase = _pause_elapsed * 1.15 + float(_anim_slot) * 1.3
+		drawer.flare = 1.0 + sin(drawer.phase) * 0.045
+		drawer.queue_redraw()
+		vp_slot.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
 	var vp: Vector2 = get_viewport_rect().size
 	var focal_depth: float = 0.5 + 0.45 * sin(_pause_elapsed * 0.45)

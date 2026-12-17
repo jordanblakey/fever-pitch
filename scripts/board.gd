@@ -102,19 +102,18 @@ const NECK_HEIGHT: float = 34.0
 var _bottle_glow_style: StyleBoxFlat
 var _bottle_body_style: StyleBoxFlat
 
-## Pre-baked per-level virus flipbook pool (3 active strains x 48 frames = 144 textures).
-## Baked at 2x supersampled 128x128 in a 1536x1536 grid (under WebGL2 2048px limit),
-## then Lanczos-downsampled to crisp 64x64 anti-aliased frames.
-## Turns 128 full CPU vector draws per frame into 128 ultra-cheap GPU textured quads!
-const VIRUS_ATLAS_BAKE_CELL: int = 128
-const VIRUS_ATLAS_OUT_CELL: int = 64
+## Pre-baked per-level virus flipbook atlas (3 active strains x 48 frames in one persistent 864x864 SubViewport).
+## Uses hardware MSAA + direct GPU draw_texture_rect_region() with zero glReadPixels stalls or CPU Lanczos resizes.
+const VIRUS_ATLAS_BAKE_CELL: int = 72
 const VIRUS_ATLAS_FRAMES: int = 48
 const VIRUS_ATLAS_COLS: int = 12
 const VIRUS_ATLAS_ROWS_PER_COLOR: int = 4
-const VIRUS_ATLAS_DRAW_R: float = 36.0
-var _virus_flipbook: Array = [] # [color_idx] -> Array[ImageTexture]
+const VIRUS_ATLAS_DRAW_R: float = 20.0
+var _virus_flipbook_ready: bool = false
 var _virus_flipbook_sig: String = ""
 var _virus_bake_vp: SubViewport = null
+var _virus_bake_drawer: VirusFlipbookDrawer = null
+var _virus_atlas_tex: ViewportTexture = null
 
 class VirusFlipbookDrawer extends Node2D:
 	var strains: Array[Dictionary] = []
@@ -1852,58 +1851,35 @@ func _ensure_virus_flipbook() -> void:
 	if sig == _virus_flipbook_sig:
 		return
 	_virus_flipbook_sig = sig
-	_virus_flipbook.clear()
+	_virus_flipbook_ready = false
 	_bake_virus_flipbook_async()
 
 
 func _bake_virus_flipbook_async() -> void:
-	if _virus_bake_vp != null and is_instance_valid(_virus_bake_vp):
-		_virus_bake_vp.queue_free()
-	var vp := SubViewport.new()
-	vp.size = Vector2i(VIRUS_ATLAS_COLS * VIRUS_ATLAS_BAKE_CELL, 3 * VIRUS_ATLAS_ROWS_PER_COLOR * VIRUS_ATLAS_BAKE_CELL)
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-	vp.disable_3d = true
-	var drawer := VirusFlipbookDrawer.new()
-	drawer.strains = active_strains.duplicate()
-	vp.add_child(drawer)
-	add_child(vp)
-	_virus_bake_vp = vp
+	if _virus_bake_vp == null or not is_instance_valid(_virus_bake_vp):
+		var vp := SubViewport.new()
+		vp.size = Vector2i(VIRUS_ATLAS_COLS * VIRUS_ATLAS_BAKE_CELL, 3 * VIRUS_ATLAS_ROWS_PER_COLOR * VIRUS_ATLAS_BAKE_CELL)
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.msaa_2d = Viewport.MSAA_2X if OS.has_feature("web") else Viewport.MSAA_4X
+		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var drawer := VirusFlipbookDrawer.new()
+		vp.add_child(drawer)
+		add_child(vp)
+		_virus_bake_vp = vp
+		_virus_bake_drawer = drawer
+		_virus_atlas_tex = vp.get_texture()
 
-	await get_tree().process_frame
-	await get_tree().process_frame
+	_virus_bake_drawer.strains = active_strains.duplicate()
+	_virus_bake_drawer.queue_redraw()
+	_virus_bake_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-	if not is_instance_valid(vp) or vp != _virus_bake_vp:
-		return
-	var tex: ViewportTexture = vp.get_texture()
-	var img: Image = null
-	if tex != null:
-		img = tex.get_image()
-	vp.queue_free()
-	_virus_bake_vp = null
-
-	if img == null or img.is_empty():
-		return
 	var bake_sig: String = _virus_flipbook_sig
-	var baked: Array = []
-	for c_idx in range(3):
-		var frames: Array[ImageTexture] = []
-		var base_row: int = c_idx * VIRUS_ATLAS_ROWS_PER_COLOR
-		for f in range(VIRUS_ATLAS_FRAMES):
-			var gx: int = f % VIRUS_ATLAS_COLS
-			var gy: int = base_row + int(f / VIRUS_ATLAS_COLS)
-			var rect := Rect2i(gx * VIRUS_ATLAS_BAKE_CELL, gy * VIRUS_ATLAS_BAKE_CELL, VIRUS_ATLAS_BAKE_CELL, VIRUS_ATLAS_BAKE_CELL)
-			var cell_img: Image = img.get_region(rect)
-			cell_img.resize(VIRUS_ATLAS_OUT_CELL, VIRUS_ATLAS_OUT_CELL, Image.INTERPOLATE_LANCZOS)
-			frames.append(ImageTexture.create_from_image(cell_img))
-			# Spread Lanczos downsampling in small 6-cell slices so level start never hitches.
-			if (f % 6) == 5 and not (c_idx == 2 and f == VIRUS_ATLAS_FRAMES - 1):
-				await get_tree().process_frame
-				if bake_sig != _virus_flipbook_sig:
-					return
-		baked.append(frames)
-	_virus_flipbook = baked
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if bake_sig == _virus_flipbook_sig and _virus_atlas_tex != null:
+		_virus_flipbook_ready = true
 
 
 func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Vector2i) -> void:
@@ -1920,15 +1896,21 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 	var pos: Vector2 = center + motion["offset"]
 	var r: float = GameConstants.CELL_SIZE * 0.34 * float(motion["squash"])
 
-	# Fast path: draw from pre-baked per-level flipbook pool (1 GPU quad instead of ~120 vector draws!).
-	if _virus_flipbook.size() == 3 and color_idx >= 0 and color_idx < 3:
-		var frames: Array = _virus_flipbook[color_idx]
-		if not frames.is_empty():
-			var loop_t: float = fposmod(float(motion["phase"]) / TAU, 1.0)
-			var f_idx: int = int(floor(loop_t * float(VIRUS_ATLAS_FRAMES))) % VIRUS_ATLAS_FRAMES
-			var draw_size: float = (r / VIRUS_ATLAS_DRAW_R) * float(VIRUS_ATLAS_BAKE_CELL)
-			draw_texture_rect(frames[f_idx] as Texture2D, Rect2(pos - Vector2(draw_size * 0.5, draw_size * 0.5), Vector2(draw_size, draw_size)), false)
-			return
+	# Fast path: draw directly from the persistent MSAA SubViewport atlas (zero glReadPixels / Lanczos).
+	if _virus_flipbook_ready and _virus_atlas_tex != null and color_idx >= 0 and color_idx < 3:
+		var loop_t: float = fposmod(float(motion["phase"]) / TAU, 1.0)
+		var f_idx: int = int(floor(loop_t * float(VIRUS_ATLAS_FRAMES))) % VIRUS_ATLAS_FRAMES
+		var gx: int = f_idx % VIRUS_ATLAS_COLS
+		var gy: int = color_idx * VIRUS_ATLAS_ROWS_PER_COLOR + int(f_idx / VIRUS_ATLAS_COLS)
+		var src_rect := Rect2(
+			float(gx * VIRUS_ATLAS_BAKE_CELL),
+			float(gy * VIRUS_ATLAS_BAKE_CELL),
+			float(VIRUS_ATLAS_BAKE_CELL),
+			float(VIRUS_ATLAS_BAKE_CELL)
+		)
+		var draw_size: float = (r / VIRUS_ATLAS_DRAW_R) * float(VIRUS_ATLAS_BAKE_CELL)
+		draw_texture_rect_region(_virus_atlas_tex, Rect2(pos - Vector2(draw_size * 0.5, draw_size * 0.5), Vector2(draw_size, draw_size)), src_rect)
+		return
 
 	var col: Color = GameConstants.COLORS[color_idx]
 	var dark: Color = GameConstants.COLORS_DARK[color_idx]
