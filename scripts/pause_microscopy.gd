@@ -104,6 +104,7 @@ func _build_strain_pool() -> void:
 		vp.size = Vector2i(BAKE_SIZE, BAKE_SIZE)
 		vp.transparent_bg = true
 		vp.disable_3d = true
+		vp.msaa_2d = Viewport.MSAA_4X
 		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
