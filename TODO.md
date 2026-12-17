@@ -16,14 +16,14 @@
 
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
-- [ ] **Automated gameplay screenshots (20 shots)** — *Effort: M | Value: High*
-  - Explore headless/offscreen or automated capture across game states (title, early/late levels, Fever, Antibody, Spin Lab, Pause colony, Stage Clear, Overflow) and save 20 shots to top-level `marketing/`.
 
 ## P3 — Strategy / Discussion
 
 *(All current discussion items completed!)*
 
 ## Done
+
+- [x] **Automated gameplay screenshots (20 shots)** — automated 1280×720 `gl_compatibility` capture runner saving 20 PNG shots (`marketing/shot_01_title_plunge.png` through `marketing/shot_20_victory_screen.png`) across title plunge/settled, levels 1–20, Fever tiers, Antibody ready, Pause colony, Settings, Tracklist, Controls, Stage Clear, Overflow, and Victory.
 
 - [x] **Background music composition polish** — expanded to 20 distinct pre-rendered tracks (`01`–`20` × 5 Fever stems + 3 looping interstitials) with varied synth patches (`fm_bell`, `fm_organ`, `hollow`, `soft_saw`, `tri`, bandlimited `pulse`/`square`), arpeggio styles (`down`, `updown`, `pedal`, `octave`), sustained/syncopated melodies, custom drum grooves, and bandlimited zero-DC additive synthesis.
 - [x] **Triage polish pass (microscopy, fever meter, music, victory & title polish)** — enforced zero-overlap microscopy spacing with wake-up edge clearance (`scripts/pause_microscopy.gd`, `scripts/splash_viruses.gd`), added a `3px` fill-synced Fever Meter border (`scenes/main.tscn`, `scripts/main.gd`), re-baked all 20 tracks with bandlimited zero-DC additive waveforms (`assets/music/*.ogg`), added a dithered bottom-lit horizon glow (`scripts/pattern_bg.gd`), baked the 8-bit fire loop (`assets/sfx/fire_loop.ogg`) and added a 2-tone level start chime + `Level %d` blink (`scripts/menu_sfx.gd`, `scripts/board.gd`, `scripts/main.gd`), fixed Tracklist gamepad scrolling (`scripts/main.gd`), replaced `LAB CLEARED` stars with glowing antibody orbs (`scenes/splash.tscn`, `scripts/splash.gd`), and added virus pop SFX + fire ambience + antibody orbs to `scripts/victory.gd`.
