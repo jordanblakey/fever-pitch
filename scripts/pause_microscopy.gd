@@ -24,10 +24,11 @@ extends Control
 		inner_glow_tint = v
 		GameConstants.microscopy_glow_tint = v
 
+const SPRITE_BOKEH_SHADER: Shader = preload("res://shaders/sprite_bokeh.gdshader")
 const NUM_COLORS: int = 3
 const MAX_STRAIN_SLOTS: int = 6
-const BAKE_SIZE: int = 224
-const BAKE_RADIUS: float = 70.0
+const BAKE_SIZE: int = 384
+const BAKE_RADIUS: float = 120.0
 
 
 class SpecimenDrawer extends Node2D:
@@ -156,12 +157,18 @@ func _make_specimen_nodes(color_idx: int, radius: float) -> Dictionary:
 
 	var sprite := Sprite2D.new()
 	sprite.texture = (_strain_pool[0]["vp"] as SubViewport).get_texture()
-	sprite.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var s_mat := ShaderMaterial.new()
+	s_mat.shader = SPRITE_BOKEH_SHADER
+	s_mat.set_shader_parameter("blur_px", 1.0)
+	s_mat.set_shader_parameter("opacity", 0.0)
+	sprite.material = s_mat
 	add_child(sprite)
 
 	return {
 		"halo": halo,
 		"sprite": sprite,
+		"s_mat": s_mat,
 		"radius": radius,
 		"color_idx": color_idx,
 	}
@@ -199,6 +206,7 @@ func _build_specimens() -> void:
 		_drifters.append({
 			"halo": nodes["halo"],
 			"sprite": nodes["sprite"],
+			"s_mat": nodes["s_mat"],
 			"radius": nodes["radius"],
 			"color_idx": nodes["color_idx"],
 			"depth": depth,
@@ -225,6 +233,7 @@ func _build_specimens() -> void:
 		_corners.append({
 			"halo": nodes["halo"],
 			"sprite": nodes["sprite"],
+			"s_mat": nodes["s_mat"],
 			"radius": nodes["radius"],
 			"color_idx": nodes["color_idx"],
 			"depth": float(def["depth"]),
@@ -465,7 +474,9 @@ func _process(delta: float) -> void:
 		halo.scale = Vector2.ONE * ((r * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.22, 0.56, defocus)
 		var alpha: float = clampf(0.28 * focus_alpha * ease_f, 0.0, 0.42)
-		sprite.modulate = Color(1.0, 1.0, 1.0, alpha)
+		var s_mat: ShaderMaterial = d["s_mat"]
+		s_mat.set_shader_parameter("blur_px", 0.9 + defocus * 3.6)
+		s_mat.set_shader_parameter("opacity", alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.42))
 
 	# 4. Corner hero specimens with gentle Brownian tumble.
@@ -501,5 +512,7 @@ func _process(delta: float) -> void:
 		halo.scale = Vector2.ONE * ((r * 3.4) / 64.0)
 		var focus_alpha: float = lerpf(1.25, 0.58, defocus)
 		var alpha: float = clampf(0.38 * focus_alpha * ease_f, 0.0, 0.50)
-		sprite.modulate = Color(1.0, 1.0, 1.0, alpha)
+		var s_mat: ShaderMaterial = c["s_mat"]
+		s_mat.set_shader_parameter("blur_px", 0.9 + defocus * 3.6)
+		s_mat.set_shader_parameter("opacity", alpha)
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.05, 0.0, 0.48))
