@@ -104,11 +104,11 @@ var _bottle_body_style: StyleBoxFlat
 
 ## Pre-baked per-level virus flipbook atlas (3 active strains x 48 frames in one persistent 864x864 SubViewport).
 ## Uses hardware MSAA + direct GPU draw_texture_rect_region() with zero glReadPixels stalls or CPU Lanczos resizes.
-const VIRUS_ATLAS_BAKE_CELL: int = 72
+const VIRUS_ATLAS_BAKE_CELL: int = 96
 const VIRUS_ATLAS_FRAMES: int = 48
 const VIRUS_ATLAS_COLS: int = 12
 const VIRUS_ATLAS_ROWS_PER_COLOR: int = 4
-const VIRUS_ATLAS_DRAW_R: float = 20.0
+const VIRUS_ATLAS_DRAW_R: float = 27.0
 var _virus_flipbook_ready: bool = false
 var _virus_flipbook_sig: String = ""
 var _virus_bake_vp: SubViewport = null
@@ -1861,7 +1861,7 @@ func _bake_virus_flipbook_async() -> void:
 		vp.size = Vector2i(VIRUS_ATLAS_COLS * VIRUS_ATLAS_BAKE_CELL, 3 * VIRUS_ATLAS_ROWS_PER_COLOR * VIRUS_ATLAS_BAKE_CELL)
 		vp.transparent_bg = true
 		vp.disable_3d = true
-		vp.msaa_2d = Viewport.MSAA_2X if OS.has_feature("web") else Viewport.MSAA_4X
+		vp.msaa_2d = Viewport.MSAA_4X
 		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var drawer := VirusFlipbookDrawer.new()

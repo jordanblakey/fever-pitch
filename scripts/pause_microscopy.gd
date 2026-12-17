@@ -49,7 +49,6 @@ var _active: bool = false
 var _rapid_swarm: bool = false
 var _fade: float = 0.0
 var _pause_elapsed: float = 0.0
-var _anim_timer: float = 0.0
 var _anim_slot: int = 0
 var _halo_textures: Array[GradientTexture2D] = []
 var _strain_pool: Array[Dictionary] = []
@@ -63,7 +62,8 @@ var _rng := RandomNumberGenerator.new()
 func set_round_strains(strains: Array[Dictionary], featured_slot: int = 0) -> void:
 	_round_strains = strains.duplicate()
 	_featured_slot = clampi(featured_slot, 0, maxi(0, _round_strains.size() - 1))
-	_refresh_strain_pool()
+	if _active:
+		_refresh_strain_pool()
 
 
 func _ready() -> void:
@@ -363,11 +363,9 @@ func _process(delta: float) -> void:
 	visible = true
 
 	_pause_elapsed += delta
-	# Round-robin animate 1 strain slot at a time (at most one 224x224 SubViewport redraw!)
-	# so cilia, coils, and lobes stay alive with zero CanvasGroup FBO overhead.
-	_anim_timer += delta
-	if _anim_timer >= 0.033 and not _strain_pool.is_empty():
-		_anim_timer = 0.0
+	# Round-robin animate 1 strain slot per frame (at most one 224x224 SubViewport redraw)
+	# so cilia, coils, and lobes stay smooth (~20 Hz per strain) with zero CanvasGroup FBOs.
+	if not _strain_pool.is_empty():
 		var active_slots: int = mini(MAX_STRAIN_SLOTS, maxi(1, _round_strains.size()))
 		_anim_slot = (_anim_slot + 1) % active_slots
 		var entry: Dictionary = _strain_pool[_anim_slot]
