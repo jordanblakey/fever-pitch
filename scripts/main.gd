@@ -85,6 +85,8 @@ enum PauseView {
 @onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
 @onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
 @onready var force_mobile_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/DebugBox/ForceMobileToggle
+@onready var seed_leaderboard_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/LeaderboardDebugRow/SeedLeaderboardButton
+@onready var clear_leaderboard_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/LeaderboardDebugRow/ClearLeaderboardButton
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
 @onready var spin_lab_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SpinLabBox
@@ -118,6 +120,13 @@ var _blur_elapsed: float = 0.0
 var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
 var _level_flash_label: Label
+var _leaderboard_ui: Dictionary = {}
+var _lb_submit_box: VBoxContainer = null
+var _lb_name_input: LineEdit = null
+var _lb_submit_btn: Button = null
+var _lb_status_lbl: Label = null
+var _lb_submitted_this_run: bool = false
+var _lb_last_rank: int = -1
 var _level_flash_tween: Tween
 var _manual_overlay: ColorRect
 var _manual_back_btn: Button
@@ -179,6 +188,12 @@ func _ready() -> void:
 	_manual_back_btn = manual_ui["back_btn"]
 	_manual_overlay.z_index = 100
 	move_child(_manual_overlay, get_child_count() - 1)
+
+	_leaderboard_ui = Leaderboard.create_leaderboard_overlay(self, _close_leaderboard)
+	var lb_ov: Control = _leaderboard_ui["overlay"] as Control
+	lb_ov.z_index = 105
+	move_child(lb_ov, get_child_count() - 1)
+	_build_lb_submit_box()
 
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
@@ -242,6 +257,12 @@ func _ready() -> void:
 		force_mobile_toggle.set_pressed_no_signal(GameConstants.debug_force_mobile)
 		_style_toggle(force_mobile_toggle, "Force Mobile Controls", GameConstants.debug_force_mobile)
 		force_mobile_toggle.toggled.connect(_on_force_mobile_toggled)
+		seed_leaderboard_btn.pressed.connect(_on_debug_seed_leaderboard)
+		clear_leaderboard_btn.pressed.connect(_on_debug_clear_leaderboard)
+		seed_leaderboard_btn.focus_neighbor_right = clear_leaderboard_btn.get_path()
+		seed_leaderboard_btn.focus_neighbor_left = clear_leaderboard_btn.get_path()
+		clear_leaderboard_btn.focus_neighbor_left = seed_leaderboard_btn.get_path()
+		clear_leaderboard_btn.focus_neighbor_right = seed_leaderboard_btn.get_path()
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	else:
 		debug_btn.visible = false
@@ -301,6 +322,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed and not GameConstants.touch_detected:
 		GameConstants.touch_detected = true
 		_update_touch_visibility()
+	var lb_ov: Control = _leaderboard_ui.get("overlay") as Control
+	if lb_ov != null and lb_ov.visible:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_close_leaderboard()
+			get_viewport().set_input_as_handled()
+		return
 	if current_state != GameConstants.State.PAUSED:
 		return
 	if _manual_overlay != null and _manual_overlay.visible:
@@ -587,6 +615,82 @@ func _close_manual() -> void:
 	how_to_play_btn.grab_focus()
 
 
+func _build_lb_submit_box() -> void:
+	var card_vbox: VBoxContainer = $Overlay/Center/Card/Margin/VBox
+	_lb_submit_box = VBoxContainer.new()
+	_lb_submit_box.name = "LeaderboardSubmitBox"
+	_lb_submit_box.visible = false
+	_lb_submit_box.add_theme_constant_override("separation", 6)
+
+	_lb_status_lbl = Label.new()
+	_lb_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lb_status_lbl.add_theme_font_size_override("font_size", 14)
+	_lb_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.28, 1.0))
+	_lb_submit_box.add_child(_lb_status_lbl)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_lb_submit_box.add_child(row)
+
+	_lb_name_input = LineEdit.new()
+	_lb_name_input.placeholder_text = "Your Name"
+	_lb_name_input.max_length = Leaderboard.MAX_NAME_LEN
+	_lb_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lb_name_input.custom_minimum_size = Vector2(0, 38)
+	_lb_name_input.add_theme_font_size_override("font_size", 15)
+	_lb_name_input.text_submitted.connect(func(_t: String) -> void: _on_lb_submit_pressed())
+	row.add_child(_lb_name_input)
+
+	_lb_submit_btn = Button.new()
+	_lb_submit_btn.text = "SAVE SCORE"
+	_lb_submit_btn.custom_minimum_size = Vector2(124, 38)
+	_lb_submit_btn.add_theme_font_size_override("font_size", 14)
+	_lb_submit_btn.pressed.connect(_on_lb_submit_pressed)
+	row.add_child(_lb_submit_btn)
+
+	card_vbox.add_child(_lb_submit_box)
+	card_vbox.move_child(_lb_submit_box, primary_btn.get_index())
+
+
+func _on_lb_submit_pressed() -> void:
+	if _lb_submitted_this_run or board.score <= 0:
+		return
+	var rank: int = Leaderboard.submit_score(_lb_name_input.text, board.score, board.level, false)
+	_lb_submitted_this_run = true
+	_lb_last_rank = rank
+	_lb_name_input.editable = false
+	_lb_submit_btn.disabled = true
+	_lb_submit_btn.text = "SAVED"
+	if rank > 0:
+		_lb_status_lbl.text = "Saved! Rank #%d on Leaderboard" % rank
+	else:
+		_lb_status_lbl.text = "Score recorded!"
+	secondary_btn.grab_focus()
+
+
+func _open_leaderboard(highlight_rank: int = -1) -> void:
+	if _leaderboard_ui.is_empty():
+		return
+	lab_note_card.visible = false
+	petri_dish.visible = false
+	Leaderboard.refresh_leaderboard_overlay(_leaderboard_ui, highlight_rank)
+	var ov: Control = _leaderboard_ui["overlay"] as Control
+	ov.visible = true
+	var back_btn: Button = _leaderboard_ui["back_btn"] as Button
+	back_btn.grab_focus()
+
+
+func _close_leaderboard() -> void:
+	if _leaderboard_ui.is_empty():
+		return
+	var ov: Control = _leaderboard_ui["overlay"] as Control
+	ov.visible = false
+	lab_note_card.visible = true
+	petri_dish.visible = true
+	if current_state == GameConstants.State.GAME_OVER:
+		secondary_btn.grab_focus()
+
+
 func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
 	next_preview.set_capsule(color_a, color_b)
 
@@ -627,6 +731,9 @@ func _set_clipboard_lifted(lifted: bool) -> void:
 
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
+	if current_state == GameConstants.State.GAME_OVER and new_state != GameConstants.State.GAME_OVER:
+		_lb_submitted_this_run = false
+		_lb_last_rank = -1
 	current_state = new_state
 	if new_state == GameConstants.State.GAME_OVER:
 		var remaining: Array[Dictionary] = []
@@ -654,6 +761,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 	controls_box.visible = false
 	debug_box.visible = false
 	spin_lab_box.visible = false
+	if _lb_submit_box != null:
+		_lb_submit_box.visible = false
 
 	match new_state:
 		GameConstants.State.READY:
@@ -701,7 +810,23 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "TRY AGAIN"
-			secondary_btn.visible = false
+			secondary_btn.visible = (board.debug_spin_case == "")
+			secondary_btn.text = "LEADERBOARD"
+			var can_submit: bool = (board.debug_spin_case == "" and board.score > 0 and (Leaderboard.qualifies(board.score) or _lb_submitted_this_run))
+			if _lb_submit_box != null:
+				_lb_submit_box.visible = can_submit
+				if can_submit:
+					if _lb_submitted_this_run:
+						_lb_name_input.editable = false
+						_lb_submit_btn.disabled = true
+						_lb_submit_btn.text = "SAVED"
+						_lb_status_lbl.text = "Saved! Rank #%d on Leaderboard" % _lb_last_rank if _lb_last_rank > 0 else "Score recorded!"
+					else:
+						_lb_name_input.text = Leaderboard.get_last_player_name()
+						_lb_name_input.editable = true
+						_lb_submit_btn.disabled = false
+						_lb_submit_btn.text = "SAVE SCORE"
+						_lb_status_lbl.text = "New High Score! Enter name for Leaderboard:"
 			primary_btn.grab_focus()
 		_:
 			overlay.visible = false
@@ -750,6 +875,8 @@ func _show_pause_view(view: PauseView) -> void:
 			debug_level_label.text = "Level %d" % debug_selected_level
 			clear_complete_btn.disabled = not GameConstants.cleared_game
 			clear_complete_btn.text = "Clear Complete State" if GameConstants.cleared_game else "Complete State: Not Set"
+			seed_leaderboard_btn.text = "Seed Leaderboard"
+			clear_leaderboard_btn.text = "Clear Leaderboard"
 			debug_level_plus_btn.grab_focus()
 		PauseView.SPIN_LAB:
 			overlay_title.text = "SPIN LAB"
@@ -787,6 +914,22 @@ func _on_debug_next_level() -> void:
 	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.debug_clear_all_viruses()
+
+
+func _on_debug_seed_leaderboard() -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	Leaderboard.seed_sample_runs()
+	seed_leaderboard_btn.text = "Seeded All Modes!"
+	clear_leaderboard_btn.text = "Clear Leaderboard"
+
+
+func _on_debug_clear_leaderboard() -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	Leaderboard.clear_entries()
+	clear_leaderboard_btn.text = "Cleared!"
+	seed_leaderboard_btn.text = "Seed Leaderboard"
 
 
 func _setup_separable_blur() -> void:
@@ -1078,6 +1221,8 @@ func _on_secondary_pressed() -> void:
 	match current_state:
 		GameConstants.State.PAUSED:
 			board.start_new_game(board.level, true)
+		GameConstants.State.GAME_OVER:
+			_open_leaderboard(_lb_last_rank)
 		GameConstants.State.STAGE_CLEAR:
 			if board.level >= GameConstants.MAX_LEVEL:
 				get_tree().change_scene_to_file("res://scenes/splash.tscn")

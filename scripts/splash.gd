@@ -16,6 +16,7 @@ const TRAIL_COUNT: int = 4
 @onready var fade_overlay: ColorRect = $FadeOverlay
 @onready var new_game_btn: Button = $Center/Content/MenuButtons/NewGameButton
 @onready var continue_btn: Button = $Center/Content/MenuButtons/ContinueButton
+@onready var leaderboard_btn: Button = $LeaderboardButton
 @onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
 
 var elapsed: float = 0.0
@@ -23,6 +24,7 @@ var save_level: int = 1
 var _entry_started: bool = false
 var _trail_sprites: Array[TextureRect] = []
 var _trail_mats: Array[ShaderMaterial] = []
+var _leaderboard_ui: Dictionary = {}
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 
 	new_game_btn.pressed.connect(_on_new_game_pressed)
 	continue_btn.pressed.connect(_on_continue_pressed)
+	leaderboard_btn.pressed.connect(_on_leaderboard_pressed)
 	exit_btn.pressed.connect(_on_exit_pressed)
 
 	if GameConstants.has_save():
@@ -49,6 +52,7 @@ func _ready() -> void:
 	badge_orb_r.draw.connect(_draw_badge_antibody.bind(badge_orb_r, 1.3))
 	_setup_hero_trail()
 	hero_tex.visible = false
+	_leaderboard_ui = Leaderboard.create_leaderboard_overlay(self, _on_leaderboard_closed)
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
 	MusicManager.play_title_theme()
@@ -61,6 +65,13 @@ func _apply_menu_button_sizing() -> void:
 	for btn in [continue_btn, new_game_btn, exit_btn]:
 		btn.custom_minimum_size.y = btn_h
 		btn.add_theme_font_size_override("font_size", font_sz)
+	leaderboard_btn.custom_minimum_size = Vector2(188.0 if is_mobile else 172.0, 52.0 if is_mobile else 44.0)
+	leaderboard_btn.add_theme_font_size_override("font_size", 18 if is_mobile else 16)
+	var top_menu_btn: Button = new_game_btn if continue_btn.disabled else continue_btn
+	leaderboard_btn.focus_neighbor_left = top_menu_btn.get_path()
+	leaderboard_btn.focus_neighbor_bottom = top_menu_btn.get_path()
+	for btn in [continue_btn, new_game_btn, exit_btn]:
+		btn.focus_neighbor_right = leaderboard_btn.get_path()
 
 
 func _exit_tree() -> void:
@@ -167,6 +178,28 @@ func _on_continue_pressed() -> void:
 
 func _on_exit_pressed() -> void:
 	get_tree().quit()
+
+
+func _on_leaderboard_pressed() -> void:
+	Leaderboard.refresh_leaderboard_overlay(_leaderboard_ui)
+	var ov: Control = _leaderboard_ui["overlay"] as Control
+	ov.visible = true
+	var back_btn: Button = _leaderboard_ui["back_btn"] as Button
+	back_btn.grab_focus()
+
+
+func _on_leaderboard_closed() -> void:
+	var ov: Control = _leaderboard_ui["overlay"] as Control
+	ov.visible = false
+	leaderboard_btn.grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	var ov: Control = _leaderboard_ui.get("overlay") as Control
+	if ov != null and ov.visible and event.is_action_pressed("ui_cancel"):
+		MenuSfx.play_back()
+		_on_leaderboard_closed()
+		get_viewport().set_input_as_handled()
 
 
 func _draw_badge_antibody(ctrl: Control, phase: float = 0.0) -> void:

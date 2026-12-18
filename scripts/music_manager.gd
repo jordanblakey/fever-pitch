@@ -15,6 +15,9 @@ const BASE_VOL_DB: float = -7.0
 const FEVER_MUTED_DB: float = -48.0
 const FEVER_MAX_DB: float = -6.5
 const NUM_STEMS: int = 5
+const STARTUP_PRELOAD_SEC: float = 0.20
+const STARTUP_GRACE_SEC: float = 0.35
+const TITLE_FADE_IN_DB: float = -36.0
 
 const TRACKS: Array[Dictionary] = [
 	{"name": "Bedside Boogie",  "slug": "bedside_boogie"},
@@ -52,6 +55,8 @@ var _playing_gameplay: bool = false
 var _title_stream: AudioStream
 var _clear_stream: AudioStream
 var _gameover_stream: AudioStream
+var _startup_elapsed: float = 0.0
+var _pending_title_play: bool = false
 
 
 func _ready() -> void:
@@ -81,22 +86,32 @@ func set_fever_intensity(fever_ratio: float) -> void:
 
 
 func play_title_theme() -> void:
-	if _in_title_mode and _stem_players[0].playing:
+	if _in_title_mode and (_stem_players[0].playing or _pending_title_play):
 		return
 	_in_title_mode = true
 	_in_clear_mode = false
 	_in_gameover_mode = false
 	_playing_gameplay = false
 	_fever_level = 0.0
-	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_stop_all()
 	if DisplayServer.get_name() == "headless":
+		_pending_title_play = false
 		return
+	if _startup_elapsed < STARTUP_GRACE_SEC:
+		_pending_title_play = true
+		_stem_dbs = [TITLE_FADE_IN_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
+		return
+	_start_title_stream()
+
+
+func _start_title_stream() -> void:
+	_pending_title_play = false
 	if _title_stream == null:
 		_title_stream = _load_ogg("%s/00_title_ambient.ogg" % MUSIC_DIR, true)
 	if _title_stream != null:
+		_stem_dbs = [TITLE_FADE_IN_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 		_stem_players[0].stream = _title_stream
-		_stem_players[0].volume_db = BASE_VOL_DB
+		_stem_players[0].volume_db = TITLE_FADE_IN_DB
 		_stem_players[0].play()
 
 
@@ -107,6 +122,7 @@ func play_stage_clear_interstitial() -> void:
 	_in_clear_mode = true
 	_in_gameover_mode = false
 	_playing_gameplay = false
+	_pending_title_play = false
 	_fever_level = 0.0
 	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_stop_all()
@@ -127,6 +143,7 @@ func play_game_over_interstitial() -> void:
 	_in_clear_mode = false
 	_in_gameover_mode = true
 	_playing_gameplay = false
+	_pending_title_play = false
 	_fever_level = 0.0
 	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_stop_all()
@@ -146,6 +163,7 @@ func play_gameplay_music() -> void:
 	_in_clear_mode = false
 	_in_gameover_mode = false
 	_playing_gameplay = true
+	_pending_title_play = false
 	if DisplayServer.get_name() == "headless":
 		return
 	if _current_idx >= 0 and _current_idx < GameConstants.enabled_bgm_tracks.size() and GameConstants.enabled_bgm_tracks[_current_idx]:
@@ -182,6 +200,15 @@ func set_all_tracks_enabled(enabled: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _startup_elapsed < STARTUP_GRACE_SEC:
+		# Cap per-frame step so a cold-boot shader-compile hitch cannot skip the warmup window.
+		_startup_elapsed += minf(delta, 0.05)
+		if _pending_title_play and DisplayServer.get_name() != "headless":
+			if _startup_elapsed >= STARTUP_PRELOAD_SEC and _title_stream == null:
+				_title_stream = _load_ogg("%s/00_title_ambient.ogg" % MUSIC_DIR, true)
+			if _startup_elapsed >= STARTUP_GRACE_SEC and _in_title_mode:
+				_start_title_stream()
+
 	if _stem_players.is_empty():
 		return
 	var targets: Array[float] = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
