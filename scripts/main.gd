@@ -23,6 +23,7 @@ enum PauseView {
 @onready var fever_bar: ProgressBar = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverBar
 @onready var fever_status: Label = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverStatus
 @onready var left_panel: VBoxContainer = $MainLayout/LeftPanel
+@onready var right_panel: VBoxContainer = $MainLayout/RightPanel
 @onready var lab_note_card: Control = $MainLayout/LeftPanel/LabNoteCard
 @onready var micro_icon: MicroIcon = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/MicroIcon
 @onready var note_kicker: Label = $MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/Header/TitleVBox/Kicker
@@ -99,7 +100,8 @@ var _blur_pass_h: ColorRect = null
 var _blur_copy_h: BackBufferCopy = null
 var _blur_copy_v: BackBufferCopy = null
 var _clipboard_lifted: bool = false
-var _clipboard_spacer: Control = null
+var _clipboard_spacer: Control
+var _petri_spacer: Control = null
 var high_score: int = 0
 var current_state: GameConstants.State = GameConstants.State.READY
 var pause_view: PauseView = PauseView.MENU
@@ -458,6 +460,7 @@ func _setup_touch_controls() -> void:
 		sb.border_color = accent
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(999)
+		sb.corner_detail = 24
 		var pr := sb.duplicate() as StyleBoxFlat
 		pr.bg_color = Color(accent.r, accent.g, accent.b, 0.38)
 		b.add_theme_stylebox_override("normal", sb)
@@ -473,20 +476,20 @@ func _setup_touch_controls() -> void:
 	var coral := Color(1.0, 0.34, 0.46, 0.82)
 	var gold := Color(1.0, 0.82, 0.24, 0.82)
 	# Large thumb-friendly D-pad with crisp SVG triangle arrow icons (bottom-left).
-	make_pad.call("", Vector2(20, -234), Vector2(108, 108), false, "move_left", cyan, 28, "left")
-	make_pad.call("", Vector2(244, -234), Vector2(108, 108), false, "move_right", cyan, 28, "right")
-	make_pad.call("", Vector2(132, -124), Vector2(108, 108), false, "soft_drop", cyan, 28, "down")
-	make_pad.call("", Vector2(132, -344), Vector2(108, 108), false, "hard_drop", gold, 28, "up")
+	make_pad.call("", Vector2(18, -264), Vector2(126, 126), false, "move_left", cyan, 32, "left")
+	make_pad.call("", Vector2(282, -264), Vector2(126, 126), false, "move_right", cyan, 32, "right")
+	make_pad.call("", Vector2(150, -138), Vector2(126, 126), false, "soft_drop", cyan, 32, "down")
+	make_pad.call("", Vector2(150, -390), Vector2(126, 126), false, "hard_drop", gold, 32, "up")
 
-	# Classic 45-degree B (CCW) / A (CW) mirroring Down/Right D-pad spacing (dx=112, dy=-110).
-	make_pad.call("B", Vector2(-244, -124), Vector2(108, 108), true, "rotate_ccw", coral, 32)
-	make_pad.call("A", Vector2(-132, -234), Vector2(108, 108), true, "rotate_cw", coral, 32)
-	var pause_touch: Button = make_pad.call("II", Vector2(-128, 20), Vector2(108, 108), true, "", cyan, 30)
+	# Classic 45-degree B (CCW) / A (CW) mirroring Down/Right D-pad spacing.
+	make_pad.call("B", Vector2(-282, -138), Vector2(126, 126), true, "rotate_ccw", coral, 36)
+	make_pad.call("A", Vector2(-150, -264), Vector2(126, 126), true, "rotate_cw", coral, 36)
+	var pause_touch: Button = make_pad.call("II", Vector2(-146, 20), Vector2(126, 126), true, "", cyan, 34)
 	pause_touch.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pause_touch.offset_left = -128.0
+	pause_touch.offset_left = -146.0
 	pause_touch.offset_top = 20.0
 	pause_touch.offset_right = -20.0
-	pause_touch.offset_bottom = 128.0
+	pause_touch.offset_bottom = 146.0
 	pause_touch.pressed.connect(board.toggle_pause)
 
 
@@ -569,6 +572,7 @@ func _open_manual() -> void:
 	if _manual_overlay == null:
 		return
 	lab_note_card.visible = false
+	petri_dish.visible = false
 	_manual_overlay.visible = true
 	if _manual_back_btn != null:
 		_manual_back_btn.grab_focus()
@@ -579,6 +583,7 @@ func _close_manual() -> void:
 		return
 	_manual_overlay.visible = false
 	lab_note_card.visible = true
+	petri_dish.visible = true
 	how_to_play_btn.grab_focus()
 
 
@@ -586,33 +591,39 @@ func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
 	next_preview.set_capsule(color_a, color_b)
 
 
+func _lift_to_overlay(ctrl: Control, home_parent: Control, lifted: bool, spacer: Control, fallback_idx: int) -> Control:
+	if lifted:
+		var g_rect: Rect2 = ctrl.get_global_rect()
+		var slot_idx: int = ctrl.get_index()
+		var sp := Control.new()
+		sp.custom_minimum_size = g_rect.size
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		home_parent.add_child(sp)
+		home_parent.move_child(sp, slot_idx)
+
+		ctrl.reparent(overlay, false)
+		overlay.move_child(ctrl, 0)
+		ctrl.top_level = true
+		ctrl.global_position = g_rect.position
+		ctrl.size = g_rect.size
+		return sp
+	else:
+		var restore_idx: int = mini(fallback_idx, home_parent.get_child_count())
+		if spacer != null and is_instance_valid(spacer):
+			restore_idx = spacer.get_index()
+			spacer.queue_free()
+		ctrl.top_level = false
+		ctrl.reparent(home_parent, false)
+		home_parent.move_child(ctrl, restore_idx)
+		return null
+
+
 func _set_clipboard_lifted(lifted: bool) -> void:
 	if lifted == _clipboard_lifted:
 		return
 	_clipboard_lifted = lifted
-	if lifted:
-		var g_rect: Rect2 = lab_note_card.get_global_rect()
-		var slot_idx: int = lab_note_card.get_index()
-		_clipboard_spacer = Control.new()
-		_clipboard_spacer.custom_minimum_size = g_rect.size
-		_clipboard_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		left_panel.add_child(_clipboard_spacer)
-		left_panel.move_child(_clipboard_spacer, slot_idx)
-
-		lab_note_card.reparent(overlay, false)
-		overlay.move_child(lab_note_card, 0)
-		lab_note_card.top_level = true
-		lab_note_card.global_position = g_rect.position
-		lab_note_card.size = g_rect.size
-	else:
-		var restore_idx: int = mini(3, left_panel.get_child_count())
-		if _clipboard_spacer != null and is_instance_valid(_clipboard_spacer):
-			restore_idx = _clipboard_spacer.get_index()
-			_clipboard_spacer.queue_free()
-			_clipboard_spacer = null
-		lab_note_card.top_level = false
-		lab_note_card.reparent(left_panel, false)
-		left_panel.move_child(lab_note_card, restore_idx)
+	_clipboard_spacer = _lift_to_overlay(lab_note_card, left_panel, lifted, _clipboard_spacer, 3)
+	_petri_spacer = _lift_to_overlay(petri_dish, right_panel, lifted, _petri_spacer, 2)
 
 
 func _on_state_changed(new_state: GameConstants.State) -> void:
