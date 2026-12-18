@@ -2,7 +2,7 @@
 
 ## Triage
 
-- On Clear, Unlock a new run mode, for each run, unlock a new run mode. Like balatro decks
+*(All triage items moved to P1/P2 below!)*
 
 ## P0 — Critical / Bugs
 
@@ -14,8 +14,32 @@
 
 ## P2 — Polish & Design Decisions
 
+- [ ] **Steam Demo Mode (Levels 1–5 cap)** — *Effort: S | Value: High (Before Steam Demo)*
+  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
 - [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
+- [ ] **Unlockable Run Modes ("Balatro Decks" on Lab Clear)** — *Effort: M | Value: High*
+  - Track sequential mode unlocks (`unlocked_modes`, 1..3) in `user://save.cfg` (`GameConstants`) on Level 20 completion, plus a mode selector on `New Game`.
+  - **Victory Screen Orbiting Orbs (`scripts/victory.gd`):** Scale the number of orbiting Golden Antibody Orbs around the hero capsule to match `unlocked_modes` (1 orb after Mode 1, 2 after Mode 2, 3 after Mode 3).
+  - **3 Mode Concepts (sequential unlocks):**
+    1. **Hyper Culture (Speed & Chain):** 30% faster base drop speed, tighter lock delay, and `3x` Score at 50%+ Fever.
+    2. **Antibody Overdose (Surgical Purge):** **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
+    3. **Antibody Resistance (Final Mastery):** Resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
+
+## Multiplayer Roadmap (Branch: `feat/multiplayer`)
+
+- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU** — *Effort: M–L | Value: High*
+  - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
+  - Refactor `Board` / `scenes/main.tscn` to support two side-by-side bottles (shared RNG seed for identical capsule queues, dual Fever/Score/Viruses HUD, and garbage-drop attacks on 2+ combos/cascades/Antibody clears).
+  - Build heuristic **CPU Opponent AI** (`scripts/cpu_player.gd`) scoring `(col, rot)` landings (virus clears, height safety, color adjacency, Fever chains) and driving a `Board` via virtual inputs.
+  - Add **Local Vs CPU** mode + difficulty selector for immediate single-machine playtesting.
+- [ ] **Phase 2 — P2P WebRTC Networking & Free-Tier Signaling** — *Effort: L | Value: High*
+  - Integrate `WebRTCMultiplayerPeer` / `WebRTCPeerConnection` (WebGL + Desktop) with public STUN (`stun:stun.l.google.com:19302`) and a free-tier signaling broker (e.g. Supabase Realtime / Cloudflare Worker / Firebase) for P2P introductions.
+  - Sync match seed, deterministic capsule rolls, board/state snapshots or input frames, garbage attacks, and rematch handshake.
+  - Add **Online Matchmaking** UI with seamless CPU stand-in fallback when no human peer joins within timeout.
+- [ ] **Phase 3 — 2-Instance Headful CPU Matchmaking Test & Human QA** — *Effort: M | Value: High*
+  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side, has both CPU players matchmake via the signaling service, and plays a full P2P match end-to-end.
+  - Support human matchmaking against standing-in P2P CPU bots for live human QA.
 
 ## P3 — Strategy / Discussion
 
