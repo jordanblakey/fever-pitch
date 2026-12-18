@@ -8,21 +8,23 @@
 
 ## P0 — Critical / Bugs
 
-- [ ] **Steam Demo Mode (Levels 1–5 cap)** — `todo: [joy:3 | impact:P0 | energy:S | time:2h]` — (Before Steam Demo)
+- [ ] **Steam Demo Mode (Levels 1–5 cap)** — `todo: [joy:2 | impact:P0 | energy:S | time:2h]` — (Before Steam Demo)
   - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
-- [ ] **Disable temporary debug menu in release builds** — `todo: [joy:3 | impact:P0 | energy:XS | time:30m]` — (Before Final Release)
+- [ ] **Disable temporary debug menu in release builds** — `todo: [joy:1 | impact:P0 | energy:XS | time:30m]` — (Before Final Release)
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 
 ## P1 — Quick Wins & UX
 
-- [ ] **Unlockable Run Modes ("Balatro Decks" on Lab Clear)** — `todo: [joy:3 | impact:P1 | energy:M | time:4h]`
+- [ ] **Add fullscreen toggle in Settings** — `todo: [joy:3 | impact:P1 | energy:XS | time:30m]`
+  - Add a `Fullscreen` toggle to `SettingsBox` (`scenes/main.tscn`, `scripts/main.gd`) backed by `DisplayServer.window_set_mode()` and persisted in `user://save.cfg` (`GameConstants`).
+- [ ] **Unlockable Run Modes ("Balatro Decks" on Lab Clear)** — `todo: [joy:5 | impact:P1 | energy:M | time:4h]`
   - Track sequential mode unlocks (`unlocked_modes`, 1..3) in `user://save.cfg` (`GameConstants`) on Level 20 completion, plus a mode selector on `New Game`.
   - **Victory Screen Orbiting Orbs (`scripts/victory.gd`):** Scale the number of orbiting Golden Antibody Orbs around the hero capsule to match `unlocked_modes` (1 orb after Mode 1, 2 after Mode 2, 3 after Mode 3).
   - **3 Mode Concepts (sequential unlocks):**
   1. **Hyper Culture (Speed & Chain):** 30% faster base drop speed, tighter lock delay, and `3x` Score at 50%+ Fever.
   2. **Antibody Overdose (Surgical Purge):** **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
   3. **Antibody Resistance (Final Mastery):** Resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
-- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU** — `todo: [joy:3 | impact:P1 | energy:L | time:1d]`
+- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU** — `todo: [joy:5 | impact:P1 | energy:L | time:1d]`
   - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
   - Refactor `Board` / `scenes/main.tscn` to support two side-by-side bottles (shared RNG seed for identical capsule queues, dual Fever/Score/Viruses HUD, and garbage-drop attacks on 2+ combos/cascades/Antibody clears).
   - Build heuristic **CPU Opponent AI** (`scripts/cpu_player.gd`) scoring `(col, rot)` landings (virus clears, height safety, color adjacency, Fever chains) and driving a `Board` via virtual inputs.
@@ -31,7 +33,7 @@
   - Integrate `WebRTCMultiplayerPeer` / `WebRTCPeerConnection` (WebGL + Desktop) with public STUN (`stun:stun.l.google.com:19302`) and a free-tier signaling broker (e.g. Supabase Realtime / Cloudflare Worker / Firebase) for P2P introductions.
   - Sync match seed, deterministic capsule rolls, board/state snapshots or input frames, garbage attacks, and rematch handshake.
   - Add **Online Matchmaking** UI with seamless CPU stand-in fallback when no human peer joins within timeout.
-- [ ] **Phase 3 — 2-Instance Headful CPU Matchmaking Test & Human QA** — `todo: [joy:3 | impact:P1 | energy:M | time:4h]`
+- [ ] **Phase 3 — 2-Instance Headful CPU Matchmaking Test & Human QA** — `todo: [joy:4 | impact:P1 | energy:M | time:4h]`
   - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side, has both CPU players matchmake via the signaling service, and plays a full P2P match end-to-end.
   - Support human matchmaking against standing-in P2P CPU bots for live human QA.
 
@@ -47,6 +49,7 @@
 
 ## Done
 
+- [x] **Implement confetti effect** — `todo: [joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **Fix Tracklist scrolling with gamepad & WASD** — `todo: [joy:3 | impact:P1 | energy:S | time:2h]` — deferred `ensure_control_visible()` on focus in `scripts/main.gd`, added `W`/`S` pause-menu vertical focus navigation, and added held Left Stick auto-repeat (`0.34s` delay / `0.14s` repeat) for smooth scrolling across all 20 tracks.
 - [x] **Automated gameplay screenshots (20 shots)** — `todo: [joy:4 | impact:P2 | energy:M | time:4h]` — automated 1280×720 `gl_compatibility` capture runner saving 20 PNG shots (`marketing/shot_01_title_plunge.png` through `marketing/shot_20_victory_screen.png`) across title plunge/settled, levels 1–20, Fever tiers, Antibody ready, Pause colony, Settings, Tracklist, Controls, Stage Clear, Overflow, and Victory.
 - [x] **Background music composition polish** — `todo: [joy:4 | impact:P2 | energy:S | time:2h]` — expanded to 20 distinct pre-rendered tracks (`01`–`20` × 5 Fever stems + 3 looping interstitials) with varied synth patches (`fm_bell`, `fm_organ`, `hollow`, `soft_saw`, `tri`, bandlimited `pulse`/`square`), arpeggio styles (`down`, `updown`, `pedal`, `octave`), sustained/syncopated melodies, custom drum grooves, and bandlimited zero-DC additive synthesis.
