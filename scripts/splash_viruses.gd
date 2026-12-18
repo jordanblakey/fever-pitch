@@ -28,6 +28,8 @@ extends Control
 const GROUP_BOKEH_SHADER: Shader = preload("res://shaders/canvas_group_bokeh.gdshader")
 const NUM_SHAPES: int = 7
 const NUM_COLORS: int = 3
+const MOBILE_BAKE_SIZE: int = 200
+const MOBILE_BAKE_RADIUS: float = 56.0
 
 class SpecimenDrawer extends Node2D:
 	var shape: int = 0
@@ -46,10 +48,12 @@ var _halo_textures: Array[GradientTexture2D] = []
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _initialized_vp: Vector2 = Vector2.ZERO
+var _use_baked_sprites: bool = false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_use_baked_sprites = GameConstants.is_mobile_web()
 	_rng.randomize()
 	_build_halo_textures()
 	var view_size: Vector2 = size if size.x > 10.0 and size.y > 10.0 else Vector2(1280.0, 720.0)
@@ -83,9 +87,12 @@ func _build_field(vp: Vector2) -> void:
 		var old_halo: Sprite2D = v.get("halo") as Sprite2D
 		if old_halo != null:
 			old_halo.queue_free()
-		var old_grp: CanvasGroup = v.get("group") as CanvasGroup
+		var old_grp: Node = v.get("group") as Node
 		if old_grp != null:
 			old_grp.queue_free()
+		var old_vp: SubViewport = v.get("vp") as SubViewport
+		if old_vp != null:
+			old_vp.queue_free()
 	_viruses.clear()
 	_initialized_vp = vp
 
@@ -120,48 +127,96 @@ func _build_field(vp: Vector2) -> void:
 		halo.modulate = Color(1.0, 1.0, 1.0, base_alpha * 0.9)
 		add_child(halo)
 
-		var group := CanvasGroup.new()
-		group.position = Vector2(x_pos, y_pos)
-		group.use_mipmaps = false
-		group.fit_margin = 22.0
-		group.clear_margin = 22.0
-		var grp_mat := ShaderMaterial.new()
-		grp_mat.shader = GROUP_BOKEH_SHADER
-		var no_bokeh: bool = GameConstants.is_mobile_web() or not GameConstants.high_graphics
-		grp_mat.set_shader_parameter("blur_amount", 0.0)
-		grp_mat.set_shader_parameter("opacity", base_alpha)
-		grp_mat.set_shader_parameter("tap_count", 1 if no_bokeh else (8 if OS.has_feature("web") else 16))
-		group.material = grp_mat
-		add_child(group)
+		if _use_baked_sprites:
+			# Mobile WebGL: bake once into a SubViewport and draw as a plain Sprite2D (zero CanvasGroup FBOs).
+			var sub_vp := SubViewport.new()
+			sub_vp.size = Vector2i(MOBILE_BAKE_SIZE, MOBILE_BAKE_SIZE)
+			sub_vp.transparent_bg = true
+			sub_vp.disable_3d = true
+			sub_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+			sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			add_child(sub_vp)
 
-		var drawer := SpecimenDrawer.new()
-		drawer.shape = shape
-		drawer.color_idx = c_idx
-		drawer.radius = radius
-		drawer.phase = _rng.randf_range(0.0, TAU)
-		drawer.rotation = _rng.randf_range(-0.30, 0.30)
-		group.add_child(drawer)
+			var drawer := SpecimenDrawer.new()
+			drawer.position = Vector2(MOBILE_BAKE_SIZE * 0.5, MOBILE_BAKE_SIZE * 0.5)
+			drawer.shape = shape
+			drawer.color_idx = c_idx
+			drawer.radius = MOBILE_BAKE_RADIUS
+			drawer.phase = _rng.randf_range(0.0, TAU)
+			sub_vp.add_child(drawer)
 
-		_viruses.append({
-			"halo": halo,
-			"group": group,
-			"group_mat": grp_mat,
-			"drawer": drawer,
-			"depth": depth,
-			"radius": radius,
-			"speed": speed,
-			"base_alpha": base_alpha,
-			"x": x_pos,
-			"base_x": x_pos,
-			"y": y_pos,
-			"vx": 0.0,
-			"vy": 0.0,
-			"ang_vel": 0.0,
-			"phase": drawer.phase,
-			"phase_speed": _rng.randf_range(0.55, 1.10),
-			"rot": drawer.rotation,
-			"bump": 0.0,
-		})
+			var sp := Sprite2D.new()
+			sp.texture = sub_vp.get_texture()
+			sp.position = Vector2(x_pos, y_pos)
+			sp.rotation = _rng.randf_range(-0.30, 0.30)
+			sp.scale = Vector2.ONE * (radius / MOBILE_BAKE_RADIUS)
+			sp.modulate = Color(1.0, 1.0, 1.0, base_alpha)
+			add_child(sp)
+
+			_viruses.append({
+				"halo": halo,
+				"vp": sub_vp,
+				"group": sp,
+				"group_mat": null,
+				"drawer": drawer,
+				"depth": depth,
+				"radius": radius,
+				"speed": speed,
+				"base_alpha": base_alpha,
+				"x": x_pos,
+				"base_x": x_pos,
+				"y": y_pos,
+				"vx": 0.0,
+				"vy": 0.0,
+				"ang_vel": 0.0,
+				"phase": drawer.phase,
+				"phase_speed": _rng.randf_range(0.55, 1.10),
+				"rot": sp.rotation,
+				"bump": 0.0,
+			})
+		else:
+			var group := CanvasGroup.new()
+			group.position = Vector2(x_pos, y_pos)
+			group.use_mipmaps = false
+			group.fit_margin = 22.0
+			group.clear_margin = 22.0
+			var grp_mat := ShaderMaterial.new()
+			grp_mat.shader = GROUP_BOKEH_SHADER
+			var no_bokeh: bool = not GameConstants.high_graphics
+			grp_mat.set_shader_parameter("blur_amount", 0.0)
+			grp_mat.set_shader_parameter("opacity", base_alpha)
+			grp_mat.set_shader_parameter("tap_count", 1 if no_bokeh else (8 if OS.has_feature("web") else 16))
+			group.material = grp_mat
+			add_child(group)
+
+			var drawer := SpecimenDrawer.new()
+			drawer.shape = shape
+			drawer.color_idx = c_idx
+			drawer.radius = radius
+			drawer.phase = _rng.randf_range(0.0, TAU)
+			drawer.rotation = _rng.randf_range(-0.30, 0.30)
+			group.add_child(drawer)
+
+			_viruses.append({
+				"halo": halo,
+				"group": group,
+				"group_mat": grp_mat,
+				"drawer": drawer,
+				"depth": depth,
+				"radius": radius,
+				"speed": speed,
+				"base_alpha": base_alpha,
+				"x": x_pos,
+				"base_x": x_pos,
+				"y": y_pos,
+				"vx": 0.0,
+				"vy": 0.0,
+				"ang_vel": 0.0,
+				"phase": drawer.phase,
+				"phase_speed": _rng.randf_range(0.55, 1.10),
+				"rot": drawer.rotation,
+				"bump": 0.0,
+			})
 
 
 func _pick_free_pos(depth: float, vp: Vector2, radius: float, fixed_y: float = -9999.0) -> Vector2:
@@ -287,20 +342,11 @@ func _process(delta: float) -> void:
 		var bump: float = float(v["bump"])
 
 		var halo: Sprite2D = v["halo"] as Sprite2D
-		var group: CanvasGroup = v["group"] as CanvasGroup
-		var drawer: SpecimenDrawer = v["drawer"] as SpecimenDrawer
 		halo.position = Vector2(x, y)
-		group.position = Vector2(x, y)
 		var squash: float = 1.0 + sin(bump * PI * 2.0) * 0.055 * bump
-		group.scale = Vector2(squash, 1.0 / squash)
-		drawer.phase = phase
-		drawer.rotation = float(v["rot"])
-		drawer.queue_redraw()
 
 		# Focal plane distance drives BOTH real optical bokeh blur AND opacity!
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.55, 0.0, 1.0)
-		var no_bokeh: bool = GameConstants.is_mobile_web() or not GameConstants.high_graphics
-		var blur_amount: float = 0.0 if no_bokeh else (defocus * defocus * 0.90 + defocus * 0.10)
 		var focus_alpha: float = lerpf(1.30, 0.56, defocus)
 
 		# Gently dim viruses behind the center title & buttons for crisp readability.
@@ -308,7 +354,25 @@ func _process(delta: float) -> void:
 		var readability: float = lerpf(0.42, 1.0, dist_norm)
 		var alpha: float = clampf(float(v["base_alpha"]) * focus_alpha * readability, 0.05, 0.52)
 
-		var grp_mat: ShaderMaterial = v["group_mat"] as ShaderMaterial
-		grp_mat.set_shader_parameter("blur_amount", blur_amount)
-		grp_mat.set_shader_parameter("opacity", alpha)
+		if _use_baked_sprites:
+			var sp: Sprite2D = v["group"] as Sprite2D
+			var base_s: float = float(v["radius"]) / MOBILE_BAKE_RADIUS
+			sp.position = Vector2(x, y)
+			sp.rotation = float(v["rot"])
+			sp.scale = Vector2(base_s * squash, base_s / squash)
+			sp.modulate = Color(1.0, 1.0, 1.0, alpha)
+		else:
+			var group: CanvasGroup = v["group"] as CanvasGroup
+			var drawer: SpecimenDrawer = v["drawer"] as SpecimenDrawer
+			group.position = Vector2(x, y)
+			group.scale = Vector2(squash, 1.0 / squash)
+			drawer.phase = phase
+			drawer.rotation = float(v["rot"])
+			drawer.queue_redraw()
+			var no_bokeh: bool = not GameConstants.high_graphics
+			var blur_amount: float = 0.0 if no_bokeh else (defocus * defocus * 0.90 + defocus * 0.10)
+			var grp_mat: ShaderMaterial = v["group_mat"] as ShaderMaterial
+			grp_mat.set_shader_parameter("blur_amount", blur_amount)
+			grp_mat.set_shader_parameter("opacity", alpha)
+
 		halo.modulate = Color(1.0, 1.0, 1.0, clampf(alpha * 1.1, 0.06, 0.48))
