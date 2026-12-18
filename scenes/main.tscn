@@ -10,9 +10,9 @@
 [ext_resource type="Script" uid="uid://dcj8pmqjhfvp" path="res://scripts/pause_microscopy.gd" id="8_microscopy"]
 [ext_resource type="Shader" uid="uid://cmjghf0h32yqi" path="res://shaders/pause_blur.gdshader" id="9_blur"]
 [ext_resource type="Script" uid="uid://chcxc4o0js5xa" path="res://scripts/clear_sparkle.gd" id="10_sparkle"]
-[ext_resource type="FontFile" path="res://assets/fonts/Poppins-Bold.ttf" id="11_bold"]
-[ext_resource type="Texture2D" path="res://assets/logo_compact.png" id="12_logo_compact"]
-[ext_resource type="Script" path="res://scripts/controls_badges.gd" id="13_controls_badges"]
+[ext_resource type="FontFile" uid="uid://canvrwbsg21wy" path="res://assets/fonts/Poppins-Bold.ttf" id="11_bold"]
+[ext_resource type="Texture2D" uid="uid://usdhneskkjyu" path="res://assets/logo_compact.png" id="12_logo_compact"]
+[ext_resource type="Script" uid="uid://ca70iwk2nhhui" path="res://scripts/controls_badges.gd" id="13_controls_badges"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.08, 0.06, 0.16, 0.94)
@@ -26,7 +26,6 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 shadow_color = Color(0.02, 0.01, 0.05, 0.92)
-shadow_size = 0
 shadow_offset = Vector2(4, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fever_bg"]
@@ -67,7 +66,6 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 shadow_color = Color(0.02, 0.01, 0.05, 0.94)
-shadow_size = 0
 shadow_offset = Vector2(6, 6)
 
 [node name="Main" type="Control" unique_id=376048185]
@@ -583,10 +581,33 @@ custom_minimum_size = Vector2(360, 260)
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll" unique_id=1674292630]
+[node name="TracklistPad" type="MarginContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll" unique_id=1674292631]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 10
+
+[node name="TracklistItems" type="VBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll/TracklistPad" unique_id=1674292630]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
+
+[node name="TracklistBulkRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=900591167]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AllOnButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBulkRow" unique_id=900591168]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "All On"
+
+[node name="AllOffButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBulkRow" unique_id=900591170]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "All Off"
 
 [node name="TracklistBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/TracklistBox" unique_id=900591169]
 custom_minimum_size = Vector2(0, 44)

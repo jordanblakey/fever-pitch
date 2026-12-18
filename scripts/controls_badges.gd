@@ -21,9 +21,67 @@ const GAMEPAD_BINDINGS := [
 ]
 
 
+var _tab_buttons: Array[Button] = []
+
+
 func _ready() -> void:
 	_populate_grid($ControlsTabs/Keyboard/Grid, KEYBOARD_BINDINGS)
 	_populate_grid($ControlsTabs/Gamepad/Grid, GAMEPAD_BINDINGS)
+	var tabs: TabContainer = $ControlsTabs
+	var kb_tab: Control = $ControlsTabs/Keyboard
+	var pad_tab: Control = $ControlsTabs/Gamepad
+	var max_h: float = maxf(kb_tab.get_combined_minimum_size().y, pad_tab.get_combined_minimum_size().y)
+	kb_tab.custom_minimum_size.y = max_h
+	pad_tab.custom_minimum_size.y = max_h
+	_setup_flex_tab_bar(tabs)
+
+
+func _setup_flex_tab_bar(tabs: TabContainer) -> void:
+	tabs.tabs_visible = false
+	var bar := HBoxContainer.new()
+	bar.name = "FlexTabBar"
+	bar.add_theme_constant_override("separation", 8)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in range(tabs.get_tab_count()):
+		var btn := Button.new()
+		btn.text = tabs.get_tab_title(i)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 36)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 15)
+		btn.pressed.connect(func() -> void:
+			tabs.current_tab = i
+			MenuSfx.play_hover()
+		)
+		bar.add_child(btn)
+		_tab_buttons.append(btn)
+	add_child(bar)
+	move_child(bar, tabs.get_index())
+	tabs.tab_changed.connect(func(_idx: int) -> void: _sync_flex_tabs(tabs.current_tab))
+	_sync_flex_tabs(tabs.current_tab)
+
+
+func _sync_flex_tabs(active_idx: int) -> void:
+	for i in range(_tab_buttons.size()):
+		var btn: Button = _tab_buttons[i]
+		var is_active: bool = (i == active_idx)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.14, 0.09, 0.22, 0.98) if is_active else Color(0.08, 0.06, 0.14, 0.85)
+		sb.border_color = Color(1.0, 0.34, 0.46, 0.98) if is_active else Color(0.24, 0.32, 0.48, 0.5)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
+		sb.content_margin_top = 6.0
+		sb.content_margin_bottom = 6.0
+		var hov := sb.duplicate() as StyleBoxFlat
+		if not is_active:
+			hov.border_color = Color(0.18, 0.86, 0.8, 0.85)
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("pressed", sb)
+		btn.add_theme_stylebox_override("hover", hov)
+		btn.add_theme_color_override("font_color", Color.WHITE if is_active else Color(0.65, 0.84, 0.88, 0.85))
+		btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
 
 func _populate_grid(grid: GridContainer, rows: Array) -> void:
@@ -38,6 +96,7 @@ func _populate_grid(grid: GridContainer, rows: Array) -> void:
 			key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var old_val: Node = grid.get_child(value_idx)
 		var row_box := HBoxContainer.new()
+		row_box.custom_minimum_size = Vector2(0, 26)
 		row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row_box.alignment = BoxContainer.ALIGNMENT_END
 		row_box.add_theme_constant_override("separation", 5)
@@ -79,9 +138,9 @@ class InputBadge extends Control:
 		if token in ["pad:A", "pad:B", "pad:X", "pad:Y"]:
 			return Vector2(26, 26)
 		if token in ["pad:LB", "pad:RB"]:
-			return Vector2(36, 24)
+			return Vector2(36, 26)
 		if token == "pad:Start":
-			return Vector2(52, 24)
+			return Vector2(52, 26)
 		if token.begins_with("pad:dpad"):
 			return Vector2(28, 26)
 		if token.begins_with("pad:stick"):

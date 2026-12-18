@@ -2,7 +2,7 @@
 
 ## Triage
 
-*(All triage items completed!)*
+- On Clear, Unlock a new run mode, for each run, unlock a new run mode. Like balatro decks
 
 ## P0 — Critical / Bugs
 
@@ -22,6 +22,8 @@
 *(All current discussion items completed!)*
 
 ## Done
+
+- [x] **Fix Tracklist scrolling with gamepad & WASD** — deferred `ensure_control_visible()` on focus in `scripts/main.gd`, added `W`/`S` pause-menu vertical focus navigation, and added held Left Stick auto-repeat (`0.34s` delay / `0.14s` repeat) for smooth scrolling across all 20 tracks.
 
 - [x] **Automated gameplay screenshots (20 shots)** — automated 1280×720 `gl_compatibility` capture runner saving 20 PNG shots (`marketing/shot_01_title_plunge.png` through `marketing/shot_20_victory_screen.png`) across title plunge/settled, levels 1–20, Fever tiers, Antibody ready, Pause colony, Settings, Tracklist, Controls, Stage Clear, Overflow, and Victory.
 

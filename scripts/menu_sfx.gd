@@ -4,6 +4,8 @@ extends Node
 
 const SAMPLE_RATE: int = 22050
 const BUS_NAME: String = "SFX"
+const MENU_DAS: float = 0.26
+const MENU_ARR: float = 0.085
 
 var _player_pool: Array[AudioStreamPlayer] = []
 var _pool_idx: int = 0
@@ -27,6 +29,10 @@ var _sfx_fire_loop: AudioStream
 var _fire_loop_player: AudioStreamPlayer
 var _ready_time_ms: int = 0
 var _last_hover_ms: int = 0
+var _menu_v_dir: int = 0
+var _menu_v_timer: float = 0.0
+var _menu_h_dir: int = 0
+var _menu_h_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -132,6 +138,89 @@ func _ensure_gamepad_bindings() -> void:
 	add_axis.call("ui_right", JOY_AXIS_LEFT_X, 1.0)
 	add_btn.call("ui_accept", JOY_BUTTON_A)
 	add_btn.call("ui_cancel", JOY_BUTTON_B)
+
+	var add_key := func(action: String, keycode: Key) -> void:
+		if not InputMap.has_action(action):
+			return
+		var ev := InputEventKey.new()
+		ev.keycode = keycode
+		if not InputMap.action_has_event(action, ev):
+			InputMap.action_add_event(action, ev)
+
+	add_key.call("ui_up", KEY_W)
+	add_key.call("ui_down", KEY_S)
+	add_key.call("ui_left", KEY_A)
+	add_key.call("ui_right", KEY_D)
+
+
+func _process(delta: float) -> void:
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
+	if focus_owner == null or not focus_owner.is_visible_in_tree():
+		_menu_v_dir = 0
+		_menu_v_timer = 0.0
+		_menu_h_dir = 0
+		_menu_h_timer = 0.0
+		return
+
+	var v_dir: int = 0
+	if Input.is_action_pressed("ui_down"):
+		v_dir = 1
+	elif Input.is_action_pressed("ui_up"):
+		v_dir = -1
+	if v_dir == 0:
+		for dev_id in Input.get_connected_joypads():
+			var ly: float = Input.get_joy_axis(dev_id, JOY_AXIS_LEFT_Y)
+			if ly > 0.55:
+				v_dir = 1
+				break
+			elif ly < -0.55:
+				v_dir = -1
+				break
+
+	if v_dir == 0:
+		_menu_v_dir = 0
+		_menu_v_timer = 0.0
+	elif v_dir != _menu_v_dir:
+		_menu_v_dir = v_dir
+		_menu_v_timer = MENU_DAS
+	else:
+		_menu_v_timer -= delta
+		if _menu_v_timer <= 0.0:
+			_menu_v_timer = MENU_ARR
+			_step_menu_focus(focus_owner, SIDE_BOTTOM if v_dir > 0 else SIDE_TOP)
+
+	var h_dir: int = 0
+	if Input.is_action_pressed("ui_right"):
+		h_dir = 1
+	elif Input.is_action_pressed("ui_left"):
+		h_dir = -1
+	if h_dir == 0:
+		for dev_id in Input.get_connected_joypads():
+			var lx: float = Input.get_joy_axis(dev_id, JOY_AXIS_LEFT_X)
+			if lx > 0.55:
+				h_dir = 1
+				break
+			elif lx < -0.55:
+				h_dir = -1
+				break
+
+	if h_dir == 0:
+		_menu_h_dir = 0
+		_menu_h_timer = 0.0
+	elif h_dir != _menu_h_dir:
+		_menu_h_dir = h_dir
+		_menu_h_timer = MENU_DAS
+	else:
+		_menu_h_timer -= delta
+		if _menu_h_timer <= 0.0:
+			_menu_h_timer = MENU_ARR
+			_step_menu_focus(focus_owner, SIDE_RIGHT if h_dir > 0 else SIDE_LEFT)
+
+
+func _step_menu_focus(focus_owner: Control, side: Side) -> void:
+	var next: Control = focus_owner.find_valid_focus_neighbor(side)
+	if next != null and next != focus_owner:
+		next.grab_focus()
 
 
 func play_hover() -> void:

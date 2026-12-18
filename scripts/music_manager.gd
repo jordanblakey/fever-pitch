@@ -171,6 +171,16 @@ func on_track_toggled(track_idx: int, enabled: bool) -> void:
 		_play_track(track_idx)
 
 
+func set_all_tracks_enabled(enabled: bool) -> void:
+	for i in range(GameConstants.enabled_bgm_tracks.size()):
+		GameConstants.enabled_bgm_tracks[i] = enabled
+	GameConstants.save_settings()
+	if not enabled and _playing_gameplay:
+		_play_next_enabled()
+	elif enabled and _playing_gameplay and not _stem_players[0].playing:
+		_play_next_enabled()
+
+
 func _process(delta: float) -> void:
 	if _stem_players.is_empty():
 		return

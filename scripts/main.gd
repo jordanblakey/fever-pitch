@@ -57,7 +57,10 @@ enum PauseView {
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
 @onready var tracklist_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox
-@onready var tracklist_items: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll/TracklistItems
+@onready var tracklist_scroll: ScrollContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll
+@onready var tracklist_items: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistScroll/TracklistPad/TracklistItems
+@onready var tracklist_all_on_btn: Button = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBulkRow/AllOnButton
+@onready var tracklist_all_off_btn: Button = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBulkRow/AllOffButton
 @onready var tracklist_back_btn: Button = $Overlay/Center/Card/Margin/VBox/TracklistBox/TracklistBackButton
 
 @onready var controls_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/ControlsBox
@@ -176,6 +179,8 @@ func _ready() -> void:
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
 	tracklist_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.TRACKLIST))
+	tracklist_all_on_btn.pressed.connect(func() -> void: _set_all_tracks(true))
+	tracklist_all_off_btn.pressed.connect(func() -> void: _set_all_tracks(false))
 	tracklist_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	_build_tracklist_ui()
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
@@ -589,10 +594,10 @@ func _show_pause_view(view: PauseView) -> void:
 			music_toggle.grab_focus()
 		PauseView.TRACKLIST:
 			overlay_title.text = "TRACKLIST"
-			overlay_subtitle.text = "Now Playing: %s" % MusicManager.get_current_track_name()
-			var scroll: ScrollContainer = tracklist_items.get_parent() as ScrollContainer
-			if scroll != null:
-				scroll.scroll_vertical = 0
+			var cur_track: String = MusicManager.get_current_track_name()
+			overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+			if tracklist_scroll != null:
+				tracklist_scroll.scroll_vertical = 0
 			if not _track_toggles.is_empty():
 				_track_toggles[0].grab_focus()
 			else:
@@ -715,7 +720,7 @@ func _make_toggle_texture(is_on: bool) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
+func _style_toggle(btn: CheckButton, label_text: String, enabled: bool, flat_row: bool = false) -> void:
 	if _toggle_on_tex == null:
 		_toggle_on_tex = _make_toggle_texture(true)
 		_toggle_off_tex = _make_toggle_texture(false)
@@ -726,25 +731,42 @@ func _style_toggle(btn: CheckButton, label_text: String, enabled: bool) -> void:
 	btn.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0) if enabled else Color(0.72, 0.76, 0.84))
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
-	# Calm, subtle row background so the chunky green/grey toggle switch is the star.
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.14, 0.12, 0.22, 0.88)
-	normal.border_color = Color(0.32, 0.36, 0.50, 0.45)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(999)
-	normal.corner_detail = 16
-	normal.content_margin_left = 20.0
-	normal.content_margin_right = 16.0
-	normal.content_margin_top = 8.0
-	normal.content_margin_bottom = 8.0
+	if flat_row:
+		normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		normal.set_border_width_all(0)
+		normal.set_corner_radius_all(12)
+		normal.content_margin_left = 14.0
+		normal.content_margin_right = 12.0
+		normal.content_margin_top = 7.0
+		normal.content_margin_bottom = 7.0
+	else:
+		# Calm, subtle row background so the chunky green/grey toggle switch is the star.
+		normal.bg_color = Color(0.14, 0.12, 0.22, 0.88)
+		normal.border_color = Color(0.32, 0.36, 0.50, 0.45)
+		normal.set_border_width_all(1)
+		normal.set_corner_radius_all(999)
+		normal.corner_detail = 16
+		normal.content_margin_left = 20.0
+		normal.content_margin_right = 16.0
+		normal.content_margin_top = 8.0
+		normal.content_margin_bottom = 8.0
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = normal.bg_color.lightened(0.09)
-	hover.border_color = normal.border_color.lightened(0.20)
+	if flat_row:
+		hover.bg_color = Color(0.18, 0.20, 0.34, 0.45)
+	else:
+		hover.bg_color = normal.bg_color.lightened(0.09)
+		hover.border_color = normal.border_color.lightened(0.20)
 
 	var focus := hover.duplicate() as StyleBoxFlat
-	focus.border_color = Color(1.0, 0.84, 0.42, 0.95)
-	focus.set_border_width_all(3)
+	if flat_row:
+		focus.bg_color = Color(0.20, 0.18, 0.32, 0.55)
+		focus.border_color = Color(1.0, 0.84, 0.42, 0.95)
+		focus.set_border_width_all(2)
+	else:
+		focus.border_color = Color(1.0, 0.84, 0.42, 0.95)
+		focus.set_border_width_all(3)
 
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("pressed", normal)
@@ -757,9 +779,10 @@ func _build_tracklist_ui() -> void:
 	for child in tracklist_items.get_children():
 		child.queue_free()
 	_track_toggles.clear()
-	var scroll: ScrollContainer = tracklist_items.get_parent() as ScrollContainer
+	var scroll: ScrollContainer = tracklist_scroll
 	if scroll != null:
 		scroll.follow_focus = true
+		_style_tracklist_scroll(scroll)
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
 		var btn := CheckButton.new()
@@ -767,10 +790,10 @@ func _build_tracklist_ui() -> void:
 		btn.add_theme_font_size_override("font_size", 16)
 		var is_on: bool = GameConstants.enabled_bgm_tracks[i]
 		btn.set_pressed_no_signal(is_on)
-		_style_toggle(btn, track_name, is_on)
+		_style_toggle(btn, track_name, is_on, true)
 		btn.toggled.connect(func(enabled: bool) -> void: _on_track_toggled(i, btn, track_name, enabled))
 		if scroll != null:
-			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible(btn))
+			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible.call_deferred(btn))
 		tracklist_items.add_child(btn)
 		_track_toggles.append(btn)
 
@@ -780,17 +803,71 @@ func _build_tracklist_ui() -> void:
 		var count: int = _track_toggles.size()
 		for i in range(count):
 			var cur: CheckButton = _track_toggles[i]
-			cur.focus_neighbor_top = _track_toggles[i - 1].get_path() if i > 0 else tracklist_back_btn.get_path()
-			cur.focus_neighbor_bottom = _track_toggles[i + 1].get_path() if i < count - 1 else tracklist_back_btn.get_path()
-		tracklist_back_btn.focus_neighbor_top = _track_toggles[count - 1].get_path()
-		tracklist_back_btn.focus_neighbor_bottom = _track_toggles[0].get_path()
+			cur.focus_neighbor_top = _track_toggles[i - 1].get_path() if i > 0 else cur.get_path()
+			cur.focus_neighbor_bottom = _track_toggles[i + 1].get_path() if i < count - 1 else tracklist_all_on_btn.get_path()
+		tracklist_all_on_btn.focus_neighbor_top = _track_toggles[count - 1].get_path()
+		tracklist_all_off_btn.focus_neighbor_top = _track_toggles[count - 1].get_path()
+		tracklist_all_on_btn.focus_neighbor_right = tracklist_all_off_btn.get_path()
+		tracklist_all_off_btn.focus_neighbor_left = tracklist_all_on_btn.get_path()
+		tracklist_all_on_btn.focus_neighbor_bottom = tracklist_back_btn.get_path()
+		tracklist_all_off_btn.focus_neighbor_bottom = tracklist_back_btn.get_path()
+		tracklist_back_btn.focus_neighbor_top = tracklist_all_on_btn.get_path()
+		tracklist_back_btn.focus_neighbor_bottom = tracklist_back_btn.get_path()
+
+
+func _style_tracklist_scroll(scroll: ScrollContainer) -> void:
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.05, 0.04, 0.10, 0.55)
+	panel.border_color = Color(0.20, 0.72, 0.74, 0.32)
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(16)
+	panel.set_content_margin_all(8)
+	scroll.add_theme_stylebox_override("panel", panel)
+
+	var vbar: VScrollBar = scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	vbar.custom_minimum_size = Vector2(10, 0)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.08, 0.07, 0.16, 0.85)
+	track.set_corner_radius_all(999)
+	track.content_margin_left = 4.0
+	track.content_margin_right = 4.0
+
+	var grabber := StyleBoxFlat.new()
+	grabber.bg_color = Color(0.20, 0.82, 0.78, 0.70)
+	grabber.set_corner_radius_all(999)
+
+	var grabber_hi := grabber.duplicate() as StyleBoxFlat
+	grabber_hi.bg_color = Color(0.32, 0.94, 0.88, 0.94)
+
+	var grabber_press := grabber.duplicate() as StyleBoxFlat
+	grabber_press.bg_color = Color(1.0, 0.84, 0.32, 0.95)
+
+	vbar.add_theme_stylebox_override("scroll", track)
+	vbar.add_theme_stylebox_override("grabber", grabber)
+	vbar.add_theme_stylebox_override("grabber_highlight", grabber_hi)
+	vbar.add_theme_stylebox_override("grabber_pressed", grabber_press)
+
+
+func _set_all_tracks(enabled: bool) -> void:
+	MusicManager.set_all_tracks_enabled(enabled)
+	for i in range(_track_toggles.size()):
+		var btn: CheckButton = _track_toggles[i]
+		var track_name: String = String(MusicManager.TRACKS[i]["name"])
+		btn.set_pressed_no_signal(enabled)
+		_style_toggle(btn, track_name, enabled, true)
+	if pause_view == PauseView.TRACKLIST:
+		var cur_track: String = MusicManager.get_current_track_name()
+		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
 
 
 func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: bool) -> void:
 	MusicManager.on_track_toggled(idx, enabled)
-	_style_toggle(btn, track_name, enabled)
+	_style_toggle(btn, track_name, enabled, true)
 	if pause_view == PauseView.TRACKLIST:
-		overlay_subtitle.text = "Now Playing: %s" % MusicManager.get_current_track_name()
+		var cur_track: String = MusicManager.get_current_track_name()
+		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
 
 
 func _on_music_toggled(enabled: bool) -> void:
