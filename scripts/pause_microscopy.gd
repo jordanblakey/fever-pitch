@@ -411,7 +411,7 @@ func _process(delta: float) -> void:
 	_pause_elapsed += delta
 	# Round-robin animate 1 strain slot per frame (at most one 224x224 SubViewport redraw)
 	# so cilia, coils, and lobes stay smooth (~20 Hz per strain) with zero CanvasGroup FBOs.
-	if not _strain_pool.is_empty():
+	if GameConstants.high_graphics and not _strain_pool.is_empty():
 		var active_slots: int = mini(MAX_STRAIN_SLOTS, maxi(1, _round_strains.size()))
 		_anim_slot = (_anim_slot + 1) % active_slots
 		var entry: Dictionary = _strain_pool[_anim_slot]

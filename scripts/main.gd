@@ -54,6 +54,7 @@ enum PauseView {
 @onready var sfx_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/SfxToggle
 @onready var ghost_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GhostToggle
 @onready var shake_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/ShakeToggle
+@onready var graphics_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GraphicsToggle
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
 @onready var tracklist_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox
@@ -119,6 +120,8 @@ var _level_flash_label: Label
 var _level_flash_tween: Tween
 var _manual_overlay: ColorRect
 var _manual_back_btn: Button
+var _overlay_blur_mat: Material
+var _touch_layer: Control
 
 
 func _ready() -> void:
@@ -132,6 +135,7 @@ func _ready() -> void:
 		fever_bar.add_theme_stylebox_override("background", fever_bg_style)
 	_setup_separable_blur()
 	_setup_level_flash()
+	_setup_touch_controls()
 	_apply_fever_visuals(0.0)
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
@@ -186,6 +190,7 @@ func _ready() -> void:
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	ghost_toggle.toggled.connect(_on_ghost_toggled)
 	shake_toggle.toggled.connect(_on_shake_toggled)
+	graphics_toggle.toggled.connect(_on_graphics_toggled)
 	controls_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.CONTROLS))
 	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	controls_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
@@ -248,10 +253,14 @@ func _ready() -> void:
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
 	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
+	graphics_toggle.set_pressed_no_signal(GameConstants.high_graphics)
 	_style_toggle(music_toggle, "Music", GameConstants.music_enabled)
 	_style_toggle(sfx_toggle, "SFX", GameConstants.sfx_enabled)
 	_style_toggle(ghost_toggle, "Ghost Preview", GameConstants.show_ghost)
 	_style_toggle(shake_toggle, "Screen Shake", GameConstants.screen_shake)
+	_style_toggle(graphics_toggle, "High Graphics", GameConstants.high_graphics)
+	_sync_blur_visibility()
+	_update_touch_visibility()
 	var sfx_bus: int = AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0:
 		AudioServer.set_bus_mute(sfx_bus, not GameConstants.sfx_enabled)
@@ -289,6 +298,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed and not GameConstants.touch_detected:
+		GameConstants.touch_detected = true
+		_update_touch_visibility()
 	if current_state != GameConstants.State.PAUSED:
 		return
 	if _manual_overlay != null and _manual_overlay.visible:
@@ -399,6 +411,74 @@ func _apply_fever_visuals(value: float) -> void:
 		fever_status.modulate = Color(0.65, 0.82, 0.96)
 
 
+func _setup_touch_controls() -> void:
+	_touch_layer = Control.new()
+	_touch_layer.name = "TouchControls"
+	_touch_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_touch_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch_layer.visible = false
+	add_child(_touch_layer)
+	move_child(_touch_layer, overlay.get_index())
+
+	var make_pad := func(label: String, pos: Vector2, sz: Vector2, anchor_right: bool, action: String, accent: Color) -> Button:
+		var b := Button.new()
+		b.text = label
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 16)
+		b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if anchor_right else Control.PRESET_BOTTOM_LEFT)
+		b.offset_left = pos.x
+		b.offset_top = pos.y
+		b.offset_right = pos.x + sz.x
+		b.offset_bottom = pos.y + sz.y
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.07, 0.16, 0.62)
+		sb.border_color = accent
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(999)
+		var pr := sb.duplicate() as StyleBoxFlat
+		pr.bg_color = Color(accent.r, accent.g, accent.b, 0.35)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", pr)
+		if action != "":
+			b.button_down.connect(func() -> void: Input.action_press(action))
+			b.button_up.connect(func() -> void: Input.action_release(action))
+		_touch_layer.add_child(b)
+		return b
+
+	var cyan := Color(0.20, 0.86, 0.80, 0.72)
+	var coral := Color(1.0, 0.34, 0.46, 0.78)
+	var gold := Color(1.0, 0.82, 0.24, 0.78)
+	# Bottom-left movement & drop cluster (stays clear of clipboard and bottle).
+	make_pad.call("<", Vector2(28, -148), Vector2(62, 62), false, "move_left", cyan)
+	make_pad.call(">", Vector2(158, -148), Vector2(62, 62), false, "move_right", cyan)
+	make_pad.call("v", Vector2(93, -84), Vector2(62, 62), false, "soft_drop", cyan)
+	make_pad.call("DROP", Vector2(93, -212), Vector2(62, 62), false, "hard_drop", gold)
+
+	# Bottom-right rotate & pause cluster.
+	make_pad.call("CCW", Vector2(-216, -104), Vector2(82, 66), true, "rotate_ccw", coral)
+	make_pad.call("CW", Vector2(-118, -124), Vector2(82, 66), true, "rotate_cw", coral)
+	var pause_touch: Button = make_pad.call("II", Vector2(-88, -688), Vector2(58, 44), true, "", cyan)
+	pause_touch.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_touch.offset_left = -82.0
+	pause_touch.offset_top = 20.0
+	pause_touch.offset_right = -24.0
+	pause_touch.offset_bottom = 64.0
+	pause_touch.pressed.connect(board.toggle_pause)
+
+
+func _update_touch_visibility() -> void:
+	if _touch_layer == null:
+		return
+	var playing: bool = current_state in [
+		GameConstants.State.THROWING,
+		GameConstants.State.FALLING,
+		GameConstants.State.CLEARING,
+		GameConstants.State.CASCADING,
+	]
+	_touch_layer.visible = playing and GameConstants.should_show_touch_controls()
+
+
 func _setup_level_flash() -> void:
 	_level_flash_label = Label.new()
 	_level_flash_label.name = "LevelFlashLabel"
@@ -504,6 +584,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		pause_microscopy.set_round_strains(remaining, 0)
 	var overlay_active: bool = (new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.GAME_OVER)
 	pause_microscopy.set_active(overlay_active, new_state == GameConstants.State.GAME_OVER)
+	_update_touch_visibility()
 	throw_layer.queue_redraw()
 	clear_sparkle.set_active(new_state == GameConstants.State.STAGE_CLEAR)
 	_set_clipboard_lifted(new_state == GameConstants.State.PAUSED or new_state == GameConstants.State.STAGE_CLEAR)
@@ -689,19 +770,23 @@ func _setup_separable_blur() -> void:
 
 	ov_mat.set_shader_parameter("direction", Vector2(0.0, 1.0))
 	ov_mat.set_shader_parameter("tint_amount", 1.0)
+	_overlay_blur_mat = ov_mat
 
 	overlay.visibility_changed.connect(_sync_blur_visibility)
 	_sync_blur_visibility()
 
 
 func _sync_blur_visibility() -> void:
-	var vis: bool = overlay.visible
+	var use_blur: bool = overlay.visible and GameConstants.high_graphics
 	if _blur_copy_h != null:
-		_blur_copy_h.visible = vis
+		_blur_copy_h.visible = use_blur
 	if _blur_pass_h != null:
-		_blur_pass_h.visible = vis
+		_blur_pass_h.visible = use_blur
 	if _blur_copy_v != null:
-		_blur_copy_v.visible = vis
+		_blur_copy_v.visible = use_blur
+	if _overlay_blur_mat != null:
+		overlay.material = _overlay_blur_mat if GameConstants.high_graphics else null
+	overlay.color = Color(0.05, 0.04, 0.11, 0.84) if not GameConstants.high_graphics else Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _make_toggle_texture(is_on: bool) -> Texture2D:
@@ -868,6 +953,13 @@ func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: 
 	if pause_view == PauseView.TRACKLIST:
 		var cur_track: String = MusicManager.get_current_track_name()
 		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+
+
+func _on_graphics_toggled(enabled: bool) -> void:
+	GameConstants.high_graphics = enabled
+	_style_toggle(graphics_toggle, "High Graphics", enabled)
+	_sync_blur_visibility()
+	GameConstants.save_settings()
 
 
 func _on_music_toggled(enabled: bool) -> void:

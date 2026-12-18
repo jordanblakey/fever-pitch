@@ -94,12 +94,39 @@ static var show_ghost: bool = true
 static var screen_shake: bool = true
 static var music_enabled: bool = true
 static var sfx_enabled: bool = true
+static var high_graphics: bool = true
+static var touch_detected: bool = false
+static var _mobile_web_checked: bool = false
+static var _mobile_web_cached: bool = false
 static var enabled_bgm_tracks: Array[bool] = [
 	true, true, true, true, true,
 	true, true, true, true, true,
 	true, true, true, true, true,
 	true, true, true, true, true,
 ]
+
+static func is_mobile_web() -> bool:
+	if _mobile_web_checked:
+		return _mobile_web_cached
+	_mobile_web_checked = true
+	if OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		_mobile_web_cached = true
+		return true
+	if OS.has_feature("web"):
+		if DisplayServer.is_touchscreen_available():
+			_mobile_web_cached = true
+			return true
+		if Engine.has_singleton("JavaScriptBridge"):
+			var res: Variant = JavaScriptBridge.eval("(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0) || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)")
+			_mobile_web_cached = bool(res)
+			return _mobile_web_cached
+	_mobile_web_cached = false
+	return false
+
+
+static func should_show_touch_controls() -> bool:
+	return touch_detected or is_mobile_web()
+
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -108,11 +135,13 @@ static func load_save() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
+		high_graphics = not is_mobile_web()
 		return {"level": 1, "high_score": 0, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
+	high_graphics = bool(cfg.get_value("settings", "high_graphics", not is_mobile_web()))
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
@@ -154,6 +183,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "screen_shake", screen_shake)
 	cfg.set_value("settings", "music_enabled", music_enabled)
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
+	cfg.set_value("settings", "high_graphics", high_graphics)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 
