@@ -50,7 +50,17 @@ func _ready() -> void:
 	_setup_hero_trail()
 	hero_tex.visible = false
 	MenuSfx.hook_buttons(self)
+	_apply_menu_button_sizing()
 	MusicManager.play_title_theme()
+
+
+func _apply_menu_button_sizing() -> void:
+	var is_mobile: bool = GameConstants.should_show_touch_controls()
+	var btn_h: float = 58.0 if is_mobile else 48.0
+	var font_sz: int = 20 if is_mobile else 18
+	for btn in [continue_btn, new_game_btn, exit_btn]:
+		btn.custom_minimum_size.y = btn_h
+		btn.add_theme_font_size_override("font_size", font_sz)
 
 
 func _exit_tree() -> void:

@@ -127,9 +127,10 @@ func _build_field(vp: Vector2) -> void:
 		group.clear_margin = 22.0
 		var grp_mat := ShaderMaterial.new()
 		grp_mat.shader = GROUP_BOKEH_SHADER
+		var no_bokeh: bool = GameConstants.is_mobile_web() or not GameConstants.high_graphics
 		grp_mat.set_shader_parameter("blur_amount", 0.0)
 		grp_mat.set_shader_parameter("opacity", base_alpha)
-		grp_mat.set_shader_parameter("tap_count", 8 if OS.has_feature("web") else 16)
+		grp_mat.set_shader_parameter("tap_count", 1 if no_bokeh else (8 if OS.has_feature("web") else 16))
 		group.material = grp_mat
 		add_child(group)
 
@@ -298,7 +299,8 @@ func _process(delta: float) -> void:
 
 		# Focal plane distance drives BOTH real optical bokeh blur AND opacity!
 		var defocus: float = clampf(absf(depth - focal_depth) * 1.55, 0.0, 1.0)
-		var blur_amount: float = defocus * defocus * 0.90 + defocus * 0.10
+		var no_bokeh: bool = GameConstants.is_mobile_web() or not GameConstants.high_graphics
+		var blur_amount: float = 0.0 if no_bokeh else (defocus * defocus * 0.90 + defocus * 0.10)
 		var focus_alpha: float = lerpf(1.30, 0.56, defocus)
 
 		# Gently dim viruses behind the center title & buttons for crisp readability.

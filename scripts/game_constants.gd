@@ -96,6 +96,7 @@ static var music_enabled: bool = true
 static var sfx_enabled: bool = true
 static var high_graphics: bool = true
 static var touch_detected: bool = false
+static var debug_force_mobile: bool = false
 static var _mobile_web_checked: bool = false
 static var _mobile_web_cached: bool = false
 static var enabled_bgm_tracks: Array[bool] = [
@@ -125,7 +126,7 @@ static func is_mobile_web() -> bool:
 
 
 static func should_show_touch_controls() -> bool:
-	return touch_detected or is_mobile_web()
+	return debug_force_mobile or touch_detected or is_mobile_web()
 
 
 static func has_save() -> bool:

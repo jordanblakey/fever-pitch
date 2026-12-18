@@ -52,8 +52,6 @@ enum PauseView {
 @onready var music_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/MusicToggle
 @onready var tracklist_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/TracklistButton
 @onready var sfx_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/SfxToggle
-@onready var ghost_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GhostToggle
-@onready var shake_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/ShakeToggle
 @onready var graphics_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GraphicsToggle
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
@@ -85,6 +83,7 @@ enum PauseView {
 @onready var clear_complete_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearCompleteButton
 @onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
 @onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
+@onready var force_mobile_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/DebugBox/ForceMobileToggle
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
 @onready var spin_lab_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/SpinLabBox
@@ -135,7 +134,6 @@ func _ready() -> void:
 		fever_bar.add_theme_stylebox_override("background", fever_bg_style)
 	_setup_separable_blur()
 	_setup_level_flash()
-	_setup_touch_controls()
 	_apply_fever_visuals(0.0)
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
@@ -188,8 +186,6 @@ func _ready() -> void:
 	tracklist_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	_build_tracklist_ui()
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
-	ghost_toggle.toggled.connect(_on_ghost_toggled)
-	shake_toggle.toggled.connect(_on_shake_toggled)
 	graphics_toggle.toggled.connect(_on_graphics_toggled)
 	controls_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.CONTROLS))
 	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
@@ -241,6 +237,9 @@ func _ready() -> void:
 		fever_75_btn.pressed.connect(func() -> void: board.debug_set_fever(75.0))
 		fever_100_btn.pressed.connect(func() -> void: board.debug_set_fever(100.0))
 		game_over_debug_btn.pressed.connect(board.debug_trigger_game_over)
+		force_mobile_toggle.set_pressed_no_signal(GameConstants.debug_force_mobile)
+		_style_toggle(force_mobile_toggle, "Force Mobile Controls", GameConstants.debug_force_mobile)
+		force_mobile_toggle.toggled.connect(_on_force_mobile_toggled)
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	else:
 		debug_btn.visible = false
@@ -251,20 +250,19 @@ func _ready() -> void:
 	high_score_value.text = "%d" % high_score
 	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
-	ghost_toggle.set_pressed_no_signal(GameConstants.show_ghost)
-	shake_toggle.set_pressed_no_signal(GameConstants.screen_shake)
 	graphics_toggle.set_pressed_no_signal(GameConstants.high_graphics)
 	_style_toggle(music_toggle, "Music", GameConstants.music_enabled)
 	_style_toggle(sfx_toggle, "SFX", GameConstants.sfx_enabled)
-	_style_toggle(ghost_toggle, "Ghost Preview", GameConstants.show_ghost)
-	_style_toggle(shake_toggle, "Screen Shake", GameConstants.screen_shake)
 	_style_toggle(graphics_toggle, "High Graphics", GameConstants.high_graphics)
 	_sync_blur_visibility()
-	_update_touch_visibility()
 	var sfx_bus: int = AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0:
 		AudioServer.set_bus_mute(sfx_bus, not GameConstants.sfx_enabled)
 	MenuSfx.hook_buttons(self)
+	# Setup touch pads AFTER MenuSfx.hook_buttons() so gameplay pads never trigger menu clicks.
+	_setup_touch_controls()
+	_apply_menu_button_sizing()
+	_update_touch_visibility()
 	MusicManager.play_gameplay_music()
 
 	if GameConstants.pending_start_level > 0:
@@ -411,6 +409,13 @@ func _apply_fever_visuals(value: float) -> void:
 		fever_status.modulate = Color(0.65, 0.82, 0.96)
 
 
+func _emit_touch_action(action: String, pressed: bool) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
 func _setup_touch_controls() -> void:
 	_touch_layer = Control.new()
 	_touch_layer.name = "TouchControls"
@@ -420,51 +425,90 @@ func _setup_touch_controls() -> void:
 	add_child(_touch_layer)
 	move_child(_touch_layer, overlay.get_index())
 
-	var make_pad := func(label: String, pos: Vector2, sz: Vector2, anchor_right: bool, action: String, accent: Color) -> Button:
+	var make_arrow_tex := func(dir: String) -> Texture2D:
+		var pts: String
+		match dir:
+			"left": pts = "26,6 8,18 26,30"
+			"right": pts = "10,6 28,18 10,30"
+			"down": pts = "6,10 18,28 30,10"
+			_: pts = "6,26 18,8 30,26"
+		var svg: String = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><polygon points="%s" fill="#f4f8ff"/></svg>' % pts
+		var dpi_tex := DPITexture.create_from_string(svg, 1.0)
+		if dpi_tex != null:
+			return dpi_tex
+		var img := Image.new()
+		img.load_svg_from_string(svg, 2.0)
+		return ImageTexture.create_from_image(img)
+
+	var make_pad := func(label: String, pos: Vector2, sz: Vector2, anchor_right: bool, action: String, accent: Color, fsize: int = 30, icon_dir: String = "") -> Button:
 		var b := Button.new()
 		b.text = label
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_font_size_override("font_size", fsize)
+		if icon_dir != "":
+			b.icon = make_arrow_tex.call(icon_dir)
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if anchor_right else Control.PRESET_BOTTOM_LEFT)
 		b.offset_left = pos.x
 		b.offset_top = pos.y
 		b.offset_right = pos.x + sz.x
 		b.offset_bottom = pos.y + sz.y
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.07, 0.16, 0.62)
+		sb.bg_color = Color(0.08, 0.07, 0.16, 0.68)
 		sb.border_color = accent
-		sb.set_border_width_all(2)
+		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(999)
 		var pr := sb.duplicate() as StyleBoxFlat
-		pr.bg_color = Color(accent.r, accent.g, accent.b, 0.35)
+		pr.bg_color = Color(accent.r, accent.g, accent.b, 0.38)
 		b.add_theme_stylebox_override("normal", sb)
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", pr)
 		if action != "":
-			b.button_down.connect(func() -> void: Input.action_press(action))
-			b.button_up.connect(func() -> void: Input.action_release(action))
+			b.button_down.connect(func() -> void: _emit_touch_action(action, true))
+			b.button_up.connect(func() -> void: _emit_touch_action(action, false))
 		_touch_layer.add_child(b)
 		return b
 
-	var cyan := Color(0.20, 0.86, 0.80, 0.72)
-	var coral := Color(1.0, 0.34, 0.46, 0.78)
-	var gold := Color(1.0, 0.82, 0.24, 0.78)
-	# Bottom-left movement & drop cluster (stays clear of clipboard and bottle).
-	make_pad.call("<", Vector2(28, -148), Vector2(62, 62), false, "move_left", cyan)
-	make_pad.call(">", Vector2(158, -148), Vector2(62, 62), false, "move_right", cyan)
-	make_pad.call("v", Vector2(93, -84), Vector2(62, 62), false, "soft_drop", cyan)
-	make_pad.call("DROP", Vector2(93, -212), Vector2(62, 62), false, "hard_drop", gold)
+	var cyan := Color(0.20, 0.86, 0.80, 0.78)
+	var coral := Color(1.0, 0.34, 0.46, 0.82)
+	var gold := Color(1.0, 0.82, 0.24, 0.82)
+	# Large thumb-friendly D-pad with crisp SVG triangle arrow icons (bottom-left).
+	make_pad.call("", Vector2(20, -234), Vector2(108, 108), false, "move_left", cyan, 28, "left")
+	make_pad.call("", Vector2(244, -234), Vector2(108, 108), false, "move_right", cyan, 28, "right")
+	make_pad.call("", Vector2(132, -124), Vector2(108, 108), false, "soft_drop", cyan, 28, "down")
+	make_pad.call("", Vector2(132, -344), Vector2(108, 108), false, "hard_drop", gold, 28, "up")
 
-	# Bottom-right rotate & pause cluster.
-	make_pad.call("CCW", Vector2(-216, -104), Vector2(82, 66), true, "rotate_ccw", coral)
-	make_pad.call("CW", Vector2(-118, -124), Vector2(82, 66), true, "rotate_cw", coral)
-	var pause_touch: Button = make_pad.call("II", Vector2(-88, -688), Vector2(58, 44), true, "", cyan)
+	# Classic 45-degree B (CCW) / A (CW) mirroring Down/Right D-pad spacing (dx=112, dy=-110).
+	make_pad.call("B", Vector2(-244, -124), Vector2(108, 108), true, "rotate_ccw", coral, 32)
+	make_pad.call("A", Vector2(-132, -234), Vector2(108, 108), true, "rotate_cw", coral, 32)
+	var pause_touch: Button = make_pad.call("II", Vector2(-128, 20), Vector2(108, 108), true, "", cyan, 30)
 	pause_touch.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pause_touch.offset_left = -82.0
+	pause_touch.offset_left = -128.0
 	pause_touch.offset_top = 20.0
-	pause_touch.offset_right = -24.0
-	pause_touch.offset_bottom = 64.0
+	pause_touch.offset_right = -20.0
+	pause_touch.offset_bottom = 128.0
 	pause_touch.pressed.connect(board.toggle_pause)
+
+
+func _apply_menu_button_sizing() -> void:
+	var is_mobile: bool = GameConstants.should_show_touch_controls()
+	var btn_h: float = 58.0 if is_mobile else 46.0
+	var font_sz: int = 19 if is_mobile else 17
+	_resize_menu_buttons_recursive($Overlay/Center/Card/Margin/VBox, btn_h, font_sz)
+
+
+func _resize_menu_buttons_recursive(node: Node, btn_h: float, font_sz: int) -> void:
+	for child in node.get_children():
+		if child is BaseButton:
+			var b: BaseButton = child
+			# Skip small inline chips inside multi-button debug/bulk rows.
+			var p_name: String = node.name
+			if not (p_name in ["DebugLevelRow", "FeverRow", "OutcomeRow", "TracklistBulkRow", "FlexTabBar"]):
+				b.custom_minimum_size.y = btn_h
+				if b is Button:
+					(b as Button).add_theme_font_size_override("font_size", font_sz)
+		elif child.get_child_count() > 0:
+			_resize_menu_buttons_recursive(child, btn_h, font_sz)
 
 
 func _update_touch_visibility() -> void:
@@ -980,17 +1024,11 @@ func _on_sfx_toggled(enabled: bool) -> void:
 	GameConstants.save_settings()
 
 
-func _on_ghost_toggled(enabled: bool) -> void:
-	GameConstants.show_ghost = enabled
-	_style_toggle(ghost_toggle, "Ghost Preview", enabled)
-	GameConstants.save_settings()
-	board.queue_redraw()
-
-
-func _on_shake_toggled(enabled: bool) -> void:
-	GameConstants.screen_shake = enabled
-	_style_toggle(shake_toggle, "Screen Shake", enabled)
-	GameConstants.save_settings()
+func _on_force_mobile_toggled(enabled: bool) -> void:
+	GameConstants.debug_force_mobile = enabled
+	_style_toggle(force_mobile_toggle, "Force Mobile Controls", enabled)
+	_apply_menu_button_sizing()
+	_update_touch_visibility()
 
 
 func _on_clear_complete_pressed() -> void:

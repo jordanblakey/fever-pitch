@@ -545,20 +545,6 @@ theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "SFX"
 
-[node name="GhostToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=421024888]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-button_pressed = true
-text = "Ghost Preview"
-
-[node name="ShakeToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1079272636]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-button_pressed = true
-text = "Screen Shake"
-
 [node name="GraphicsToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1079272637]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
@@ -907,6 +893,12 @@ value = 1.0
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Clear Complete State"
+
+[node name="ForceMobileToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481226]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Force Mobile Controls"
 
 [node name="DebugBackButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481225]
 custom_minimum_size = Vector2(0, 40)
