@@ -196,6 +196,11 @@ func _ready() -> void:
 	move_child(lb_ov, get_child_count() - 1)
 	_build_lb_submit_box()
 
+	# Top-right music player (visible in Pause menu) + track-change toast
+	var mini_player := MiniMusicPlayer.new()
+	add_child(mini_player)
+	move_child(mini_player, overlay.get_index() + 1)
+
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
 	tracklist_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.TRACKLIST))
@@ -1068,19 +1073,54 @@ func _build_tracklist_ui() -> void:
 	_track_toggles.clear()
 	var scroll: ScrollContainer = tracklist_scroll
 	if scroll != null:
+		scroll.custom_minimum_size = Vector2(430, 260)
 		scroll.follow_focus = true
 		_style_tracklist_scroll(scroll)
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
+		var track_desc: String = String(MusicManager.TRACKS[i].get("desc", ""))
 		var btn := CheckButton.new()
-		btn.custom_minimum_size = Vector2(0, 44)
-		btn.add_theme_font_size_override("font_size", 16)
+		btn.custom_minimum_size = Vector2(0, 56 if not track_desc.is_empty() else 44)
+		btn.tooltip_text = track_desc
 		var is_on: bool = GameConstants.enabled_bgm_tracks[i]
 		btn.set_pressed_no_signal(is_on)
-		_style_toggle(btn, track_name, is_on, true)
+		_style_toggle(btn, "", is_on, true)
 		btn.toggled.connect(func(enabled: bool) -> void: _on_track_toggled(i, btn, track_name, enabled))
 		if scroll != null:
 			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible.call_deferred(btn))
+
+		var row_pad := MarginContainer.new()
+		row_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row_pad.add_theme_constant_override("margin_left", 16)
+		row_pad.add_theme_constant_override("margin_right", 78)
+		row_pad.add_theme_constant_override("margin_top", 6)
+		row_pad.add_theme_constant_override("margin_bottom", 6)
+		btn.add_child(row_pad)
+
+		var text_vbox := VBoxContainer.new()
+		text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		text_vbox.add_theme_constant_override("separation", 1)
+		row_pad.add_child(text_vbox)
+
+		var title_lbl := Label.new()
+		title_lbl.text = track_name
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+		text_vbox.add_child(title_lbl)
+
+		if not track_desc.is_empty():
+			var desc_lbl := Label.new()
+			desc_lbl.text = track_desc
+			desc_lbl.clip_text = true
+			desc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			desc_lbl.add_theme_font_size_override("font_size", 11)
+			desc_lbl.add_theme_color_override("font_color", Color(0.66, 0.74, 0.86, 0.88))
+			text_vbox.add_child(desc_lbl)
+
 		tracklist_items.add_child(btn)
 		_track_toggles.append(btn)
 
@@ -1141,17 +1181,16 @@ func _set_all_tracks(enabled: bool) -> void:
 	MusicManager.set_all_tracks_enabled(enabled)
 	for i in range(_track_toggles.size()):
 		var btn: CheckButton = _track_toggles[i]
-		var track_name: String = String(MusicManager.TRACKS[i]["name"])
 		btn.set_pressed_no_signal(enabled)
-		_style_toggle(btn, track_name, enabled, true)
+		_style_toggle(btn, "", enabled, true)
 	if pause_view == PauseView.TRACKLIST:
 		var cur_track: String = MusicManager.get_current_track_name()
 		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
 
 
-func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: bool) -> void:
+func _on_track_toggled(idx: int, btn: CheckButton, _track_name: String, enabled: bool) -> void:
 	MusicManager.on_track_toggled(idx, enabled)
-	_style_toggle(btn, track_name, enabled, true)
+	_style_toggle(btn, "", enabled, true)
 	if pause_view == PauseView.TRACKLIST:
 		var cur_track: String = MusicManager.get_current_track_name()
 		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")

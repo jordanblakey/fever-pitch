@@ -10,8 +10,6 @@
 
 - [ ] **Steam Demo Mode (Levels 1–5 cap)** — `todo: [type:chore | joy:2 | impact:P0 | energy:S | time:2h]` — (Before Steam Demo)
   - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
-- [ ] **Disable temporary debug menu in release builds** — `todo: [type:chore | joy:1 | impact:P0 | energy:XS | time:30m]` — (Before Final Release)
-  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 
 ## P1 — High
 
@@ -41,7 +39,8 @@
 
 ## P3 — Low
 
-*(No P3 items)*
+- [ ] **Disable temporary debug menu in release builds** — `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]` — (Before Final Release)
+  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 
 ---
 

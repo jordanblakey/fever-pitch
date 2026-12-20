@@ -196,12 +196,17 @@ static func save_settings() -> void:
 static func apply_fullscreen() -> void:
 	if OS.has_feature("headless"):
 		return
-	var target_mode: DisplayServer.WindowMode = (
-		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen
-		else DisplayServer.WINDOW_MODE_WINDOWED
-	)
-	if DisplayServer.window_get_mode() != target_mode:
-		DisplayServer.window_set_mode(target_mode)
+	var cur_mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	if fullscreen:
+		if cur_mode != DisplayServer.WINDOW_MODE_FULLSCREEN and cur_mode != DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		# Only exit fullscreen if currently fullscreen; avoid un-maximizing or shrinking a windowed startup.
+		if cur_mode == DisplayServer.WINDOW_MODE_FULLSCREEN or cur_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			var win_size: Vector2i = DisplayServer.window_get_size()
+			if win_size.x < 640 or win_size.y < 360:
+				DisplayServer.window_set_size(Vector2i(1280, 720))
 
 
 ## Shared seamless glossy capsule renderer (used by Splash, NextPreview, and Board).
