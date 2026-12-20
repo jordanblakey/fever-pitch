@@ -95,6 +95,7 @@ static var screen_shake: bool = true
 static var music_enabled: bool = true
 static var sfx_enabled: bool = true
 static var high_graphics: bool = true
+static var fullscreen: bool = false
 static var touch_detected: bool = false
 static var debug_force_mobile: bool = false
 static var _mobile_web_checked: bool = false
@@ -143,6 +144,8 @@ static func load_save() -> Dictionary:
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
 	high_graphics = bool(cfg.get_value("settings", "high_graphics", not is_mobile_web()))
+	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
+	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
@@ -185,8 +188,20 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "music_enabled", music_enabled)
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.set_value("settings", "high_graphics", high_graphics)
+	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
+
+
+static func apply_fullscreen() -> void:
+	if OS.has_feature("headless"):
+		return
+	var target_mode: DisplayServer.WindowMode = (
+		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen
+		else DisplayServer.WINDOW_MODE_WINDOWED
+	)
+	if DisplayServer.window_get_mode() != target_mode:
+		DisplayServer.window_set_mode(target_mode)
 
 
 ## Shared seamless glossy capsule renderer (used by Splash, NextPreview, and Board).

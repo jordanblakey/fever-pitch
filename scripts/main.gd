@@ -54,6 +54,7 @@ enum PauseView {
 @onready var tracklist_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/TracklistButton
 @onready var sfx_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/SfxToggle
 @onready var graphics_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/GraphicsToggle
+@onready var fullscreen_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/SettingsBox/FullscreenToggle
 @onready var controls_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/ControlsButton
 @onready var settings_back_btn: Button = $Overlay/Center/Card/Margin/VBox/SettingsBox/SettingsBackButton
 @onready var tracklist_box: VBoxContainer = $Overlay/Center/Card/Margin/VBox/TracklistBox
@@ -204,6 +205,7 @@ func _ready() -> void:
 	_build_tracklist_ui()
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	graphics_toggle.toggled.connect(_on_graphics_toggled)
+	fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
 	controls_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.CONTROLS))
 	settings_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	controls_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
@@ -274,9 +276,11 @@ func _ready() -> void:
 	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	graphics_toggle.set_pressed_no_signal(GameConstants.high_graphics)
+	fullscreen_toggle.set_pressed_no_signal(GameConstants.fullscreen)
 	_style_toggle(music_toggle, "Music", GameConstants.music_enabled)
 	_style_toggle(sfx_toggle, "SFX", GameConstants.sfx_enabled)
 	_style_toggle(graphics_toggle, "High Graphics", GameConstants.high_graphics)
+	_style_toggle(fullscreen_toggle, "Fullscreen", GameConstants.fullscreen)
 	_sync_blur_visibility()
 	var sfx_bus: int = AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0:
@@ -1157,6 +1161,13 @@ func _on_graphics_toggled(enabled: bool) -> void:
 	GameConstants.high_graphics = enabled
 	_style_toggle(graphics_toggle, "High Graphics", enabled)
 	_sync_blur_visibility()
+	GameConstants.save_settings()
+
+
+func _on_fullscreen_toggled(enabled: bool) -> void:
+	GameConstants.fullscreen = enabled
+	_style_toggle(fullscreen_toggle, "Fullscreen", enabled)
+	GameConstants.apply_fullscreen()
 	GameConstants.save_settings()
 
 
