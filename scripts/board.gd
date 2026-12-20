@@ -11,6 +11,8 @@ signal state_changed(new_state: GameConstants.State)
 signal strains_changed(strains: Array[Dictionary])
 ## Emitted once when all viruses of a color are wiped from the bottle.
 signal strain_eradicated(color_idx: int)
+## Emitted when a cleared strain resurfaces on a rising tide.
+signal strain_resurrected(color_idx: int)
 ## Emitted when the next capsule switches to/from an Antibody Pill.
 signal next_antibody_changed(is_antibody: bool)
 ## Emitted whenever a level is initialized so the HUD can flash the level banner.
@@ -25,6 +27,9 @@ var state: GameConstants.State = GameConstants.State.READY
 var level: int = 1
 var score: int = 0
 var level_start_score: int = 0
+const RISING_DROP_INTERVAL: int = 10
+var drops_until_rise: int = RISING_DROP_INTERVAL
+var _rising_first_throw: bool = true
 var chain_count: int = 0
 var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
@@ -197,6 +202,8 @@ func _setup_level(target_level: int, keep_strains: bool = false) -> void:
 	cap_is_antibody = false
 	next_is_antibody = false
 	antibody_clearing = false
+	drops_until_rise = RISING_DROP_INTERVAL
+	_rising_first_throw = true
 	next_antibody_changed.emit(false)
 	if not keep_strains or active_strains.is_empty():
 		var note: Dictionary = MicroFacts.get_note_for_level(target_level)
@@ -233,6 +240,8 @@ func _generate_viruses(target_level: int) -> void:
 	var target_count: int = GameConstants.get_virus_count(target_level)
 	# Keep top rows clear; viruses sit lower on early levels and climb gradually.
 	var max_height: int = mini(11, 7 + int((target_level - 1) / 4.0))
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+		max_height = mini(8, 5 + int((target_level - 1) / 5.0))
 	var min_row: int = GameConstants.ROWS - max_height
 	var placed: int = 0
 	var attempts: int = 0
@@ -265,6 +274,72 @@ func _generate_viruses(target_level: int) -> void:
 		placed += 1
 
 	viruses_left = placed
+
+
+func _push_rising_row() -> bool:
+	for c in range(GameConstants.COLS):
+		if grid[0][c]["kind"] != GameConstants.CellKind.EMPTY:
+			_set_state(GameConstants.State.GAME_OVER)
+			return false
+
+	for r in range(1, GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			grid[r - 1][c] = grid[r][c]
+
+	var bottom_r: int = GameConstants.ROWS - 1
+	var cols_order: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
+	for i in range(cols_order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = cols_order[i]
+		cols_order[i] = cols_order[j]
+		cols_order[j] = tmp
+	var gap_count: int = rng.randi_range(4, 5)
+	var gap_set: Dictionary = {}
+	for gi in range(gap_count):
+		gap_set[cols_order[gi]] = true
+
+	var live_colors: Array[int] = []
+	for ci in range(3):
+		if not eradicated_colors[ci]:
+			live_colors.append(ci)
+	if live_colors.is_empty():
+		return true
+
+	for c in range(GameConstants.COLS):
+		if gap_set.has(c):
+			grid[bottom_r][c] = _make_empty_cell()
+			continue
+		var start_idx: int = rng.randi_range(0, live_colors.size() - 1)
+		var chosen: int = -1
+		for offset in range(live_colors.size()):
+			var candidate: int = live_colors[(start_idx + offset) % live_colors.size()]
+			if not _would_create_run(bottom_r, c, candidate, 3):
+				chosen = candidate
+				break
+		if chosen < 0:
+			grid[bottom_r][c] = _make_empty_cell()
+			continue
+		grid[bottom_r][c] = {
+			"kind": GameConstants.CellKind.VIRUS,
+			"color": chosen,
+			"pair_id": 0,
+		}
+		viruses_left += 1
+
+	_panic_dirty = true
+	MenuSfx.play_lock()
+	shake_strength = maxf(shake_strength, 4.5)
+	var o: Vector2 = _board_origin()
+	popups.append({
+		"pos": o + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, (GameConstants.ROWS - 1) * GameConstants.CELL_SIZE),
+		"text": "TIDE RISES!",
+		"life": 0.95,
+		"max_life": 0.95,
+		"color": Color(1.0, 0.52, 0.46),
+	})
+	_emit_stats()
+	queue_redraw()
+	return true
 
 
 func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
@@ -329,6 +404,17 @@ func _roll_next_capsule() -> void:
 
 
 func _spawn_capsule() -> void:
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+		if _rising_first_throw:
+			_rising_first_throw = false
+		else:
+			drops_until_rise -= 1
+			if drops_until_rise <= 0:
+				drops_until_rise = RISING_DROP_INTERVAL
+				if not _push_rising_row():
+					return
+			_emit_stats()
+
 	cap_color_a = next_color_a
 	cap_color_b = next_color_b
 	cap_is_antibody = next_is_antibody
@@ -1329,6 +1415,8 @@ func debug_load_spin_case(case_id: String) -> void:
 	cap_is_antibody = false
 	next_is_antibody = false
 	antibody_clearing = false
+	drops_until_rise = RISING_DROP_INTERVAL
+	_rising_first_throw = true
 	next_antibody_changed.emit(false)
 	cap_rot = 0
 	visual_rot_angle = 0.0
@@ -1442,6 +1530,12 @@ func _draw() -> void:
 
 	_ensure_virus_flipbook()
 	_draw_bottle()
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE and drops_until_rise == 1:
+		var bo: Vector2 = _board_origin()
+		var bw: float = GameConstants.COLS * GameConstants.CELL_SIZE
+		var bh: float = GameConstants.ROWS * GameConstants.CELL_SIZE
+		var pulse: float = 0.45 + 0.30 * sin(anim_time * 8.0)
+		draw_rect(Rect2(bo.x, bo.y + bh - 5.0, bw, 5.0), Color(1.0, 0.38, 0.44, pulse))
 	_draw_action_lines()
 	_update_predicted_panic()
 	_draw_locked_cells()

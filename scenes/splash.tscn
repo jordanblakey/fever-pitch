@@ -109,38 +109,6 @@ texture = ExtResource("4_logo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ClearedBadge" type="PanelContainer" parent="Center/Content/BrandCol" unique_id=1243220423]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_cleared_badge")
-
-[node name="BadgeRow" type="HBoxContainer" parent="Center/Content/BrandCol/ClearedBadge" unique_id=1840129451]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 7
-alignment = 1
-
-[node name="StarLeft" type="Control" parent="Center/Content/BrandCol/ClearedBadge/BadgeRow" unique_id=1840129452]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="BadgeLabel" type="Label" parent="Center/Content/BrandCol/ClearedBadge/BadgeRow" unique_id=1769100403]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
-theme_override_font_sizes/font_size = 13
-text = "LAB CLEARED  20/20"
-horizontal_alignment = 1
-
-[node name="StarRight" type="Control" parent="Center/Content/BrandCol/ClearedBadge/BadgeRow" unique_id=1840129453]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
 [node name="MenuButtons" type="VBoxContainer" parent="Center/Content" unique_id=1136731564]
 custom_minimum_size = Vector2(332, 0)
 layout_mode = 2
@@ -219,13 +187,43 @@ theme_override_font_sizes/font_size = 18
 text = "New Game"
 horizontal_alignment = 1
 
-[node name="ModeValueLabel" type="Label" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox" unique_id=179876298]
+[node name="ModeValueRow" type="HBoxContainer" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox" unique_id=179876307]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="ModeValueLabel" type="Label" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow" unique_id=179876298]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
 theme_override_font_sizes/font_size = 14
 text = "Standard"
 horizontal_alignment = 1
+
+[node name="ModeLockIcon" type="TextureRect" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow" unique_id=179876310]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ModeClearedOrb" type="Control" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow" unique_id=179876308]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ModeClearedLabel" type="Label" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow" unique_id=179876309]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_font_sizes/font_size = 11
+text = "CLEARED"
 
 [node name="ModeDescLabel" type="Label" parent="Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox" unique_id=179876299]
 layout_mode = 2
@@ -234,12 +232,6 @@ theme_override_colors/font_color = Color(0.68, 0.78, 0.9, 0.88)
 theme_override_font_sizes/font_size = 11
 text = "Classic 4-in-a-row clears"
 horizontal_alignment = 1
-
-[node name="LeaderboardButton" type="Button" parent="Center/Content/MenuButtons" unique_id=179876297]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Leaderboard"
 
 [node name="ExitButton" type="Button" parent="Center/Content/MenuButtons" unique_id=2023963902]
 custom_minimum_size = Vector2(0, 44)

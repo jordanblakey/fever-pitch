@@ -8,23 +8,23 @@ const TRAIL_COUNT: int = 4
 
 const TRI_LEFT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="11,2 4,8 11,14" fill="#9EF0EB"/></svg>'
 const TRI_RIGHT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="5,2 12,8 5,14" fill="#9EF0EB"/></svg>'
+const LOCK_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="#9AA8C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
 
 @onready var content: HBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/BrandCol/Emblem
 @onready var hero_tex: TextureRect = $Center/Content/BrandCol/Emblem/HeroTex
 @onready var logo_tex: TextureRect = $Center/Content/BrandCol/LogoHolder/LogoTex
-@onready var cleared_badge: PanelContainer = $Center/Content/BrandCol/ClearedBadge
-@onready var badge_orb_l: Control = $Center/Content/BrandCol/ClearedBadge/BadgeRow/StarLeft
-@onready var badge_orb_r: Control = $Center/Content/BrandCol/ClearedBadge/BadgeRow/StarRight
 @onready var fade_overlay: ColorRect = $FadeOverlay
 @onready var new_game_btn: Button = $Center/Content/MenuButtons/NewGameButton
 @onready var new_game_title_lbl: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/NewGameTitle
 @onready var mode_prev_btn: Button = $Center/Content/MenuButtons/NewGameButton/ModePrevBtn
-@onready var mode_value_lbl: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueLabel
+@onready var mode_lock_icon: TextureRect = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow/ModeLockIcon
+@onready var mode_value_lbl: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow/ModeValueLabel
+@onready var mode_cleared_orb: Control = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow/ModeClearedOrb
+@onready var mode_cleared_lbl: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeValueRow/ModeClearedLabel
 @onready var mode_next_btn: Button = $Center/Content/MenuButtons/NewGameButton/ModeNextBtn
 @onready var mode_desc_lbl: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/ModeDescLabel
 @onready var continue_btn: Button = $Center/Content/MenuButtons/ContinueButton
-@onready var leaderboard_btn: Button = $Center/Content/MenuButtons/LeaderboardButton
 @onready var exit_btn: Button = $Center/Content/MenuButtons/ExitButton
 
 var elapsed: float = 0.0
@@ -33,7 +33,10 @@ var save_score: int = 0
 var _entry_started: bool = false
 var _trail_sprites: Array[TextureRect] = []
 var _trail_mats: Array[ShaderMaterial] = []
-var _leaderboard_ui: Dictionary = {}
+var _confirm_overlay: ColorRect = null
+var _confirm_body_lbl: Label = null
+var _confirm_cancel_btn: Button = null
+var _confirm_start_btn: Button = null
 
 
 func _ready() -> void:
@@ -45,7 +48,6 @@ func _ready() -> void:
 	mode_prev_btn.pressed.connect(_on_cycle_mode.bind(-1))
 	mode_next_btn.pressed.connect(_on_cycle_mode.bind(1))
 	continue_btn.pressed.connect(_on_continue_pressed)
-	leaderboard_btn.pressed.connect(_on_leaderboard_pressed)
 	exit_btn.pressed.connect(_on_exit_pressed)
 
 	if GameConstants.has_save():
@@ -60,12 +62,10 @@ func _ready() -> void:
 		continue_btn.text = "Continue"
 		new_game_btn.grab_focus()
 	_refresh_mode_ui()
-	cleared_badge.visible = GameConstants.cleared_game
-	badge_orb_l.draw.connect(_draw_badge_antibody.bind(badge_orb_l, 0.0))
-	badge_orb_r.draw.connect(_draw_badge_antibody.bind(badge_orb_r, 1.3))
+	mode_cleared_orb.draw.connect(_draw_badge_antibody.bind(mode_cleared_orb, 0.6))
 	_setup_hero_trail()
 	hero_tex.visible = false
-	_leaderboard_ui = Leaderboard.create_leaderboard_overlay(self, _on_leaderboard_closed)
+	_build_confirm_overlay()
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
 	MusicManager.play_title_theme()
@@ -86,7 +86,7 @@ func _apply_menu_button_sizing() -> void:
 	var is_mobile: bool = GameConstants.should_show_touch_controls()
 	var btn_h: float = 56.0 if is_mobile else 46.0
 	var font_sz: int = 20 if is_mobile else 18
-	for btn in [continue_btn, leaderboard_btn, exit_btn]:
+	for btn in [continue_btn, exit_btn]:
 		btn.custom_minimum_size.y = btn_h
 		btn.add_theme_font_size_override("font_size", font_sz)
 	new_game_btn.custom_minimum_size.y = 112.0 if is_mobile else 102.0
@@ -94,6 +94,7 @@ func _apply_menu_button_sizing() -> void:
 	if bold_font != null:
 		new_game_title_lbl.add_theme_font_override("font", bold_font)
 		mode_value_lbl.add_theme_font_override("font", bold_font)
+		mode_cleared_lbl.add_theme_font_override("font", bold_font)
 	new_game_title_lbl.add_theme_font_size_override("font_size", font_sz)
 
 	# Full-height left/right edge hit zones with crisp triangle icons.
@@ -101,6 +102,7 @@ func _apply_menu_button_sizing() -> void:
 	mode_next_btn.text = ""
 	mode_prev_btn.icon = _make_svg_texture(TRI_LEFT_SVG)
 	mode_next_btn.icon = _make_svg_texture(TRI_RIGHT_SVG)
+	mode_lock_icon.texture = _make_svg_texture(LOCK_SVG)
 	for side_i in range(2):
 		var abtn: Button = mode_prev_btn if side_i == 0 else mode_next_btn
 		var edge_normal := StyleBoxFlat.new()
@@ -217,39 +219,152 @@ func _process(delta: float) -> void:
 		fade_overlay.modulate.a = 0.0
 		fade_overlay.visible = false
 
-	if cleared_badge.visible:
-		badge_orb_l.queue_redraw()
-		badge_orb_r.queue_redraw()
+	if mode_cleared_orb.visible:
+		mode_cleared_orb.queue_redraw()
 
 
 func _refresh_mode_ui() -> void:
 	var mode_name: String = GameConstants.get_mode_name(GameConstants.run_mode)
+	var is_locked: bool = GameConstants.run_mode >= GameConstants.unlocked_modes
 	mode_value_lbl.text = mode_name
-	var multi_mode: bool = GameConstants.unlocked_modes > 1
-	mode_prev_btn.disabled = not multi_mode
-	mode_next_btn.disabled = not multi_mode
-	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
-		mode_value_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
+	var can_cycle: bool = GameConstants.TOTAL_MODES > 1
+	mode_prev_btn.disabled = not can_cycle
+	mode_next_btn.disabled = not can_cycle
+	mode_lock_icon.visible = is_locked
+	if is_locked:
+		new_game_title_lbl.add_theme_color_override("font_color", Color(0.60, 0.66, 0.78, 0.85))
+		mode_value_lbl.add_theme_color_override("font_color", Color(0.64, 0.70, 0.82, 0.92))
+		var prev_name: String = GameConstants.get_mode_name(maxi(0, GameConstants.run_mode - 1))
+		if GameConstants.run_mode >= GameConstants.IMPLEMENTED_MODES:
+			mode_desc_lbl.text = "Coming Soon  |  Clear %s" % prev_name
+		else:
+			mode_desc_lbl.text = "Clear %s to unlock" % prev_name
+		mode_cleared_orb.visible = false
+		mode_cleared_lbl.visible = true
+		mode_cleared_lbl.text = "LOCKED"
+		mode_cleared_lbl.add_theme_color_override("font_color", Color(0.64, 0.70, 0.82, 0.95))
 	else:
-		mode_value_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 1.0))
-	mode_desc_lbl.text = GameConstants.get_mode_desc(GameConstants.run_mode)
+		new_game_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
+		if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+			mode_value_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
+		else:
+			mode_value_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 1.0))
+		mode_desc_lbl.text = GameConstants.get_mode_desc(GameConstants.run_mode)
+		var is_cleared: bool = GameConstants.is_mode_cleared(GameConstants.run_mode)
+		mode_cleared_orb.visible = is_cleared
+		mode_cleared_lbl.visible = is_cleared
+		if is_cleared:
+			mode_cleared_lbl.text = "CLEARED"
+			mode_cleared_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42, 1.0))
 
 
 func _on_cycle_mode(step: int) -> void:
-	if GameConstants.unlocked_modes <= 1:
+	if GameConstants.TOTAL_MODES <= 1:
 		return
-	GameConstants.run_mode = posmod(GameConstants.run_mode + step, GameConstants.unlocked_modes)
-	GameConstants.save_settings()
+	GameConstants.run_mode = posmod(GameConstants.run_mode + step, GameConstants.TOTAL_MODES)
 	_refresh_mode_ui()
 
 
 func _on_new_game_pressed() -> void:
+	if GameConstants.run_mode >= GameConstants.unlocked_modes:
+		MenuSfx.play_back()
+		return
+	if not continue_btn.disabled and (save_level > 1 or save_score > 0) and _confirm_overlay != null:
+		if save_level > 1:
+			_confirm_body_lbl.text = "Starting a new game will overwrite your saved Level %d run." % save_level
+		else:
+			_confirm_body_lbl.text = "Starting a new game will overwrite your current run (Score: %d)." % save_score
+		_confirm_overlay.visible = true
+		_confirm_cancel_btn.grab_focus()
+		return
+	_start_new_game()
+
+
+func _start_new_game() -> void:
+	GameConstants.saved_run_mode = GameConstants.run_mode
 	GameConstants.pending_start_level = 1
 	GameConstants.pending_start_score = 0
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 
+func _build_confirm_overlay() -> void:
+	_confirm_overlay = ColorRect.new()
+	_confirm_overlay.visible = false
+	_confirm_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm_overlay.color = Color(0.04, 0.03, 0.09, 0.78)
+	_confirm_overlay.z_index = 50
+	add_child(_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(400, 0)
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.09, 0.07, 0.17, 0.98)
+	card_style.border_color = Color(0.98, 0.34, 0.44, 0.95)
+	card_style.set_border_width_all(2)
+	card_style.set_corner_radius_all(24)
+	card_style.content_margin_left = 26
+	card_style.content_margin_right = 26
+	card_style.content_margin_top = 22
+	card_style.content_margin_bottom = 22
+	card.add_theme_stylebox_override("panel", card_style)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "OVERWRITE RUN?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42, 1.0))
+	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
+	if bold_font != null:
+		title.add_theme_font_override("font", bold_font)
+	vbox.add_child(title)
+
+	_confirm_body_lbl = Label.new()
+	_confirm_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_confirm_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_body_lbl.add_theme_font_size_override("font_size", 15)
+	_confirm_body_lbl.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98, 0.95))
+	vbox.add_child(_confirm_body_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(btn_row)
+
+	_confirm_cancel_btn = Button.new()
+	_confirm_cancel_btn.text = "Cancel"
+	_confirm_cancel_btn.custom_minimum_size = Vector2(144, 44)
+	_confirm_cancel_btn.add_theme_font_size_override("font_size", 16)
+	_confirm_cancel_btn.pressed.connect(_close_confirm_overlay)
+	btn_row.add_child(_confirm_cancel_btn)
+
+	_confirm_start_btn = Button.new()
+	_confirm_start_btn.text = "Start New"
+	_confirm_start_btn.custom_minimum_size = Vector2(144, 44)
+	_confirm_start_btn.add_theme_font_size_override("font_size", 16)
+	_confirm_start_btn.pressed.connect(_start_new_game)
+	btn_row.add_child(_confirm_start_btn)
+
+	_confirm_cancel_btn.focus_neighbor_right = _confirm_start_btn.get_path()
+	_confirm_start_btn.focus_neighbor_left = _confirm_cancel_btn.get_path()
+
+
+func _close_confirm_overlay() -> void:
+	if _confirm_overlay != null:
+		_confirm_overlay.visible = false
+	new_game_btn.grab_focus()
+
+
 func _on_continue_pressed() -> void:
+	GameConstants.run_mode = GameConstants.saved_run_mode
 	GameConstants.pending_start_level = save_level
 	GameConstants.pending_start_score = save_score
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
@@ -259,26 +374,12 @@ func _on_exit_pressed() -> void:
 	get_tree().quit()
 
 
-func _on_leaderboard_pressed() -> void:
-	Leaderboard.refresh_leaderboard_overlay(_leaderboard_ui)
-	var ov: Control = _leaderboard_ui["overlay"] as Control
-	ov.visible = true
-	var back_btn: Button = _leaderboard_ui["back_btn"] as Button
-	back_btn.grab_focus()
-
-
-func _on_leaderboard_closed() -> void:
-	var ov: Control = _leaderboard_ui["overlay"] as Control
-	ov.visible = false
-	leaderboard_btn.grab_focus()
-
-
 func _input(event: InputEvent) -> void:
-	var ov: Control = _leaderboard_ui.get("overlay") as Control
-	if ov != null and ov.visible and event.is_action_pressed("ui_cancel"):
-		MenuSfx.play_back()
-		_on_leaderboard_closed()
-		get_viewport().set_input_as_handled()
+	if _confirm_overlay != null and _confirm_overlay.visible:
+		if event.is_action_pressed("ui_cancel"):
+			MenuSfx.play_back()
+			_close_confirm_overlay()
+			get_viewport().set_input_as_handled()
 		return
 	if get_viewport().gui_get_focus_owner() == new_game_btn:
 		if event.is_action_pressed("ui_left"):

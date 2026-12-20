@@ -13,8 +13,6 @@
 
 ## P1 — High
 
-- [ ] **Unlockable Mode: Rising Culture (Bottom-Up Tide)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
-  - Every N capsule drops, a fresh row of pathogens pushes up from the bottom of the bottle — turning a static puzzle into a rising-tide survival race (like *Tetris Attack*).
 - [ ] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)** — `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
   - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
 - [ ] **Unlockable Mode: Strain Swap (Volatile Halves)** — `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
@@ -38,7 +36,8 @@
 
 ## P2 — Medium
 
-*(No P2 items)*
+- [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
+  - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
 
 ## P3 — Low
 
@@ -48,6 +47,8 @@
 ---
 
 ## Done
+
+- [x] **Unlockable Mode: Rising Culture (Bottom-Up Tide)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]` — implemented `RunMode.RISING_CULTURE` (`IMPLEMENTED_MODES = 3`) in `scripts/game_constants.gd`, `scripts/board.gd` (pushes a fresh pathogen row with 2-3 gaps up from the bottom every 6 drops, floor surge warning bar, top-row overflow check, `"TIDE RISES!"` popup), and `scripts/main.gd` (live `Tide in N` / `SURGE NEXT!` HUD countdown).
 
 - [x] **Unlockable Mode 1: Cluster Purge (2x2 / Blob Clears + Mode Selector)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]` — added `RunMode` persistence (`run_mode`, `unlocked_modes = 2`) in `scripts/game_constants.gd`, Main Menu `ModeButton` + `ModeDescLabel` cycle selector in `scenes/splash.tscn` / `scripts/splash.gd`, 4-connected cluster clearing + denser spawn-safe bottles in `scripts/board.gd`, and `unlocked_modes`-scaled orbiting Golden Antibody Orbs in `scripts/victory.gd`.
 - [x] **Add fullscreen toggle in Settings** — `todo: [type:feature | joy:3 | impact:P1 | energy:XS | time:30m]`

@@ -16,7 +16,6 @@ const INTRO_DURATION: float = 2.4
 @onready var score_badge: PanelContainer = $Center/VBox/ScoreBadge
 @onready var buttons_box: HBoxContainer = $Center/VBox/Buttons
 @onready var play_again_btn: Button = $Center/VBox/Buttons/PlayAgainButton
-@onready var leaderboard_btn: Button = $Center/VBox/Buttons/LeaderboardButton
 @onready var menu_btn: Button = $Center/VBox/Buttons/MenuButton
 @onready var fade_overlay: ColorRect = $FadeOverlay
 
@@ -26,12 +25,6 @@ var confetti: Array[Dictionary] = []
 var parade: Array[Dictionary] = []
 var puff_particles: Array[Dictionary] = []
 var _puff_rng := RandomNumberGenerator.new()
-var _leaderboard_ui: Dictionary = {}
-var _lb_submit_box: HBoxContainer = null
-var _lb_name_input: LineEdit = null
-var _lb_submit_btn: Button = null
-var _lb_submitted: bool = false
-var _lb_rank: int = -1
 
 
 func _ready() -> void:
@@ -42,11 +35,9 @@ func _ready() -> void:
 	epilogue_lbl.modulate.a = 0.0
 	buttons_box.modulate.a = 0.0
 	play_again_btn.disabled = true
-	leaderboard_btn.disabled = true
 	menu_btn.disabled = true
 
 	play_again_btn.pressed.connect(_on_play_again)
-	leaderboard_btn.pressed.connect(_on_leaderboard_pressed)
 	menu_btn.pressed.connect(_on_main_menu)
 	stage.draw.connect(_draw_stage)
 	front_stage.draw.connect(_draw_front_stage)
@@ -55,7 +46,6 @@ func _ready() -> void:
 	_init_confetti()
 	_init_parade()
 	_puff_rng.seed = 4242
-	_setup_victory_leaderboard()
 	MenuSfx.hook_buttons(self)
 	MenuSfx.start_fire_ambience()
 	MusicManager.play_title_theme()
@@ -97,13 +87,6 @@ func _init_parade() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var lb_ov: Control = _leaderboard_ui.get("overlay") as Control
-	if lb_ov != null and lb_ov.visible:
-		if event.is_action_pressed("ui_cancel"):
-			MenuSfx.play_back()
-			_close_leaderboard()
-			get_viewport().set_input_as_handled()
-		return
 	if not revealed_buttons and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
 		elapsed = maxf(elapsed, INTRO_DURATION)
 		get_viewport().set_input_as_handled()
@@ -136,6 +119,8 @@ func _process(delta: float) -> void:
 		epilogue_lbl.text = "All 20 pathogens eradicated."
 	elif elapsed < 2.4:
 		epilogue_lbl.text = "The fever has broken. The lab is clean."
+	elif GameConstants.just_unlocked_mode >= 0:
+		epilogue_lbl.text = "NEW MODE UNLOCKED: %s!" % GameConstants.get_mode_name(GameConstants.just_unlocked_mode)
 	else:
 		epilogue_lbl.text = "The fever has broken. Thanks for playing!"
 
@@ -145,16 +130,11 @@ func _process(delta: float) -> void:
 	if elapsed >= INTRO_DURATION and not revealed_buttons:
 		revealed_buttons = true
 		play_again_btn.disabled = false
-		leaderboard_btn.disabled = false
 		menu_btn.disabled = false
-		if _lb_submit_btn != null:
-			_lb_submit_btn.disabled = _lb_submitted
 		play_again_btn.grab_focus()
 	if revealed_buttons:
 		var reveal_a: float = clampf((elapsed - INTRO_DURATION) / 0.45, 0.0, 1.0)
 		buttons_box.modulate.a = reveal_a
-		if _lb_submit_box != null:
-			_lb_submit_box.modulate.a = reveal_a
 
 	# Update parade specimens marching & bursting into turbulent puffs at center.
 	var w: float = maxf(size.x, 1280.0)
@@ -329,72 +309,12 @@ func _draw_orbiting_orbs(canvas: Control, front_half: bool) -> void:
 
 
 func _on_play_again() -> void:
+	GameConstants.just_unlocked_mode = -1
 	GameConstants.pending_start_level = 1
 	GameConstants.pending_start_score = 0
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 
 func _on_main_menu() -> void:
+	GameConstants.just_unlocked_mode = -1
 	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
-
-
-func _setup_victory_leaderboard() -> void:
-	_leaderboard_ui = Leaderboard.create_leaderboard_overlay(self, _close_leaderboard)
-	if GameConstants.last_victory_score <= 0 or not Leaderboard.qualifies(GameConstants.last_victory_score):
-		return
-	var center_vbox: VBoxContainer = $Center/VBox
-	_lb_submit_box = HBoxContainer.new()
-	_lb_submit_box.name = "VictoryLeaderboardSubmit"
-	_lb_submit_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_lb_submit_box.add_theme_constant_override("separation", 10)
-	_lb_submit_box.modulate.a = 0.0
-
-	_lb_name_input = LineEdit.new()
-	_lb_name_input.text = Leaderboard.get_last_player_name()
-	_lb_name_input.placeholder_text = "Your Name"
-	_lb_name_input.max_length = Leaderboard.MAX_NAME_LEN
-	_lb_name_input.custom_minimum_size = Vector2(180, 40)
-	_lb_name_input.add_theme_font_size_override("font_size", 15)
-	_lb_name_input.text_submitted.connect(func(_t: String) -> void: _on_lb_submit_pressed())
-	_lb_submit_box.add_child(_lb_name_input)
-
-	_lb_submit_btn = Button.new()
-	_lb_submit_btn.text = "SAVE TO LEADERBOARD"
-	_lb_submit_btn.custom_minimum_size = Vector2(210, 40)
-	_lb_submit_btn.add_theme_font_size_override("font_size", 15)
-	_lb_submit_btn.disabled = true
-	_lb_submit_btn.pressed.connect(_on_lb_submit_pressed)
-	_lb_submit_box.add_child(_lb_submit_btn)
-
-	center_vbox.add_child(_lb_submit_box)
-	center_vbox.move_child(_lb_submit_box, buttons_box.get_index())
-
-
-func _on_lb_submit_pressed() -> void:
-	if _lb_submitted or GameConstants.last_victory_score <= 0:
-		return
-	_lb_rank = Leaderboard.submit_score(
-		_lb_name_input.text,
-		GameConstants.last_victory_score,
-		GameConstants.MAX_LEVEL,
-		true
-	)
-	_lb_submitted = true
-	_lb_name_input.editable = false
-	_lb_submit_btn.disabled = true
-	_lb_submit_btn.text = "SAVED (#%d)" % _lb_rank if _lb_rank > 0 else "SAVED"
-	leaderboard_btn.grab_focus()
-
-
-func _on_leaderboard_pressed() -> void:
-	Leaderboard.refresh_leaderboard_overlay(_leaderboard_ui, _lb_rank)
-	var ov: Control = _leaderboard_ui["overlay"] as Control
-	ov.visible = true
-	var back_btn: Button = _leaderboard_ui["back_btn"] as Button
-	back_btn.grab_focus()
-
-
-func _close_leaderboard() -> void:
-	var ov: Control = _leaderboard_ui["overlay"] as Control
-	ov.visible = false
-	leaderboard_btn.grab_focus()

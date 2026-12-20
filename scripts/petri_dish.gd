@@ -40,6 +40,22 @@ func mark_eradicated(color_idx: int) -> void:
 	queue_redraw()
 
 
+func mark_resurrected(color_idx: int) -> void:
+	var idx: int = clampi(color_idx, 0, 2)
+	if not eradicated[idx]:
+		return
+	eradicated[idx] = false
+	var anchor: Vector2 = _get_anchor(idx)
+	_pop_fx.append({
+		"pos": anchor,
+		"color": GameConstants.COLORS[idx],
+		"light": GameConstants.COLORS_LIGHT[idx],
+		"life": 0.42,
+		"max_life": 0.42,
+	})
+	queue_redraw()
+
+
 func _get_anchor(i: int) -> Vector2:
 	var c := Vector2(size.x * 0.5, size.y * 0.5)
 	var dish_r: float = minf(size.x, size.y) * 0.46

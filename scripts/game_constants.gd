@@ -78,15 +78,23 @@ static func get_fall_interval(level: int) -> float:
 enum RunMode {
 	STANDARD = 0,
 	CLUSTER_PURGE = 1,
+	RISING_CULTURE = 2,
+	TRI_CAPSULES = 3,
+	STRAIN_SWAP = 4,
+	ANTIBODY_OVERDOSE = 5,
+	ANTIBODY_RESISTANCE = 6,
 }
 
-const TOTAL_MODES: int = 2
+const TOTAL_MODES: int = 7
+const IMPLEMENTED_MODES: int = 3
 
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
 	var base: int = 4 + (level - 1) * 3
 	if run_mode == RunMode.CLUSTER_PURGE:
 		return mini(72, base + 6)
+	if run_mode == RunMode.RISING_CULTURE:
+		return mini(42, 4 + (level - 1) * 2)
 	return mini(64, base)
 
 
@@ -94,6 +102,16 @@ static func get_mode_name(mode: int) -> String:
 	match mode:
 		RunMode.CLUSTER_PURGE:
 			return "Cluster Purge"
+		RunMode.RISING_CULTURE:
+			return "Rising Culture"
+		RunMode.TRI_CAPSULES:
+			return "Tri-Capsules"
+		RunMode.STRAIN_SWAP:
+			return "Strain Swap"
+		RunMode.ANTIBODY_OVERDOSE:
+			return "Antibody Overdose"
+		RunMode.ANTIBODY_RESISTANCE:
+			return "Antibody Resistance"
 		_:
 			return "Standard"
 
@@ -102,6 +120,16 @@ static func get_mode_desc(mode: int) -> String:
 	match mode:
 		RunMode.CLUSTER_PURGE:
 			return "4+ connected clusters; denser bottles"
+		RunMode.RISING_CULTURE:
+			return "Pathogens rise from below every 10 drops"
+		RunMode.TRI_CAPSULES:
+			return "3-cell L-shaped capsules"
+		RunMode.STRAIN_SWAP:
+			return "Rotating swaps capsule colors"
+		RunMode.ANTIBODY_OVERDOSE:
+			return "6 strains; fast Antibody charges"
+		RunMode.ANTIBODY_RESISTANCE:
+			return "Armored & dividing pathogens"
 		_:
 			return "Classic 4-in-a-row clears"
 
@@ -111,8 +139,11 @@ const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
 static var pending_start_score: int = 0
 static var cleared_game: bool = false
+static var cleared_modes_mask: int = 0
+static var just_unlocked_mode: int = -1
 static var run_mode: int = RunMode.STANDARD
-static var unlocked_modes: int = 2
+static var saved_run_mode: int = RunMode.STANDARD
+static var unlocked_modes: int = 3
 static var last_victory_score: int = 0
 static var last_victory_best: int = 0
 static var microscopy_inner_glow: float = 0.4
@@ -176,8 +207,14 @@ static func load_save() -> Dictionary:
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
-	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 2)), 2, TOTAL_MODES)
-	run_mode = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
+	cleared_modes_mask = int(cfg.get_value("progress", "cleared_modes_mask", 0))
+	if cleared_game and cleared_modes_mask == 0:
+		cleared_modes_mask = 1
+	cleared_game = (cleared_modes_mask != 0)
+	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 3)), 1, IMPLEMENTED_MODES)
+	var fallback_mode: int = int(cfg.get_value("settings", "run_mode", RunMode.STANDARD))
+	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
+	run_mode = saved_run_mode
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
@@ -196,28 +233,63 @@ static func save_progress(level: int, high_score: int, run_score: int = -1) -> v
 	cfg.set_value("progress", "high_score", maxi(0, high_score))
 	if run_score >= 0:
 		cfg.set_value("progress", "run_score", run_score)
+	saved_run_mode = run_mode
+	cfg.set_value("progress", "saved_run_mode", saved_run_mode)
 	cfg.set_value("progress", "cleared_game", cleared_game)
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.save(SAVE_PATH)
 
 static func mark_game_cleared() -> void:
+	cleared_modes_mask = cleared_modes_mask | (1 << run_mode)
 	cleared_game = true
-	if run_mode + 1 >= unlocked_modes and unlocked_modes < TOTAL_MODES:
-		unlocked_modes = mini(TOTAL_MODES, run_mode + 2)
+	just_unlocked_mode = -1
+	if run_mode + 1 >= unlocked_modes and unlocked_modes < IMPLEMENTED_MODES:
+		just_unlocked_mode = unlocked_modes
+		unlocked_modes = mini(IMPLEMENTED_MODES, run_mode + 2)
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "cleared_game", true)
+	cfg.set_value("progress", "cleared_modes_mask", cleared_modes_mask)
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.save(SAVE_PATH)
 
 
 static func clear_game_cleared() -> void:
 	cleared_game = false
+	cleared_modes_mask = 0
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "cleared_game", false)
+	cfg.set_value("progress", "cleared_modes_mask", 0)
 	cfg.save(SAVE_PATH)
+
+
+static func lock_all_modes() -> void:
+	unlocked_modes = 1
+	cleared_game = false
+	cleared_modes_mask = 0
+	just_unlocked_mode = -1
+	run_mode = RunMode.STANDARD
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "unlocked_modes", 1)
+	cfg.set_value("progress", "cleared_game", false)
+	cfg.set_value("progress", "cleared_modes_mask", 0)
+	cfg.set_value("settings", "run_mode", RunMode.STANDARD)
+	cfg.save(SAVE_PATH)
+
+
+static func is_mode_cleared(mode: int) -> bool:
+	return (cleared_modes_mask & (1 << mode)) != 0
+
+
+static func get_cleared_modes_count() -> int:
+	var count: int = 0
+	for m in range(TOTAL_MODES):
+		if is_mode_cleared(m):
+			count += 1
+	return count
 
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
