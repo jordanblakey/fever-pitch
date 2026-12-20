@@ -14,7 +14,19 @@ Match 4 or more capsules and viruses of the same color horizontally or verticall
 
 *(Interactive HTML/SVG manual mockup: [`marketing/manual_page_01_gameplay.html`](marketing/manual_page_01_gameplay.html).)*
 
+## Game Modes
+
+- **Standard** — Classic 4-in-a-row clears across 20 escalating levels.
+- **Cluster Purge** — Any 4+ orthogonally connected cluster clears, with denser bottles.
+- **Rising Culture** — Fresh pathogen rows rise from the bottom every 10 drops.
+- **Tri-Capsules** — 3-cell L-shaped capsules with 2-color arms.
+- **Antibody Overdose** — 6 active pathogen strains, denser bottles, and 2× faster Antibody Orb charges.
+- **Strain Swap** — Rotating a capsule cycles its colors through active strains.
+- **Antibody Resistance** — Final mastery mode where strains carry `ARMOR` (2-hit shield), `DIVIDE` (periodic mitosis), and `IMMUNE` (Antibody-proof) modifiers shown on both the bottle and Petri dish.
+
 ## Features
+
+- **Per-Mode Progress & Best Scores** — Unlockable mode progression, `NEW` / `CLEARED` status badges, `Continue` card, and per-mode high-score tracking (`user://save.cfg`).
 
 - **Fever Meter & Antibody Orb** — Virus clears, chains, and multi-line combos heat the meter (`2×` score at `≥50%`, graduated drop speedup, level-scaled Fever gain). Hit `100%` to earn a single-cell Antibody Orb that clears every cell of the color it touches (target priority: `down → up → left → right`)—or whiffs on empty space.
 - **Eliminated-Color Purge** — Once all viruses of a color are eradicated, leftover pills of that color are cleared from the bottle and new capsules stop spawning that color so you never get stuck in an unsolvable board.
@@ -24,7 +36,7 @@ Match 4 or more capsules and viruses of the same color horizontally or verticall
 - **3-Tier Lab Note Clipboard** — Each level pairs a featured pathogen note with a strain-matched **FIELD NOTE** section and a subtly tilted (`-2.5°`) handwritten gameplay tip. Lifts above the blur overlay on **Pause** and **Stage Clear** for easy reading.
 - **Crisp Controls & Spin Kicks** — Pre-charged spawn DAS, responsive ARR and soft drop with tactile actuation pop SFX, Tetris-style lock-delay resets, symmetric 2×2 rotation pivot, direction-aware overhang tucks and wall/chimney kicks, and upward rotation kicks on any stack/surface and into the bottle neck.
 - **Darkfield Microscopy Title, Pause & Overflow** — Live parallax microscopy title screen with bokeh and additive glow halos; Pause and Game Over feature a smooth 9-tap separable Gaussian frosted blur with focus breathing behind razor-sharp drifting specimens of the round's active strains (plus rapid overflow bottle fill and swarm of remaining strains on Game Over). Stage Clear adds thin-film soap-bubble clusters, diagonal gleams, and blooming sparkles.
-- **Procedural 5-Stem Music & Audio** — Time-sliced, WebGL2-safe procedural PCM synthesis (`MusicManager` & `MenuSfx`) featuring 5 structured `94 BPM` tracks with locked-pitch rhythmic Fever layering (`0%` → `100%`), a seamless ambient title soundscape, Stage Clear fanfare & *"So Clean"* interstitial, *"Oh no!"* overflow jingle & evolving 42s overflow theme, and a `Tracklist` submenu.
+- **20 Pre-Rendered 5-Stem Tracks & Audio** — 20 distinct `94 BPM` tracks (`assets/music/*.ogg`) with locked-pitch rhythmic Fever layering (`0%` → `100%`), ambient title ember loop, Stage Clear fanfare & *"So Clean"* interstitial, *"Oh no!"* overflow jingle & evolving 42s overflow theme, `Tracklist` submenu, and persistent music pause/resume.
 - **Debug Tools** — Includes level jumping, 5-step Fever toggles (`0% / 25% / 50% / 75% / 100%`), Win Level, Game Over trigger, FPS counter with sparkline (`DebugFps`), and a **Spin Lab** with slow-fall test cases (gated by `GameConstants.is_debug_menu_enabled()`; currently enabled in release builds for QA).
 
 ## Controls
@@ -81,6 +93,7 @@ Pushes to `main` (ignoring `README.md` and `TODO.md`) trigger [`.github/workflow
 - `scenes/splash.tscn` & `scripts/splash.gd` — Title screen with rotating hero capsule and menu
 - `scripts/splash_viruses.gd` — Live parallax darkfield microscopy specimens on the title screen
 - `scenes/main.tscn` & `scripts/main.gd` — Main game layout, HUD, clipboard reparenting, separable frosted blur + focus breathing, pause/settings/tracklist/controls/debug overlays
+- `scenes/victory.tscn` & `scripts/victory.gd` — Level 20 Lab Cleared celebration, run summary card, and mode unlock notice
 - `scripts/board.gd` — Core game loop, matching, cascades, eliminated-color purge, Fever Meter, Antibody Orb, pre-charged DAS/ARR, spin kicks, panic prediction, overflow fill, and per-level 48-frame virus flipbook baker
 - `scripts/game_constants.gd` — Grid dimensions, palette, timings, level curves, save persistence (`user://save.cfg`), and shared capsule rendering helpers
 - `scripts/strains.gd` — 20-pathogen roster, 7 flat-lit cryo-EM silhouettes with seamless appendage/internal animations, rounded capsule segment helpers, and body-language motion

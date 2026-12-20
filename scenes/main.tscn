@@ -812,10 +812,32 @@ custom_minimum_size = Vector2(72, 38)
 layout_mode = 2
 text = "Jump"
 
-[node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=955136127]
+[node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=803620033]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NextLevelDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=955136127]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Win Current Level"
+size_flags_horizontal = 3
+text = "Win Level"
+
+[node name="WinModeDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=955136129]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Win Mode"
+
+[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=2122504432]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Game Over"
+
+[node name="LockAllModesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481230]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Lock Modes & Clear Progress"
 
 [node name="FeverRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1426614149]
 layout_mode = 2
@@ -856,22 +878,6 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "100%"
 
-[node name="OutcomeRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=803620033]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="ClearVirusesButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=1712942191]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Clear Viruses"
-
-[node name="GameOverDebugButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow" unique_id=2122504432]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Game Over"
-
 [node name="SpinLabButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1812044277]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
@@ -894,11 +900,6 @@ size_flags_vertical = 4
 max_value = 2.5
 step = 0.05
 value = 1.0
-
-[node name="ClearCompleteButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481224]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-text = "Clear Complete State"
 
 [node name="ForceMobileToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481226]
 custom_minimum_size = Vector2(0, 46)

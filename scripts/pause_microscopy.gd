@@ -25,7 +25,7 @@ extends Control
 		GameConstants.microscopy_glow_tint = v
 
 const SPRITE_BOKEH_SHADER: Shader = preload("res://shaders/sprite_bokeh.gdshader")
-const NUM_COLORS: int = 3
+const NUM_COLORS: int = 6
 const MAX_STRAIN_SLOTS: int = 6
 const BAKE_SIZE: int = 384
 const BAKE_RADIUS: float = 120.0
@@ -413,14 +413,16 @@ func _process(delta: float) -> void:
 	# so cilia, coils, and lobes stay smooth (~20 Hz per strain) with zero CanvasGroup FBOs.
 	if GameConstants.high_graphics and not _strain_pool.is_empty():
 		var active_slots: int = mini(MAX_STRAIN_SLOTS, maxi(1, _round_strains.size()))
-		_anim_slot = (_anim_slot + 1) % active_slots
-		var entry: Dictionary = _strain_pool[_anim_slot]
-		var drawer: SpecimenDrawer = entry["drawer"]
-		var vp_slot: SubViewport = entry["vp"]
-		drawer.phase = _pause_elapsed * 1.15 + float(_anim_slot) * 1.3
-		drawer.flare = 1.0 + sin(drawer.phase) * 0.045
-		drawer.queue_redraw()
-		vp_slot.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var updates_per_frame: int = maxi(1, ceili(float(active_slots) / 3.0))
+		for _u in range(updates_per_frame):
+			_anim_slot = (_anim_slot + 1) % active_slots
+			var entry: Dictionary = _strain_pool[_anim_slot]
+			var drawer: SpecimenDrawer = entry["drawer"]
+			var vp_slot: SubViewport = entry["vp"]
+			drawer.phase = _pause_elapsed * 1.15 + float(_anim_slot) * 1.3
+			drawer.flare = 1.0 + sin(drawer.phase) * 0.045
+			drawer.queue_redraw()
+			vp_slot.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var ease_f: float = 1.0 - pow(1.0 - _fade, 2.2)
 	var vp: Vector2 = get_viewport_rect().size
 	var focal_depth: float = 0.5 + 0.45 * sin(_pause_elapsed * 0.45)

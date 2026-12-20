@@ -4,13 +4,15 @@ extends Control
 ## Emitted when score, level, viruses left, chain, or fever change.
 signal stats_changed(score: int, level: int, viruses_left: int, fever: float, chain: int)
 ## Emitted when the upcoming capsule changes.
-signal next_capsule_changed(color_a: int, color_b: int)
+signal next_capsule_changed(color_a: int, color_b: int, color_c: int)
 ## Emitted when the game state transitions.
 signal state_changed(new_state: GameConstants.State)
 ## Emitted when the 3 randomized virus strains for the level are rolled.
 signal strains_changed(strains: Array[Dictionary])
 ## Emitted once when all viruses of a color are wiped from the bottle.
 signal strain_eradicated(color_idx: int)
+## Emitted when a cleared strain resurfaces on a rising tide.
+signal strain_resurrected(color_idx: int)
 ## Emitted when the next capsule switches to/from an Antibody Pill.
 signal next_antibody_changed(is_antibody: bool)
 ## Emitted whenever a level is initialized so the HUD can flash the level banner.
@@ -24,6 +26,12 @@ var next_pair_id: int = 1
 var state: GameConstants.State = GameConstants.State.READY
 var level: int = 1
 var score: int = 0
+var level_start_score: int = 0
+const RISING_DROP_INTERVAL: int = 10
+var drops_until_rise: int = RISING_DROP_INTERVAL
+const DIVIDE_DROP_INTERVAL: int = 7
+var drops_until_divide: int = DIVIDE_DROP_INTERVAL
+var _rising_first_throw: bool = true
 var chain_count: int = 0
 var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
@@ -39,11 +47,13 @@ var cap_rot: int = 0 # 0=right(A-B), 1=down(A top, B bottom), 2=left(B-A), 3=up(
 var visual_rot_angle: float = 0.0
 var cap_color_a: int = 0
 var cap_color_b: int = 1
+var cap_color_c: int = 2
 var cap_is_antibody: bool = false
 
 ## Next capsule colors.
 var next_color_a: int = 0
 var next_color_b: int = 1
+var next_color_c: int = 2
 var next_is_antibody: bool = false
 var antibody_clearing: bool = false
 
@@ -120,7 +130,7 @@ var _virus_atlas_tex: ViewportTexture = null
 class VirusFlipbookDrawer extends Node2D:
 	var strains: Array[Dictionary] = []
 	func _draw() -> void:
-		for c_idx in range(mini(3, strains.size())):
+		for c_idx in range(strains.size()):
 			var s: Dictionary = strains[c_idx]
 			var shape: int = int(s["shape"])
 			var variant: int = int(s.get("variant", 0))
@@ -154,11 +164,12 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
+func start_new_game(start_level: int = 1, keep_strains: bool = false, starting_score: int = 0) -> void:
 	debug_slow_fall = false
 	debug_spin_case = ""
 	level = clampi(start_level, 1, 20)
-	score = 0
+	level_start_score = maxi(0, starting_score)
+	score = level_start_score
 	fever = 0.0
 	chain_count = 0
 	particles.clear()
@@ -172,6 +183,7 @@ func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
 func start_next_level() -> void:
 	debug_slow_fall = false
 	debug_spin_case = ""
+	level_start_score = score
 	level = mini(20, level + 1)
 	chain_count = 0
 	clearing_cells.clear()
@@ -190,15 +202,28 @@ func _setup_level(target_level: int, keep_strains: bool = false) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
-	eradicated_colors = [false, false, false]
+	eradicated_colors.resize(GameConstants.get_active_color_count())
+	eradicated_colors.fill(false)
 	cap_is_antibody = false
 	next_is_antibody = false
 	antibody_clearing = false
+	drops_until_rise = RISING_DROP_INTERVAL
+	drops_until_divide = DIVIDE_DROP_INTERVAL
+	_rising_first_throw = true
 	next_antibody_changed.emit(false)
 	if not keep_strains or active_strains.is_empty():
 		var note: Dictionary = MicroFacts.get_note_for_level(target_level)
 		var featured_idx: int = int(note.get("strain", -1))
-		active_strains = Strains.roll_roster(rng, featured_idx)
+		active_strains = Strains.roll_roster(rng, featured_idx, GameConstants.get_active_color_count())
+		if GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE and active_strains.size() >= 3:
+			var statuses: Array[int] = [1, 2, 3]
+			for si in range(statuses.size() - 1, 0, -1):
+				var sj: int = rng.randi_range(0, si)
+				var stmp: int = statuses[si]
+				statuses[si] = statuses[sj]
+				statuses[sj] = stmp
+			for ci in range(3):
+				active_strains[ci]["status"] = statuses[ci]
 	strains_changed.emit(active_strains)
 	_generate_viruses(target_level)
 	_roll_next_capsule()
@@ -228,8 +253,13 @@ func _make_empty_cell() -> Dictionary:
 
 func _generate_viruses(target_level: int) -> void:
 	var target_count: int = GameConstants.get_virus_count(target_level)
+	var num_colors: int = GameConstants.get_active_color_count()
 	# Keep top rows clear; viruses sit lower on early levels and climb gradually.
 	var max_height: int = mini(11, 7 + int((target_level - 1) / 4.0))
+	if GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE or GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP or GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+		max_height = mini(10, 6 + int((target_level - 1) / 4.0))
+	elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE or GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		max_height = mini(8, 5 + int((target_level - 1) / 5.0))
 	var min_row: int = GameConstants.ROWS - max_height
 	var placed: int = 0
 	var attempts: int = 0
@@ -241,12 +271,12 @@ func _generate_viruses(target_level: int) -> void:
 		if grid[r][c]["kind"] != GameConstants.CellKind.EMPTY:
 			continue
 
-		var color: int = placed % 3
+		var color: int = placed % num_colors
 		if _would_create_run(r, c, color, 3):
-			# Try the other two colors before skipping this spot.
+			# Try the other active colors before skipping this spot.
 			var found: bool = false
-			for offset in range(1, 3):
-				var alt: int = (color + offset) % 3
+			for offset in range(1, num_colors):
+				var alt: int = (color + offset) % num_colors
 				if not _would_create_run(r, c, alt, 3):
 					color = alt
 					found = true
@@ -254,17 +284,103 @@ func _generate_viruses(target_level: int) -> void:
 			if not found:
 				continue
 
+		var v_status: int = _get_strain_status(color) if GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE else 0
 		grid[r][c] = {
 			"kind": GameConstants.CellKind.VIRUS,
 			"color": color,
 			"pair_id": 0,
+			"status": v_status,
+			"armor": 1 if v_status == 1 else 0,
 		}
 		placed += 1
 
 	viruses_left = placed
 
 
+func _push_rising_row() -> bool:
+	for c in range(GameConstants.COLS):
+		if grid[0][c]["kind"] != GameConstants.CellKind.EMPTY:
+			_set_state(GameConstants.State.GAME_OVER)
+			return false
+
+	for r in range(1, GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			grid[r - 1][c] = grid[r][c]
+
+	var bottom_r: int = GameConstants.ROWS - 1
+	var cols_order: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
+	for i in range(cols_order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = cols_order[i]
+		cols_order[i] = cols_order[j]
+		cols_order[j] = tmp
+	var gap_count: int = rng.randi_range(4, 5)
+	var gap_set: Dictionary = {}
+	for gi in range(gap_count):
+		gap_set[cols_order[gi]] = true
+
+	var live_colors: Array[int] = []
+	for ci in range(GameConstants.get_active_color_count()):
+		if ci < eradicated_colors.size() and not eradicated_colors[ci]:
+			live_colors.append(ci)
+	if live_colors.is_empty():
+		return true
+
+	for c in range(GameConstants.COLS):
+		if gap_set.has(c):
+			grid[bottom_r][c] = _make_empty_cell()
+			continue
+		var start_idx: int = rng.randi_range(0, live_colors.size() - 1)
+		var chosen: int = -1
+		for offset in range(live_colors.size()):
+			var candidate: int = live_colors[(start_idx + offset) % live_colors.size()]
+			if not _would_create_run(bottom_r, c, candidate, 3):
+				chosen = candidate
+				break
+		if chosen < 0:
+			grid[bottom_r][c] = _make_empty_cell()
+			continue
+		grid[bottom_r][c] = {
+			"kind": GameConstants.CellKind.VIRUS,
+			"color": chosen,
+			"pair_id": 0,
+		}
+		viruses_left += 1
+
+	_panic_dirty = true
+	MenuSfx.play_lock()
+	shake_strength = maxf(shake_strength, 4.5)
+	var o: Vector2 = _board_origin()
+	popups.append({
+		"pos": o + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, (GameConstants.ROWS - 1) * GameConstants.CELL_SIZE),
+		"text": "TIDE RISES!",
+		"life": 0.95,
+		"max_life": 0.95,
+		"color": Color(1.0, 0.52, 0.46),
+	})
+	_emit_stats()
+	queue_redraw()
+	return true
+
+
 func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		# Prevent pre-matched or near-matched 4-connected clusters on spawn.
+		var visited: Dictionary = {Vector2i(c, r): true}
+		var queue: Array[Vector2i] = [Vector2i(c, r)]
+		var head: int = 0
+		while head < queue.size():
+			var cur: Vector2i = queue[head]
+			head += 1
+			for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nb: Vector2i = cur + dir
+				if _is_inside(nb.x, nb.y) and not visited.has(nb) and grid[nb.y][nb.x]["color"] == color:
+					visited[nb] = true
+					queue.append(nb)
+					if visited.size() >= run_len:
+						return true
+		return false
+
 	# Horizontal check
 	var count_h: int = 1
 	var cc: int = c - 1
@@ -292,25 +408,105 @@ func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
 
 
 func _pick_live_color() -> int:
+	var num_colors: int = GameConstants.get_active_color_count()
 	var live: Array[int] = []
-	for c in range(3):
-		if not eradicated_colors[c]:
+	for c in range(num_colors):
+		if c < eradicated_colors.size() and not eradicated_colors[c]:
 			live.append(c)
 	if live.is_empty():
-		return rng.randi_range(0, 2)
+		return rng.randi_range(0, num_colors - 1)
 	return live[rng.randi_range(0, live.size() - 1)]
 
 
 func _roll_next_capsule() -> void:
 	next_color_a = _pick_live_color()
 	next_color_b = _pick_live_color()
-	next_capsule_changed.emit(next_color_a, next_color_b)
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		if rng.randi_range(0, 1) == 0:
+			next_color_c = next_color_b
+		else:
+			next_color_c = next_color_b
+			next_color_b = next_color_a
+	else:
+		next_color_c = _pick_live_color()
+	next_capsule_changed.emit(next_color_a, next_color_b, next_color_c)
 	next_antibody_changed.emit(next_is_antibody)
 
 
+func _get_strain_status(color_idx: int) -> int:
+	if color_idx >= 0 and color_idx < active_strains.size():
+		return int(active_strains[color_idx].get("status", 0))
+	return 0
+
+
+func _trigger_dividing_mitosis() -> void:
+	var candidates: Array[Dictionary] = []
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in range(2, GameConstants.ROWS):
+		for c in range(GameConstants.COLS):
+			var cell: Dictionary = grid[r][c]
+			if cell["kind"] != GameConstants.CellKind.VIRUS:
+				continue
+			var col: int = int(cell["color"])
+			if _get_strain_status(col) != 2:
+				continue
+			var empty_nbs: Array[Vector2i] = []
+			for d in dirs:
+				var nb: Vector2i = Vector2i(c, r) + d
+				if nb.x >= 0 and nb.x < GameConstants.COLS and nb.y >= 2 and nb.y < GameConstants.ROWS:
+					if grid[nb.y][nb.x]["kind"] == GameConstants.CellKind.EMPTY:
+						empty_nbs.append(nb)
+			if not empty_nbs.is_empty():
+				candidates.append({"color": col, "nbs": empty_nbs})
+	if candidates.is_empty():
+		return
+	var pick: Dictionary = candidates[rng.randi_range(0, candidates.size() - 1)]
+	var nbs: Array = pick["nbs"]
+	var target: Vector2i = nbs[rng.randi_range(0, nbs.size() - 1)]
+	var v_col: int = int(pick["color"])
+	grid[target.y][target.x] = {
+		"kind": GameConstants.CellKind.VIRUS,
+		"color": v_col,
+		"pair_id": 0,
+		"status": 2,
+		"armor": 0,
+	}
+	viruses_left += 1
+	_panic_dirty = true
+	MenuSfx.play_lock()
+	popups.append({
+		"pos": _cell_center(target.x, target.y),
+		"text": "MITOSIS!",
+		"life": 0.95,
+		"max_life": 0.95,
+		"color": Color(0.55, 0.98, 0.58),
+	})
+	_emit_stats()
+
+
 func _spawn_capsule() -> void:
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+		if _rising_first_throw:
+			_rising_first_throw = false
+		else:
+			drops_until_rise -= 1
+			if drops_until_rise <= 0:
+				drops_until_rise = RISING_DROP_INTERVAL
+				if not _push_rising_row():
+					return
+			_emit_stats()
+	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+		if _rising_first_throw:
+			_rising_first_throw = false
+		else:
+			drops_until_divide -= 1
+			if drops_until_divide <= 0:
+				drops_until_divide = DIVIDE_DROP_INTERVAL
+				_trigger_dividing_mitosis()
+
 	cap_color_a = next_color_a
 	cap_color_b = next_color_b
+	cap_color_c = next_color_c
 	cap_is_antibody = next_is_antibody
 	next_is_antibody = false
 	cap_col = GameConstants.SPAWN_COL
@@ -333,7 +529,9 @@ func _spawn_capsule() -> void:
 	# Stage 1: launch high off the top of the screen from the lower-right behind the UI.
 	# Stage 2: drop straight down into the center of the bottle neck (never clipping through the rim).
 	var p0: Vector2 = _cell_center(cap_col, cap_row)
-	var p1: Vector2 = p0 if cap_is_antibody else _cell_center(cap_col + 1, cap_row)
+	var p1: Vector2 = p0
+	if not cap_is_antibody:
+		p1 = _cell_center(cap_col + 1, cap_row + 1) if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES else _cell_center(cap_col + 1, cap_row)
 	throw_to = (p0 + p1) * 0.5
 	var vp_size: Vector2 = get_viewport_rect().size
 	var board_global: Vector2 = global_position
@@ -346,6 +544,16 @@ func _spawn_capsule() -> void:
 
 
 func _get_capsule_offsets(rot: int) -> Array[Vector2i]:
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		match rot % 4:
+			0:
+				return [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]
+			1:
+				return [Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1)]
+			2:
+				return [Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0)]
+			3:
+				return [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]
 	match rot % 4:
 		0:
 			return [Vector2i(0, 0), Vector2i(1, 0)]
@@ -362,10 +570,10 @@ func _get_capsule_cells(col: int, row: int, rot: int) -> Array[Vector2i]:
 	if cap_is_antibody:
 		return [Vector2i(col, row)]
 	var offsets: Array[Vector2i] = _get_capsule_offsets(rot)
-	return [
-		Vector2i(col + offsets[0].x, row + offsets[0].y),
-		Vector2i(col + offsets[1].x, row + offsets[1].y),
-	]
+	var out: Array[Vector2i] = []
+	for off in offsets:
+		out.append(Vector2i(col + off.x, row + off.y))
+	return out
 
 
 func _is_inside(col: int, row: int) -> bool:
@@ -644,9 +852,28 @@ func _try_rotate(dir: int) -> void:
 			rot_pivot_right = (kick.x > 0) if going_vert else false
 			var forced_wall_kick: bool = (kick.x != kicks[0].x)
 			last_wall_kick_x = kick.x if (going_horiz and forced_wall_kick) else 0
+			if GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+				_cycle_capsule_colors(dir)
+				_panic_dirty = true
 			MenuSfx.play_rotate()
 			_reset_lock_delay()
 			return
+
+
+func _cycle_capsule_colors(dir: int) -> void:
+	var live: Array[int] = []
+	for c in range(GameConstants.get_active_color_count()):
+		if c < eradicated_colors.size() and not eradicated_colors[c]:
+			live.append(c)
+	if live.size() <= 1:
+		return
+	var step: int = 1 if dir > 0 else -1
+	var idx_a: int = live.find(cap_color_a)
+	if idx_a >= 0:
+		cap_color_a = live[(idx_a + step + live.size()) % live.size()]
+	var idx_b: int = live.find(cap_color_b)
+	if idx_b >= 0:
+		cap_color_b = live[(idx_b + step + live.size()) % live.size()]
 
 
 func _hard_drop() -> void:
@@ -666,7 +893,7 @@ func _hard_drop() -> void:
 func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
 	var start_cells: Array[Vector2i] = _get_capsule_cells(cap_col, start_row, cap_rot)
 	var end_cells: Array[Vector2i] = _get_capsule_cells(cap_col, end_row, cap_rot)
-	var colors: Array[int] = [cap_color_a, cap_color_b]
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(start_cells.size()):
 		var p_top: Vector2 = _cell_center(start_cells[i].x, start_cells[i].y)
 		var p_bot: Vector2 = _cell_center(end_cells[i].x, end_cells[i].y)
@@ -703,12 +930,13 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 	next_pair_id += 1
 	var overflowed_neck: bool = false
 
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(cells.size()):
 		var pos: Vector2i = cells[i]
 		if pos.y < 0:
 			overflowed_neck = true
 			continue
-		var c_idx: int = cap_color_a if i == 0 else cap_color_b
+		var c_idx: int = colors[i]
 		grid[pos.y][pos.x] = {
 			"kind": GameConstants.CellKind.HALF,
 			"color": c_idx,
@@ -749,7 +977,7 @@ func _get_antibody_target_color(cells: Array[Vector2i]) -> int:
 			var np: Vector2i = pos + d
 			if _is_inside(np.x, np.y):
 				var nc: int = int(grid[np.y][np.x]["color"])
-				if nc >= 0 and nc <= 2:
+				if nc >= 0 and nc < GameConstants.COLORS.size():
 					return nc
 	return -1
 
@@ -778,10 +1006,31 @@ func _trigger_antibody(cells: Array[Vector2i]) -> void:
 
 	# Collect EVERY cell of target_color across the entire bottle!
 	var targets: Array[Vector2i] = []
+	var is_immune_strain: bool = (GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE and _get_strain_status(target_color) == 3)
+	var skipped_immune: bool = false
 	for r in range(GameConstants.ROWS):
 		for c in range(GameConstants.COLS):
-			if grid[r][c]["color"] == target_color:
+			var cell: Dictionary = grid[r][c]
+			if cell["color"] == target_color:
+				if is_immune_strain and cell["kind"] == GameConstants.CellKind.VIRUS:
+					skipped_immune = true
+					continue
 				targets.append(Vector2i(c, r))
+
+	if skipped_immune:
+		popups.append({
+			"pos": _cell_center(cells[0].x, cells[0].y),
+			"text": "IMMUNE!",
+			"life": 1.05,
+			"max_life": 1.05,
+			"color": Color(1.0, 0.52, 0.88),
+		})
+
+	if targets.is_empty():
+		MenuSfx.play_back()
+		_emit_stats()
+		_spawn_capsule()
+		return
 
 	chain_count += 1
 	antibody_clearing = true
@@ -801,29 +1050,34 @@ func _trigger_antibody(cells: Array[Vector2i]) -> void:
 
 
 func _count_viruses_by_color() -> Array[int]:
-	var counts: Array[int] = [0, 0, 0]
+	var num_colors: int = GameConstants.get_active_color_count()
+	var counts: Array[int] = []
+	counts.resize(num_colors)
+	counts.fill(0)
 	for r in range(GameConstants.ROWS):
 		for c in range(GameConstants.COLS):
 			var cell: Dictionary = grid[r][c]
 			if cell["kind"] == GameConstants.CellKind.VIRUS:
 				var col: int = int(cell["color"])
-				if col >= 0 and col <= 2:
+				if col >= 0 and col < num_colors:
 					counts[col] += 1
 	return counts
 
 
 func _check_eradicated_strains() -> void:
 	var counts: Array[int] = _count_viruses_by_color()
-	for c in range(3):
-		if counts[c] == 0 and not eradicated_colors[c]:
+	for c in range(GameConstants.get_active_color_count()):
+		if c < eradicated_colors.size() and counts[c] == 0 and not eradicated_colors[c]:
 			eradicated_colors[c] = true
 			_clear_color_pills_from_board(c)
-			if not next_is_antibody and (next_color_a == c or next_color_b == c):
+			if not next_is_antibody and (next_color_a == c or next_color_b == c or next_color_c == c):
 				if next_color_a == c:
 					next_color_a = _pick_live_color()
 				if next_color_b == c:
 					next_color_b = _pick_live_color()
-				next_capsule_changed.emit(next_color_a, next_color_b)
+				if next_color_c == c:
+					next_color_c = _pick_live_color()
+				next_capsule_changed.emit(next_color_a, next_color_b, next_color_c)
 			strain_eradicated.emit(c)
 			MenuSfx.play_strain_eradicated()
 			shake_strength = maxf(shake_strength, 10.0)
@@ -867,6 +1121,37 @@ func _check_matches_or_spawn() -> void:
 func _find_matches() -> Array[Vector2i]:
 	var marked: Dictionary = {}
 	var lines_found: int = 0
+
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		var visited: Dictionary = {}
+		for r in range(GameConstants.ROWS):
+			for c in range(GameConstants.COLS):
+				var start := Vector2i(c, r)
+				if visited.has(start):
+					continue
+				var color: int = grid[r][c]["color"]
+				if color < 0:
+					continue
+				visited[start] = true
+				var cluster: Array[Vector2i] = [start]
+				var head: int = 0
+				while head < cluster.size():
+					var cur: Vector2i = cluster[head]
+					head += 1
+					for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var nb: Vector2i = cur + dir
+						if _is_inside(nb.x, nb.y) and not visited.has(nb) and grid[nb.y][nb.x]["color"] == color:
+							visited[nb] = true
+							cluster.append(nb)
+				if cluster.size() >= 4:
+					lines_found += 1
+					for pos in cluster:
+						marked[pos] = true
+		last_match_lines = lines_found
+		var cluster_result: Array[Vector2i] = []
+		for pos in marked.keys():
+			cluster_result.append(pos)
+		return cluster_result
 
 	# Horizontal runs of 4+.
 	for r in range(GameConstants.ROWS):
@@ -927,11 +1212,24 @@ func _finish_clear() -> void:
 		var cell: Dictionary = grid[pos.y][pos.x]
 		var color: int = cell["color"]
 		var is_virus: bool = (cell["kind"] == GameConstants.CellKind.VIRUS)
+		var world_p: Vector2 = _cell_center(pos.x, pos.y)
+		if is_virus and int(cell.get("armor", 0)) > 0:
+			cell["armor"] = 0
+			_panic_dirty = true
+			_spawn_pop_particles(world_p, color, false)
+			MenuSfx.play_lock()
+			popups.append({
+				"pos": world_p,
+				"text": "CRACKED!",
+				"life": 0.85,
+				"max_life": 0.85,
+				"color": Color(0.84, 0.92, 1.0),
+			})
+			continue
 		if is_virus:
 			cleared_viruses += 1
 		if cell["pair_id"] > 0:
 			cleared_pair_ids[cell["pair_id"]] = true
-		var world_p: Vector2 = _cell_center(pos.x, pos.y)
 		popup_center += world_p
 		if pop_idx == 0:
 			_spawn_pop_particles(world_p, color, is_virus)
@@ -972,6 +1270,9 @@ func _finish_clear() -> void:
 		var fever_gain: float = 0.0
 		if cleared_viruses > 0:
 			fever_gain += float(cleared_viruses) * 10.5
+		elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+			# In 6-strain Antibody Overdose, even pill-only matches contribute toward an Antibody Orb.
+			fever_gain += 18.0
 		if chain_count >= 2:
 			fever_gain += float(chain_count - 1) * 13.5
 		if last_match_lines >= 2:
@@ -982,6 +1283,12 @@ func _finish_clear() -> void:
 			# keep their crisp feel while late levels don't hand out 3-4 Antibody Orbs effortlessly.
 			var start_viruses: float = float(GameConstants.get_virus_count(level))
 			var fever_scale: float = clampf(sqrt(16.0 / maxf(start_viruses, 1.0)), 0.58, 1.0)
+			if GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+				fever_gain *= 2.0
+				fever_scale = clampf(sqrt(20.0 / maxf(start_viruses, 1.0)), 0.72, 1.0)
+			elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+				fever_gain *= 1.25
+				fever_scale = clampf(sqrt(20.0 / maxf(start_viruses, 1.0)), 0.72, 1.0)
 			fever_gain *= fever_scale
 			var prev_fever: float = fever
 			fever = minf(100.0, fever + fever_gain)
@@ -1079,8 +1386,8 @@ func _can_pair_fall(members: Array, pid: int) -> bool:
 
 
 func _spawn_pop_particles(center: Vector2, color_idx: int, is_virus: bool) -> void:
-	var base_color: Color = GameConstants.COLORS[clampi(color_idx, 0, 2)]
-	var light_color: Color = GameConstants.COLORS_LIGHT[clampi(color_idx, 0, 2)]
+	var base_color: Color = GameConstants.COLORS[clampi(color_idx, 0, GameConstants.COLORS.size() - 1)]
+	var light_color: Color = GameConstants.COLORS_LIGHT[clampi(color_idx, 0, GameConstants.COLORS_LIGHT.size() - 1)]
 	var dur: float = 0.28 if is_virus else 0.20
 	particles.append({
 		"pos": center,
@@ -1267,7 +1574,8 @@ func debug_load_spin_case(case_id: String) -> void:
 	_init_empty_grid()
 	next_pair_id = 1
 	fever = 0.0
-	eradicated_colors = [false, false, false]
+	eradicated_colors.resize(GameConstants.get_active_color_count())
+	eradicated_colors.fill(false)
 	clearing_cells.clear()
 	delayed_pops.clear()
 	particles.clear()
@@ -1278,6 +1586,9 @@ func debug_load_spin_case(case_id: String) -> void:
 	cap_is_antibody = false
 	next_is_antibody = false
 	antibody_clearing = false
+	drops_until_rise = RISING_DROP_INTERVAL
+	drops_until_divide = DIVIDE_DROP_INTERVAL
+	_rising_first_throw = true
 	next_antibody_changed.emit(false)
 	cap_rot = 0
 	visual_rot_angle = 0.0
@@ -1391,6 +1702,12 @@ func _draw() -> void:
 
 	_ensure_virus_flipbook()
 	_draw_bottle()
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE and drops_until_rise == 1:
+		var bo: Vector2 = _board_origin()
+		var bw: float = GameConstants.COLS * GameConstants.CELL_SIZE
+		var bh: float = GameConstants.ROWS * GameConstants.CELL_SIZE
+		var pulse: float = 0.45 + 0.30 * sin(anim_time * 8.0)
+		draw_rect(Rect2(bo.x, bo.y + bh - 5.0, bw, 5.0), Color(1.0, 0.38, 0.44, pulse))
 	_draw_action_lines()
 	_update_predicted_panic()
 	_draw_locked_cells()
@@ -1511,21 +1828,51 @@ func _draw_grid_lines() -> void:
 func _draw_locked_cells() -> void:
 	var r: float = GameConstants.CELL_SIZE * 0.41
 	var drawn_pairs: Dictionary = {}
-
-	# Draw connected capsule pairs seamlessly in one pass (no overlapping rings or seam).
+	var pair_members: Dictionary = {}
 	for row in range(GameConstants.ROWS):
 		for col in range(GameConstants.COLS):
 			var cell: Dictionary = grid[row][col]
 			if cell["kind"] == GameConstants.CellKind.HALF and cell["pair_id"] > 0:
 				var pid: int = cell["pair_id"]
-				if drawn_pairs.has(pid):
-					continue
-				if col + 1 < GameConstants.COLS and grid[row][col + 1]["pair_id"] == pid:
-					drawn_pairs[pid] = true
-					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col + 1, row), cell["color"], grid[row][col + 1]["color"], r, 1.0)
-				elif row + 1 < GameConstants.ROWS and grid[row + 1][col]["pair_id"] == pid:
-					drawn_pairs[pid] = true
-					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col, row + 1), cell["color"], grid[row + 1][col]["color"], r, 1.0)
+				if not pair_members.has(pid):
+					pair_members[pid] = []
+				pair_members[pid].append(Vector2i(col, row))
+
+	# Draw connected capsule pairs / L-tri-capsules seamlessly in one pass.
+	for pid in pair_members.keys():
+		var members: Array = pair_members[pid]
+		if members.size() == 3:
+			drawn_pairs[pid] = true
+			var corner_idx: int = 0
+			for mi in range(3):
+				var adj: int = 0
+				for mj in range(3):
+					if mi != mj and absi(members[mi].x - members[mj].x) + absi(members[mi].y - members[mj].y) == 1:
+						adj += 1
+				if adj == 2:
+					corner_idx = mi
+					break
+			var ends: Array[Vector2i] = []
+			for mi in range(3):
+				if mi != corner_idx:
+					ends.append(members[mi])
+			var c_pos: Vector2i = members[corner_idx]
+			GameConstants.draw_tri_capsule(
+				self,
+				_cell_center(ends[0].x, ends[0].y),
+				_cell_center(c_pos.x, c_pos.y),
+				_cell_center(ends[1].x, ends[1].y),
+				grid[ends[0].y][ends[0].x]["color"],
+				grid[c_pos.y][c_pos.x]["color"],
+				grid[ends[1].y][ends[1].x]["color"],
+				r,
+				1.0
+			)
+		elif members.size() == 2:
+			drawn_pairs[pid] = true
+			var m0: Vector2i = members[0]
+			var m1: Vector2i = members[1]
+			GameConstants.draw_capsule(self, _cell_center(m0.x, m0.y), _cell_center(m1.x, m1.y), grid[m0.y][m0.x]["color"], grid[m1.y][m1.x]["color"], r, 1.0)
 
 	# Draw viruses and standalone single pill halves.
 	for row in range(GameConstants.ROWS):
@@ -1548,8 +1895,8 @@ func _draw_ghost_capsule() -> void:
 	var cells: Array[Vector2i] = _get_capsule_cells(cap_col, ghost_r, cap_rot)
 	var r: float = GameConstants.CELL_SIZE * 0.41
 	if cap_is_antibody:
-		# Rapidly cycle through all 3 pathogen colors so the single-cell ghost feels prismatic!
-		var base_idx: int = int(floor(anim_time * 9.0)) % 3
+		# Rapidly cycle through all active pathogen colors so the single-cell ghost feels prismatic!
+		var base_idx: int = int(floor(anim_time * 9.0)) % GameConstants.get_active_color_count()
 		var center: Vector2 = _cell_center(cells[0].x, cells[0].y)
 		var col: Color = GameConstants.COLORS[base_idx]
 		col.a = 0.30
@@ -1557,6 +1904,37 @@ func _draw_ghost_capsule() -> void:
 		var outline: Color = GameConstants.COLORS_LIGHT[base_idx]
 		outline.a = 0.62
 		draw_arc(center, r * 0.90, 0.0, TAU, 24, outline, 2.5)
+		return
+	if cells.size() == 3:
+		var pa: Vector2 = _cell_center(cells[0].x, cells[0].y)
+		var pc: Vector2 = _cell_center(cells[1].x, cells[1].y)
+		var pb: Vector2 = _cell_center(cells[2].x, cells[2].y)
+		var mid_ac: Vector2 = (pa + pc) * 0.5
+		var mid_cb: Vector2 = (pc + pb) * 0.5
+		var gr3: float = GameConstants.CELL_SIZE * 0.40
+		var gca: Color = GameConstants.COLORS[cap_color_a]
+		var gcc: Color = GameConstants.COLORS[cap_color_b]
+		var gcb: Color = GameConstants.COLORS[cap_color_c]
+		gca.a = 0.26
+		gcc.a = 0.26
+		gcb.a = 0.26
+		GameConstants._draw_half_capsule(self, pa, mid_ac, gr3, gca)
+		GameConstants._draw_half_capsule(self, pb, mid_cb, gr3, gcb)
+		var dir_a: Vector2 = (pa - pc).normalized()
+		var dir_b: Vector2 = (pb - pc).normalized()
+		var ang_start: float = (-dir_b).angle()
+		var ang_end: float = (-dir_a).angle()
+		var ang_diff: float = wrapf(ang_end - ang_start, -PI, PI)
+		var corner_poly := PackedVector2Array()
+		corner_poly.append(mid_ac - dir_b * gr3)
+		for i in range(13):
+			var a: float = ang_start + ang_diff * (float(i) / 12.0)
+			corner_poly.append(pc + Vector2(cos(a), sin(a)) * gr3)
+		corner_poly.append(mid_cb - dir_a * gr3)
+		corner_poly.append(mid_cb + dir_a * gr3)
+		corner_poly.append(pc + (dir_a + dir_b) * gr3)
+		corner_poly.append(mid_ac + dir_b * gr3)
+		draw_colored_polygon(corner_poly, gcc)
 		return
 	var p0: Vector2 = _cell_center(cells[0].x, cells[0].y)
 	var p1: Vector2 = _cell_center(cells[1].x, cells[1].y)
@@ -1593,6 +1971,14 @@ func _draw_active_capsule() -> void:
 	if cap_is_antibody:
 		var orb_center: Vector2 = _cell_center(cells[0].x, cells[0].y)
 		_draw_antibody_orb(self, orb_center, GameConstants.CELL_SIZE * 0.42, 1.0)
+		return
+	if cells.size() == 3:
+		var box_center: Vector2 = (_cell_center(cap_col, cap_row) + _cell_center(cap_col + 1, cap_row + 1)) * 0.5
+		var half_cell: float = GameConstants.CELL_SIZE * 0.5
+		var p_a: Vector2 = box_center + Vector2(-half_cell, -half_cell).rotated(visual_rot_angle)
+		var p_corner: Vector2 = box_center + Vector2(-half_cell, half_cell).rotated(visual_rot_angle)
+		var p_b: Vector2 = box_center + Vector2(half_cell, half_cell).rotated(visual_rot_angle)
+		GameConstants.draw_tri_capsule(self, p_a, p_corner, p_b, cap_color_a, cap_color_b, cap_color_c, GameConstants.CELL_SIZE * 0.41, 1.0)
 		return
 	var center: Vector2 = (_cell_center(cells[0].x, cells[0].y) + _cell_center(cells[1].x, cells[1].y)) * 0.5
 	var half_span: float = GameConstants.CELL_SIZE * 0.5
@@ -1673,6 +2059,14 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 
 	if cap_is_antibody:
 		_draw_antibody_orb(canvas, center, base_r, core_alpha)
+		return
+
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		var half_cell: float = GameConstants.CELL_SIZE * 0.5 * scale_f
+		var p_a: Vector2 = center + Vector2(-half_cell, -half_cell).rotated(angle)
+		var p_corner: Vector2 = center + Vector2(-half_cell, half_cell).rotated(angle)
+		var p_b: Vector2 = center + Vector2(half_cell, half_cell).rotated(angle)
+		GameConstants.draw_tri_capsule(canvas, p_a, p_corner, p_b, cap_color_a, cap_color_b, cap_color_c, base_r, core_alpha)
 		return
 
 	GameConstants.draw_capsule(canvas, p0, p1, cap_color_a, cap_color_b, base_r, core_alpha)
@@ -1760,7 +2154,7 @@ func _update_predicted_panic() -> void:
 		saved_grid.append(row_copy)
 
 	var sim_pair_id: int = next_pair_id + 100000
-	var colors: Array[int] = [cap_color_a, cap_color_b]
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(ghost_cells.size()):
 		var pos: Vector2i = ghost_cells[i]
 		if _is_inside(pos.x, pos.y) and grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.EMPTY:
@@ -1847,11 +2241,10 @@ func _get_virus_emote(grid_pos: Vector2i) -> int:
 func _ensure_virus_flipbook() -> void:
 	if DisplayServer.get_name() == "headless" or active_strains.size() < 3:
 		return
-	var sig: String = "%d.%d:%d.%d:%d.%d" % [
-		int(active_strains[0]["shape"]), int(active_strains[0].get("variant", 0)),
-		int(active_strains[1]["shape"]), int(active_strains[1].get("variant", 0)),
-		int(active_strains[2]["shape"]), int(active_strains[2].get("variant", 0)),
-	]
+	var sig_parts: Array[String] = []
+	for s in active_strains:
+		sig_parts.append("%d.%d" % [int(s["shape"]), int(s.get("variant", 0))])
+	var sig: String = ":".join(sig_parts)
 	if sig == _virus_flipbook_sig:
 		return
 	_virus_flipbook_sig = sig
@@ -1860,9 +2253,11 @@ func _ensure_virus_flipbook() -> void:
 
 
 func _bake_virus_flipbook_async() -> void:
+	var atlas_h: int = maxi(3, active_strains.size()) * VIRUS_ATLAS_ROWS_PER_COLOR * VIRUS_ATLAS_BAKE_CELL
+	var atlas_size := Vector2i(VIRUS_ATLAS_COLS * VIRUS_ATLAS_BAKE_CELL, atlas_h)
 	if _virus_bake_vp == null or not is_instance_valid(_virus_bake_vp):
 		var vp := SubViewport.new()
-		vp.size = Vector2i(VIRUS_ATLAS_COLS * VIRUS_ATLAS_BAKE_CELL, 3 * VIRUS_ATLAS_ROWS_PER_COLOR * VIRUS_ATLAS_BAKE_CELL)
+		vp.size = atlas_size
 		vp.transparent_bg = true
 		vp.disable_3d = true
 		vp.msaa_2d = Viewport.MSAA_4X
@@ -1874,6 +2269,8 @@ func _bake_virus_flipbook_async() -> void:
 		_virus_bake_vp = vp
 		_virus_bake_drawer = drawer
 		_virus_atlas_tex = vp.get_texture()
+	elif _virus_bake_vp.size != atlas_size:
+		_virus_bake_vp.size = atlas_size
 
 	_virus_bake_drawer.strains = active_strains.duplicate()
 	_virus_bake_drawer.queue_redraw()
@@ -1901,7 +2298,8 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 	var r: float = GameConstants.CELL_SIZE * 0.34 * float(motion["squash"])
 
 	# Fast path: draw directly from the persistent MSAA SubViewport atlas (zero glReadPixels / Lanczos).
-	if _virus_flipbook_ready and _virus_atlas_tex != null and color_idx >= 0 and color_idx < 3:
+	var drew_atlas: bool = false
+	if _virus_flipbook_ready and _virus_atlas_tex != null and color_idx >= 0 and color_idx < active_strains.size():
 		var loop_t: float = fposmod(float(motion["phase"]) / TAU, 1.0)
 		var f_idx: int = int(floor(loop_t * float(VIRUS_ATLAS_FRAMES))) % VIRUS_ATLAS_FRAMES
 		var gx: int = f_idx % VIRUS_ATLAS_COLS
@@ -1914,26 +2312,36 @@ func _draw_virus(center: Vector2, color_idx: int, seed_offset: int, grid_pos: Ve
 		)
 		var draw_size: float = (r / VIRUS_ATLAS_DRAW_R) * float(VIRUS_ATLAS_BAKE_CELL)
 		draw_texture_rect_region(_virus_atlas_tex, Rect2(pos - Vector2(draw_size * 0.5, draw_size * 0.5), Vector2(draw_size, draw_size)), src_rect)
-		return
+		drew_atlas = true
 
-	var col: Color = GameConstants.COLORS[color_idx]
-	var dark: Color = GameConstants.COLORS_DARK[color_idx]
-	var light: Color = GameConstants.COLORS_LIGHT[color_idx]
+	if not drew_atlas:
+		var col: Color = GameConstants.COLORS[color_idx]
+		var dark: Color = GameConstants.COLORS_DARK[color_idx]
+		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
 
-	Strains.draw_shape(
-		self,
-		pos,
-		r,
-		col,
-		dark,
-		light,
-		shape,
-		float(motion["phase"]),
-		float(motion["flare"]),
-		emote,
-		false,
-		variant
-	)
+		Strains.draw_shape(
+			self,
+			pos,
+			r,
+			col,
+			dark,
+			light,
+			shape,
+			float(motion["phase"]),
+			float(motion["flare"]),
+			emote,
+			false,
+			variant
+		)
+
+	if GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE and _is_inside(grid_pos.x, grid_pos.y):
+		var v_cell: Dictionary = grid[grid_pos.y][grid_pos.x]
+		if int(v_cell.get("armor", 0)) > 0:
+			GameConstants.draw_status_ring(self, pos, r, 1, color_idx, anim_time, float(seed_offset))
+		else:
+			var st: int = _get_strain_status(color_idx)
+			if st == 2 or st == 3:
+				GameConstants.draw_status_ring(self, pos, r, st, color_idx, anim_time, float(seed_offset))
 
 
 func _draw_clearing_flash() -> void:

@@ -37,26 +37,35 @@ enum State {
 	GAME_OVER,
 }
 
-## Palette for the 3 core colors: Coral Red, Sunny Amber, Mint Cyan.
+## Palette for the 6 strain colors: Coral Red, Sunny Amber, Mint Cyan, Electric Violet, Acid Lime, Hot Orange.
 const COLORS: Array[Color] = [
 	Color(0.98, 0.30, 0.42, 1.0), # Red / Coral
 	Color(1.00, 0.78, 0.20, 1.0), # Yellow / Amber
 	Color(0.18, 0.85, 0.78, 1.0), # Blue / Mint Cyan
+	Color(0.68, 0.40, 0.98, 1.0), # Violet
+	Color(0.42, 0.92, 0.34, 1.0), # Lime
+	Color(1.00, 0.52, 0.18, 1.0), # Orange
 ]
 
 const COLORS_DARK: Array[Color] = [
 	Color(0.62, 0.11, 0.22, 1.0),
 	Color(0.68, 0.44, 0.04, 1.0),
 	Color(0.06, 0.48, 0.48, 1.0),
+	Color(0.36, 0.14, 0.62, 1.0),
+	Color(0.14, 0.50, 0.12, 1.0),
+	Color(0.62, 0.24, 0.04, 1.0),
 ]
 
 const COLORS_LIGHT: Array[Color] = [
 	Color(1.00, 0.68, 0.74, 1.0),
 	Color(1.00, 0.93, 0.62, 1.0),
 	Color(0.65, 0.98, 0.95, 1.0),
+	Color(0.86, 0.72, 1.00, 1.0),
+	Color(0.76, 0.99, 0.70, 1.0),
+	Color(1.00, 0.80, 0.58, 1.0),
 ]
 
-const COLOR_NAMES: Array[String] = ["Red", "Yellow", "Cyan"]
+const COLOR_NAMES: Array[String] = ["Red", "Yellow", "Cyan", "Violet", "Lime", "Orange"]
 
 ## Timing constants (seconds).
 const DAS_DELAY: float = 0.17
@@ -73,19 +82,124 @@ const MATCH_CELL_BONUS: int = 25
 
 ## Computes fall interval (seconds per row) based on level.
 static func get_fall_interval(level: int) -> float:
+	if run_mode == RunMode.TRI_CAPSULES:
+		return maxf(0.36, 0.78 - float(level - 1) * 0.022)
+	if run_mode == RunMode.STRAIN_SWAP:
+		return maxf(0.28, 0.74 - float(level - 1) * 0.025)
+	if run_mode == RunMode.ANTIBODY_RESISTANCE:
+		return maxf(0.26, 0.74 - float(level - 1) * 0.025)
 	return maxf(0.20, 0.72 - float(level - 1) * 0.028)
+
+enum RunMode {
+	STANDARD = 0,
+	CLUSTER_PURGE = 1,
+	RISING_CULTURE = 2,
+	TRI_CAPSULES = 3,
+	ANTIBODY_OVERDOSE = 4,
+	STRAIN_SWAP = 5,
+	ANTIBODY_RESISTANCE = 6,
+}
+
+const TOTAL_MODES: int = 7
+const IMPLEMENTED_MODES: int = 7
+
+
+static func get_active_color_count() -> int:
+	return 6 if run_mode == RunMode.ANTIBODY_OVERDOSE else 3
+
 
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
-	return mini(64, 4 + (level - 1) * 3)
+	var base: int = 4 + (level - 1) * 3
+	if run_mode == RunMode.CLUSTER_PURGE:
+		return mini(72, base + 6)
+	if run_mode == RunMode.ANTIBODY_OVERDOSE:
+		return mini(66, 10 + (level - 1) * 3)
+	if run_mode == RunMode.STRAIN_SWAP:
+		return mini(58, base)
+	if run_mode == RunMode.ANTIBODY_RESISTANCE:
+		return mini(56, base)
+	if run_mode == RunMode.RISING_CULTURE or run_mode == RunMode.TRI_CAPSULES:
+		return mini(42, 4 + (level - 1) * 2)
+	return mini(64, base)
+
+
+static func get_mode_name(mode: int) -> String:
+	match mode:
+		RunMode.CLUSTER_PURGE:
+			return "Cluster Purge"
+		RunMode.RISING_CULTURE:
+			return "Rising Culture"
+		RunMode.TRI_CAPSULES:
+			return "Tri-Capsules"
+		RunMode.STRAIN_SWAP:
+			return "Strain Swap"
+		RunMode.ANTIBODY_OVERDOSE:
+			return "Antibody Overdose"
+		RunMode.ANTIBODY_RESISTANCE:
+			return "Antibody Resistance"
+		_:
+			return "Standard"
+
+
+static func get_mode_desc(mode: int) -> String:
+	match mode:
+		RunMode.CLUSTER_PURGE:
+			return "4+ connected clusters; denser bottles"
+		RunMode.RISING_CULTURE:
+			return "Pathogens rise from below every 10 drops"
+		RunMode.TRI_CAPSULES:
+			return "3-cell L-shaped capsules"
+		RunMode.STRAIN_SWAP:
+			return "Rotating cycles capsule colors"
+		RunMode.ANTIBODY_OVERDOSE:
+			return "6 strains; fast Antibody charges"
+		RunMode.ANTIBODY_RESISTANCE:
+			return "Armored, dividing & immune strains"
+		_:
+			return "Classic 4-in-a-row clears"
+
+
+const MODE_ICON_SVGS := [
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="1.5" y="5" width="6.5" height="6" rx="3" fill="#FF5A6E"/><rect x="8" y="5" width="6.5" height="6" rx="3" fill="#35D6C8"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="5" cy="5" r="2.6" fill="#FFD66B"/><circle cx="11" cy="5" r="2.6" fill="#FFD66B"/><circle cx="5" cy="11" r="2.6" fill="#FFD66B"/><circle cx="11" cy="11" r="2.6" fill="#FFD66B"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF6E7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/><polyline points="3,14 8,9 13,14"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.6" fill="#35D6C8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.6" fill="#FFD66B"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.6" fill="#FF5A6E"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FFD66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><polyline points="3.5,3 8,8 12.5,3"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#C8A2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l-2.5-2.5"/><path d="M13 11H4l2.5 2.5"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF8C66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2v3.6c0 3.2 2.1 5.4 5 6.2 2.9-.8 5-3 5-6.2V4.2L8 2z"/></svg>',
+]
+
+
+static func get_mode_icon_texture(mode: int) -> Texture2D:
+	if mode < 0 or mode >= MODE_ICON_SVGS.size():
+		return null
+	var svg: String = MODE_ICON_SVGS[mode]
+	if ClassDB.class_exists("DPITexture"):
+		var tex: Variant = ClassDB.class_call_static("DPITexture", "create_from_string", svg, 1.5)
+		if tex is Texture2D:
+			return tex
+	var img := Image.new()
+	if img.load_svg_from_string(svg, 2.0) == OK:
+		return ImageTexture.create_from_image(img)
+	return null
 
 ## Lightweight save state & scene-handoff flags.
 const MAX_LEVEL: int = 20
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
+static var pending_start_score: int = 0
+static var run_elapsed_sec: float = 0.0
 static var cleared_game: bool = false
+static var cleared_modes_mask: int = 0
+static var played_modes_mask: int = 1
+static var just_unlocked_mode: int = -1
+static var run_mode: int = RunMode.STANDARD
+static var saved_run_mode: int = RunMode.STANDARD
+static var unlocked_modes: int = 4
 static var last_victory_score: int = 0
 static var last_victory_best: int = 0
+static var last_victory_mode: int = RunMode.STANDARD
 static var microscopy_inner_glow: float = 0.4
 static var microscopy_glow_size: float = 0.2
 static var microscopy_glow_spread: float = 1.5
@@ -133,12 +247,25 @@ static func should_show_touch_controls() -> bool:
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
+static func _mode_high_score_key(mode: int) -> String:
+	return "high_score_mode_%d" % mode
+
+
+static func _read_mode_high_score(cfg: ConfigFile, mode: int) -> int:
+	var key: String = _mode_high_score_key(mode)
+	if cfg.has_section_key("progress", key):
+		return maxi(0, int(cfg.get_value("progress", key, 0)))
+	if mode == RunMode.STANDARD:
+		return maxi(0, int(cfg.get_value("progress", "high_score", 0)))
+	return 0
+
+
 static func load_save() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
 		high_graphics = not is_mobile_web()
-		return {"level": 1, "high_score": 0, "cleared_game": false}
+		return {"level": 1, "high_score": 0, "run_score": 0, "run_elapsed_sec": 0.0, "active_run": false, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
@@ -147,38 +274,158 @@ static func load_save() -> Dictionary:
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
+	cleared_modes_mask = int(cfg.get_value("progress", "cleared_modes_mask", 0))
+	if cleared_game and cleared_modes_mask == 0:
+		cleared_modes_mask = 1
+	cleared_game = (cleared_modes_mask != 0)
+	played_modes_mask = int(cfg.get_value("progress", "played_modes_mask", 1)) | cleared_modes_mask | 1
+	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 4)), 1, IMPLEMENTED_MODES)
+	if (cleared_modes_mask & (1 << RunMode.STRAIN_SWAP)) != 0 and unlocked_modes < IMPLEMENTED_MODES:
+		unlocked_modes = IMPLEMENTED_MODES
+	elif (cleared_modes_mask & (1 << RunMode.ANTIBODY_OVERDOSE)) != 0 and unlocked_modes < RunMode.STRAIN_SWAP + 1:
+		unlocked_modes = RunMode.STRAIN_SWAP + 1
+	elif (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < RunMode.ANTIBODY_OVERDOSE + 1:
+		unlocked_modes = RunMode.ANTIBODY_OVERDOSE + 1
+	var fallback_mode: int = int(cfg.get_value("settings", "run_mode", RunMode.STANDARD))
+	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
+	if pending_start_level <= 0:
+		run_mode = saved_run_mode
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
 			enabled_bgm_tracks[i] = bool(saved_tracks[i])
+	var lvl: int = maxi(1, int(cfg.get_value("progress", "level", 1)))
+	var rscore: int = maxi(0, int(cfg.get_value("progress", "run_score", 0)))
+	var relapsed: float = maxf(0.0, float(cfg.get_value("progress", "run_elapsed_sec", 0.0)))
+	if pending_start_level <= 0:
+		run_elapsed_sec = relapsed
+	var active_run: bool = bool(cfg.get_value("progress", "active_run", lvl > 1 or rscore > 0))
 	return {
-		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
-		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
+		"level": lvl,
+		"high_score": _read_mode_high_score(cfg, run_mode),
+		"run_score": rscore,
+		"run_elapsed_sec": relapsed,
+		"active_run": active_run,
 		"cleared_game": cleared_game,
 	}
 
-static func save_progress(level: int, high_score: int) -> void:
+static func format_playtime(sec: float) -> String:
+	var s: int = maxi(0, int(floorf(sec)))
+	if s < 60:
+		return "%ds" % maxi(1, s)
+	var mins: int = int(s / 60)
+	if mins < 60:
+		return "%dm" % mins
+	return "%dh %dm" % [int(mins / 60), mins % 60]
+
+static func save_progress(level: int, high_score: int, run_score: int = -1) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "active_run", true)
 	cfg.set_value("progress", "level", maxi(1, level))
-	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.set_value("progress", _mode_high_score_key(run_mode), maxi(0, high_score))
+	if run_mode == RunMode.STANDARD:
+		cfg.set_value("progress", "high_score", maxi(0, high_score))
+	if run_score >= 0:
+		cfg.set_value("progress", "run_score", run_score)
+	cfg.set_value("progress", "run_elapsed_sec", run_elapsed_sec)
+	saved_run_mode = run_mode
+	cfg.set_value("progress", "saved_run_mode", saved_run_mode)
 	cfg.set_value("progress", "cleared_game", cleared_game)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
+	cfg.set_value("settings", "run_mode", run_mode)
+	cfg.save(SAVE_PATH)
+
+
+static func clear_active_run(high_score: int) -> void:
+	run_elapsed_sec = 0.0
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "active_run", false)
+	cfg.set_value("progress", "level", 1)
+	cfg.set_value("progress", "run_score", 0)
+	cfg.set_value("progress", "run_elapsed_sec", 0.0)
+	cfg.set_value("progress", _mode_high_score_key(run_mode), maxi(0, high_score))
+	if run_mode == RunMode.STANDARD:
+		cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.set_value("progress", "cleared_game", cleared_game)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.save(SAVE_PATH)
 
 static func mark_game_cleared() -> void:
+	cleared_modes_mask = cleared_modes_mask | (1 << run_mode)
+	played_modes_mask = played_modes_mask | (1 << run_mode)
 	cleared_game = true
+	just_unlocked_mode = -1
+	if run_mode + 1 >= unlocked_modes and unlocked_modes < IMPLEMENTED_MODES:
+		just_unlocked_mode = unlocked_modes
+		unlocked_modes = mini(IMPLEMENTED_MODES, run_mode + 2)
+		saved_run_mode = just_unlocked_mode
+		run_mode = just_unlocked_mode
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "cleared_game", true)
+	cfg.set_value("progress", "cleared_modes_mask", cleared_modes_mask)
+	cfg.set_value("progress", "played_modes_mask", played_modes_mask)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
+	cfg.set_value("progress", "saved_run_mode", saved_run_mode)
+	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.save(SAVE_PATH)
+
+
+static func mark_mode_played(mode: int) -> void:
+	if (played_modes_mask & (1 << mode)) != 0:
+		return
+	played_modes_mask = played_modes_mask | (1 << mode)
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "played_modes_mask", played_modes_mask)
+	cfg.save(SAVE_PATH)
+
+
+static func is_mode_played(mode: int) -> bool:
+	return (played_modes_mask & (1 << mode)) != 0
 
 
 static func clear_game_cleared() -> void:
 	cleared_game = false
+	cleared_modes_mask = 0
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "cleared_game", false)
+	cfg.set_value("progress", "cleared_modes_mask", 0)
 	cfg.save(SAVE_PATH)
+
+
+static func lock_all_modes() -> void:
+	unlocked_modes = 1
+	cleared_game = false
+	cleared_modes_mask = 0
+	played_modes_mask = 1
+	just_unlocked_mode = -1
+	run_mode = RunMode.STANDARD
+	saved_run_mode = RunMode.STANDARD
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "unlocked_modes", 1)
+	cfg.set_value("progress", "cleared_game", false)
+	cfg.set_value("progress", "cleared_modes_mask", 0)
+	cfg.set_value("progress", "played_modes_mask", 1)
+	cfg.set_value("progress", "saved_run_mode", RunMode.STANDARD)
+	cfg.set_value("settings", "run_mode", RunMode.STANDARD)
+	cfg.save(SAVE_PATH)
+
+
+static func is_mode_cleared(mode: int) -> bool:
+	return (cleared_modes_mask & (1 << mode)) != 0
+
+
+static func get_cleared_modes_count() -> int:
+	var count: int = 0
+	for m in range(TOTAL_MODES):
+		if is_mode_cleared(m):
+			count += 1
+	return count
 
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -189,6 +436,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.set_value("settings", "high_graphics", high_graphics)
 	cfg.set_value("settings", "fullscreen", fullscreen)
+	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 
@@ -196,12 +444,17 @@ static func save_settings() -> void:
 static func apply_fullscreen() -> void:
 	if OS.has_feature("headless"):
 		return
-	var target_mode: DisplayServer.WindowMode = (
-		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen
-		else DisplayServer.WINDOW_MODE_WINDOWED
-	)
-	if DisplayServer.window_get_mode() != target_mode:
-		DisplayServer.window_set_mode(target_mode)
+	var cur_mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	if fullscreen:
+		if cur_mode != DisplayServer.WINDOW_MODE_FULLSCREEN and cur_mode != DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		# Only exit fullscreen if currently fullscreen; avoid un-maximizing or shrinking a windowed startup.
+		if cur_mode == DisplayServer.WINDOW_MODE_FULLSCREEN or cur_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			var win_size: Vector2i = DisplayServer.window_get_size()
+			if win_size.x < 640 or win_size.y < 360:
+				DisplayServer.window_set_size(Vector2i(1280, 720))
 
 
 ## Shared seamless glossy capsule renderer (used by Splash, NextPreview, and Board).
@@ -232,10 +485,11 @@ static func draw_capsule(
 	alpha: float = 1.0
 ) -> void:
 	var c: Vector2 = (p0 + p1) * 0.5
-	var ca: Color = COLORS[clampi(color_a, 0, 2)]
-	var cb: Color = COLORS[clampi(color_b, 0, 2)]
-	var da: Color = COLORS_DARK[clampi(color_a, 0, 2)]
-	var db: Color = COLORS_DARK[clampi(color_b, 0, 2)]
+	var max_idx: int = COLORS.size() - 1
+	var ca: Color = COLORS[clampi(color_a, 0, max_idx)]
+	var cb: Color = COLORS[clampi(color_b, 0, max_idx)]
+	var da: Color = COLORS_DARK[clampi(color_a, 0, max_idx)]
+	var db: Color = COLORS_DARK[clampi(color_b, 0, max_idx)]
 	ca.a = alpha
 	cb.a = alpha
 	da.a = alpha
@@ -270,6 +524,57 @@ static func draw_capsule(
 		var a: float = s_ang + PI * 0.5 + float(i) * (PI / float(arc_steps))
 		spec_poly.append(spec_a + Vector2(cos(a), sin(a)) * spec_r)
 	canvas.draw_colored_polygon(spec_poly, Color(1.0, 1.0, 1.0, 0.42 * alpha))
+
+
+static func draw_tri_capsule(
+	canvas: CanvasItem,
+	p_a: Vector2,
+	p_corner: Vector2,
+	p_b: Vector2,
+	color_a: int,
+	color_corner: int,
+	color_b: int,
+	r: float,
+	alpha: float = 1.0
+) -> void:
+	var mid_ac: Vector2 = (p_a + p_corner) * 0.5
+	var mid_cb: Vector2 = (p_corner + p_b) * 0.5
+	var max_idx: int = COLORS.size() - 1
+	var ca: Color = COLORS[clampi(color_a, 0, max_idx)]
+	var cc: Color = COLORS[clampi(color_corner, 0, max_idx)]
+	var cb: Color = COLORS[clampi(color_b, 0, max_idx)]
+	var da: Color = COLORS_DARK[clampi(color_a, 0, max_idx)]
+	var dc: Color = COLORS_DARK[clampi(color_corner, 0, max_idx)]
+	var db: Color = COLORS_DARK[clampi(color_b, 0, max_idx)]
+	ca.a = alpha
+	cc.a = alpha
+	cb.a = alpha
+	da.a = alpha
+	dc.a = alpha
+	db.a = alpha
+
+	# 1. Outer dark silhouettes.
+	_draw_half_capsule(canvas, p_a, mid_ac, r, da)
+	_draw_half_capsule(canvas, p_b, mid_cb, r, db)
+	_draw_half_capsule(canvas, p_corner, mid_ac, r, dc)
+	_draw_half_capsule(canvas, p_corner, mid_cb, r, dc)
+	canvas.draw_circle(p_corner, r, dc)
+
+	# 2. Inner glossy color fills.
+	var inner_r: float = r * 0.84
+	_draw_half_capsule(canvas, p_a, mid_ac, inner_r, ca)
+	_draw_half_capsule(canvas, p_b, mid_cb, inner_r, cb)
+	_draw_half_capsule(canvas, p_corner, mid_ac, inner_r, cc)
+	_draw_half_capsule(canvas, p_corner, mid_cb, inner_r, cc)
+	canvas.draw_circle(p_corner, inner_r, cc)
+
+	# 3. Specular highlights on each segment.
+	var spec_col := Color(1.0, 1.0, 1.0, 0.40 * alpha)
+	var spec_off: Vector2 = Vector2(-0.28, -0.32) * r
+	var spec_r: float = maxf(1.4, r * 0.14)
+	canvas.draw_circle(p_a + spec_off, spec_r, spec_col)
+	canvas.draw_circle(p_corner + spec_off, spec_r, spec_col)
+	canvas.draw_circle(p_b + spec_off, spec_r, spec_col)
 
 
 static func draw_antibody_orb(
@@ -336,14 +641,45 @@ static func draw_single_pill(
 	r: float,
 	alpha: float = 1.0
 ) -> void:
-	var c: Color = COLORS[clampi(color_idx, 0, 2)]
-	var d: Color = COLORS_DARK[clampi(color_idx, 0, 2)]
+	var max_idx: int = COLORS.size() - 1
+	var c: Color = COLORS[clampi(color_idx, 0, max_idx)]
+	var d: Color = COLORS_DARK[clampi(color_idx, 0, max_idx)]
 	c.a = alpha
 	d.a = alpha
 	canvas.draw_circle(center, r, d, true, -1.0, true)
 	canvas.draw_circle(center, r * 0.84, c, true, -1.0, true)
 	var scale: float = r / 24.0
 	canvas.draw_circle(center + Vector2(-6.5, -7.5) * scale, maxf(1.5, 3.2 * scale), Color(1.0, 1.0, 1.0, 0.42 * alpha), true, -1.0, true)
+
+
+static func draw_status_ring(canvas: CanvasItem, center: Vector2, r: float, status: int, color_idx: int, anim_time: float, seed_val: float = 0.0) -> void:
+	var max_idx: int = COLORS_LIGHT.size() - 1
+	var base: Color = COLORS_LIGHT[clampi(color_idx, 0, max_idx)]
+	var sides: int = 4
+	var start_angle: float = PI * 0.25
+	var ring_r: float = r + 3.0
+	var col: Color = Color(base.r, base.g, base.b, 0.90)
+	var width: float = 2.0
+	if status == 2:
+		var dp: float = 0.5 + 0.5 * sin(anim_time * 4.5 + seed_val)
+		sides = 3
+		start_angle = -PI * 0.5
+		ring_r = r + 3.2 + dp * 1.5
+		col = Color(base.r, base.g, base.b, 0.55 + 0.35 * dp)
+		width = 1.8
+	elif status == 3:
+		sides = 6
+		start_angle = -PI * 0.5
+		ring_r = r + 2.8
+		col = Color(base.r, base.g, base.b, 0.90)
+		width = 2.0
+	elif status != 1:
+		return
+	var pts := PackedVector2Array()
+	for i in range(sides + 1):
+		var a: float = start_angle + float(i) * (TAU / float(sides))
+		pts.append(center + Vector2(cos(a), sin(a)) * ring_r)
+	canvas.draw_polyline(pts, col, width, true)
 
 
 static func create_manual_overlay(parent: Control, on_close: Callable) -> Dictionary:

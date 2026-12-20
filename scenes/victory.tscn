@@ -16,23 +16,21 @@ shader_parameter/color_c = Color(0.18, 0.88, 0.8, 1)
 shader_parameter/cycle_speed = 0.14
 shader_parameter/glow_strength = 0.34
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_score_badge"]
-content_margin_left = 20.0
-content_margin_top = 8.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
-bg_color = Color(0.09, 0.06, 0.16, 0.94)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_summary"]
+content_margin_left = 40.0
+content_margin_top = 16.0
+content_margin_right = 40.0
+content_margin_bottom = 16.0
+bg_color = Color(0.08, 0.06, 0.16, 0.86)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.82, 0.24, 0.95)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-shadow_color = Color(0.02, 0.01, 0.05, 0.95)
-shadow_size = 0
+border_color = Color(0.2, 0.72, 0.74, 0.44)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
 shadow_offset = Vector2(3, 4)
 
 [node name="Victory" type="Control"]
@@ -135,13 +133,12 @@ texture = ExtResource("3_hero")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="StarsRow" type="Control" parent="Center/VBox"]
-custom_minimum_size = Vector2(180, 26)
+[node name="HeaderGroup" type="VBoxContainer" parent="Center/VBox"]
 layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
 
-[node name="TitleLabel" type="Label" parent="Center/VBox"]
+[node name="TitleLabel" type="Label" parent="Center/VBox/HeaderGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.34, 1)
 theme_override_colors/font_shadow_color = Color(0.03, 0.02, 0.08, 0.98)
@@ -152,48 +149,134 @@ theme_override_font_sizes/font_size = 54
 text = "LAB CLEARED!"
 horizontal_alignment = 1
 
-[node name="EpilogueLabel" type="Label" parent="Center/VBox"]
+[node name="EpilogueLabel" type="Label" parent="Center/VBox/HeaderGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.98, 0.98, 1)
 theme_override_font_sizes/font_size = 18
 text = "All 20 pathogens eradicated."
 horizontal_alignment = 1
 
-[node name="ScoreBadge" type="PanelContainer" parent="Center/VBox"]
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_score_badge")
-
-[node name="ScoreLabel" type="Label" parent="Center/VBox/ScoreBadge"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
-theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 15
-text = "SCORE  0   |   BEST  0"
-horizontal_alignment = 1
-
-[node name="Spacer" type="Control" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 10)
+[node name="SummaryTopSpacer" type="Control" parent="Center/VBox"]
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Buttons" type="HBoxContainer" parent="Center/VBox"]
+[node name="ScoreBadge" type="PanelContainer" parent="Center/VBox"]
+custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 16
+theme_override_styles/panel = SubResource("StyleBoxFlat_run_summary")
+
+[node name="SummaryVBox" type="VBoxContainer" parent="Center/VBox/ScoreBadge"]
+layout_mode = 2
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="PlayAgainButton" type="Button" parent="Center/VBox/Buttons"]
-custom_minimum_size = Vector2(180, 46)
+[node name="ModeRow" type="HBoxContainer" parent="Center/VBox/ScoreBadge/SummaryVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "PLAY AGAIN"
+theme_override_constants/separation = 7
+alignment = 1
 
-[node name="MenuButton" type="Button" parent="Center/VBox/Buttons"]
-custom_minimum_size = Vector2(180, 46)
+[node name="ModeIcon" type="TextureRect" parent="Center/VBox/ScoreBadge/SummaryVBox/ModeRow"]
+custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "MAIN MENU"
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ModeLabel" type="Label" parent="Center/VBox/ScoreBadge/SummaryVBox/ModeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.94, 0.88, 1)
+theme_override_font_sizes/font_size = 16
+text = "Standard"
+horizontal_alignment = 1
+
+[node name="StatsRow" type="HBoxContainer" parent="Center/VBox/ScoreBadge/SummaryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 56
+alignment = 1
+
+[node name="ScoreCol" type="VBoxContainer" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow"]
+layout_mode = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="ScoreKicker" type="Label" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow/ScoreCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.78)
+theme_override_font_sizes/font_size = 11
+text = "SCORE"
+horizontal_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow/ScoreCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestCol" type="VBoxContainer" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow"]
+layout_mode = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="BestKicker" type="Label" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow/BestCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.78)
+theme_override_font_sizes/font_size = 11
+text = "BEST"
+horizontal_alignment = 1
+
+[node name="BestLabel" type="Label" parent="Center/VBox/ScoreBadge/SummaryVBox/StatsRow/BestCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_font_sizes/font_size = 24
+text = "0"
+horizontal_alignment = 1
+
+[node name="UnlockNotice" type="HBoxContainer" parent="Center/VBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="UnlockPrefixLabel" type="Label" parent="Center/VBox/UnlockNotice"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 0.96)
+theme_override_font_sizes/font_size = 14
+text = "New Mode Unlocked:"
+horizontal_alignment = 1
+
+[node name="UnlockIcon" type="TextureRect" parent="Center/VBox/UnlockNotice"]
+custom_minimum_size = Vector2(15, 15)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UnlockLabel" type="Label" parent="Center/VBox/UnlockNotice"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 0.96)
+theme_override_font_sizes/font_size = 14
+text = "Cluster Purge"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Center/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ContinuePromptLabel" type="Label" parent="Center/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.86, 0.92, 0.9)
+theme_override_font_sizes/font_size = 14
+text = "Press any key to continue"
+horizontal_alignment = 1
 
 [node name="FrontStage" type="Control" parent="."]
 layout_mode = 1

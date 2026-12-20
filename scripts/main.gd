@@ -73,16 +73,16 @@ enum PauseView {
 @onready var debug_level_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelLabel
 @onready var debug_level_plus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelPlus
 @onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
-@onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
+@onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/NextLevelDebugButton
+@onready var win_mode_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/WinModeDebugButton
+@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var fever_0_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever0Button
 @onready var fever_25_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever25Button
 @onready var fever_50_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever50Button
 @onready var fever_75_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever75Button
 @onready var fever_100_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever100Button
-@onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
-@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
-@onready var clear_complete_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearCompleteButton
+@onready var lock_all_modes_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/LockAllModesButton
 @onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
 @onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
 @onready var force_mobile_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/DebugBox/ForceMobileToggle
@@ -118,12 +118,15 @@ var _toggle_off_tex: Texture2D
 var _blur_elapsed: float = 0.0
 var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
+var _track_title_labels: Array[Label] = []
 var _level_flash_label: Label
 var _level_flash_tween: Tween
+var _mode_blink_tween: Tween
 var _manual_overlay: ColorRect
 var _manual_back_btn: Button
 var _overlay_blur_mat: Material
 var _touch_layer: Control
+var _mini_player: MiniMusicPlayer
 
 
 func _ready() -> void:
@@ -138,6 +141,7 @@ func _ready() -> void:
 	_setup_separable_blur()
 	_setup_level_flash()
 	_apply_fever_visuals(0.0)
+	_apply_mode_hud_label()
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
 	var caveat_font: Font = load("res://assets/fonts/Caveat.ttf")
@@ -162,6 +166,7 @@ func _ready() -> void:
 		pause_microscopy.set_round_strains(strains, featured_slot)
 	)
 	board.strain_eradicated.connect(petri_dish.mark_eradicated)
+	board.strain_resurrected.connect(petri_dish.mark_resurrected)
 	board.next_antibody_changed.connect(next_preview.set_antibody)
 	board.level_started.connect(_flash_level_banner)
 	throw_layer.draw.connect(func() -> void: board.draw_thrown_capsule_on(throw_layer))
@@ -181,6 +186,11 @@ func _ready() -> void:
 	_manual_overlay.z_index = 100
 	move_child(_manual_overlay, get_child_count() - 1)
 
+	# Top-right music player (visible in Pause menu) + track-change toast
+	_mini_player = MiniMusicPlayer.new()
+	add_child(_mini_player)
+	move_child(_mini_player, overlay.get_index() + 1)
+
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
 	tracklist_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.TRACKLIST))
@@ -188,6 +198,8 @@ func _ready() -> void:
 	tracklist_all_off_btn.pressed.connect(func() -> void: _set_all_tracks(false))
 	tracklist_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	_build_tracklist_ui()
+	if MusicManager.has_signal("track_changed"):
+		MusicManager.track_changed.connect(func(_track_name: String) -> void: _refresh_tracklist_highlight())
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	graphics_toggle.toggled.connect(_on_graphics_toggled)
 	fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
@@ -214,12 +226,14 @@ func _ready() -> void:
 			var b: Button = fever_btns[fi]
 			b.focus_neighbor_left = fever_btns[(fi - 1 + fever_btns.size()) % fever_btns.size()].get_path()
 			b.focus_neighbor_right = fever_btns[(fi + 1) % fever_btns.size()].get_path()
-		clear_viruses_btn.focus_neighbor_right = game_over_debug_btn.get_path()
-		clear_viruses_btn.focus_neighbor_left = game_over_debug_btn.get_path()
-		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
-		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
+		var outcome_btns: Array[Button] = [next_level_debug_btn, win_mode_debug_btn, game_over_debug_btn]
+		for oi in range(outcome_btns.size()):
+			var ob: Button = outcome_btns[oi]
+			ob.focus_neighbor_left = outcome_btns[(oi - 1 + outcome_btns.size()) % outcome_btns.size()].get_path()
+			ob.focus_neighbor_right = outcome_btns[(oi + 1) % outcome_btns.size()].get_path()
 		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
-		clear_complete_btn.pressed.connect(_on_clear_complete_pressed)
+		win_mode_debug_btn.pressed.connect(_on_debug_win_mode)
+		lock_all_modes_btn.pressed.connect(_on_lock_all_modes_pressed)
 		glow_slider.value = GameConstants.microscopy_inner_glow
 		glow_label.text = "Inner Glow: %.2fx" % GameConstants.microscopy_inner_glow
 		glow_slider.value_changed.connect(func(val: float) -> void:
@@ -233,7 +247,6 @@ func _ready() -> void:
 		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
 		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
 		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
-		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		fever_0_btn.pressed.connect(func() -> void: board.debug_set_fever(0.0))
 		fever_25_btn.pressed.connect(func() -> void: board.debug_set_fever(25.0))
@@ -250,6 +263,7 @@ func _ready() -> void:
 		debug_box.visible = false
 
 	var save_data: Dictionary = GameConstants.load_save()
+	_apply_mode_hud_label()
 	high_score = int(save_data["high_score"])
 	high_score_value.text = "%d" % high_score
 	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
@@ -273,16 +287,20 @@ func _ready() -> void:
 
 	if GameConstants.pending_start_level > 0:
 		var start_level: int = GameConstants.pending_start_level
+		var start_score: int = GameConstants.pending_start_score
 		GameConstants.pending_start_level = 0
+		GameConstants.pending_start_score = 0
 		level_spin.value = start_level
-		board.start_new_game(start_level)
-		GameConstants.save_progress(start_level, high_score)
+		board.start_new_game(start_level, false, start_score)
+		GameConstants.save_progress(start_level, high_score, start_score)
 	else:
 		_on_state_changed(GameConstants.State.READY)
 
 
 func _process(delta: float) -> void:
 	ui_time += delta
+	if current_state in [GameConstants.State.THROWING, GameConstants.State.FALLING, GameConstants.State.CLEARING, GameConstants.State.CASCADING]:
+		GameConstants.run_elapsed_sec += delta
 	var speed: float = 7.5 if target_fever > displayed_fever else 4.5
 	displayed_fever = lerpf(displayed_fever, target_fever, clampf(delta * speed, 0.0, 1.0))
 	if absf(target_fever - displayed_fever) < 0.05:
@@ -374,10 +392,11 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain_color])
 		note_body.text = String(note["fact"])
 		note_science.text = MicroFacts.get_science_for_level(level)
-		note_tip.text = MicroFacts.get_tip_for_level(level)
+		note_tip.text = MicroFacts.get_tip_for_level(level, GameConstants.run_mode)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
 	MusicManager.set_fever_intensity(target_fever / 100.0)
+	_apply_mode_hud_label()
 
 
 func _apply_fever_visuals(value: float) -> void:
@@ -570,6 +589,88 @@ func _flash_level_banner(lvl: int) -> void:
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = true)
 	_level_flash_tween.tween_interval(0.13)
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = false)
+	if lvl == 1 and GameConstants.run_mode != GameConstants.RunMode.STANDARD:
+		_blink_mode_hud_label()
+
+
+func _ensure_mode_hud_row() -> Dictionary:
+	var left: Node = get_node_or_null("MainLayout/LeftPanel")
+	if left == null:
+		return {}
+	var existing_row: PanelContainer = left.get_node_or_null("SubTitleRow") as PanelContainer
+	if existing_row != null:
+		return {
+			"row": existing_row,
+			"icon": existing_row.get_node_or_null("HBox/ModeIcon") as TextureRect,
+			"label": existing_row.get_node_or_null("HBox/SubTitle") as Label,
+		}
+	var sub: Label = left.get_node_or_null("SubTitle") as Label
+	if sub == null:
+		return {}
+	var idx: int = sub.get_index()
+	var row := PanelContainer.new()
+	row.name = "SubTitleRow"
+	var empty_sb := StyleBoxFlat.new()
+	empty_sb.set_content_margin_all(0.0)
+	empty_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	empty_sb.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	row.add_theme_stylebox_override("panel", empty_sb)
+	left.add_child(row)
+	left.move_child(row, idx)
+
+	var hbox := HBoxContainer.new()
+	hbox.name = "HBox"
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 6)
+	row.add_child(hbox)
+
+	var icon := TextureRect.new()
+	icon.name = "ModeIcon"
+	icon.custom_minimum_size = Vector2(15, 15)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(icon)
+
+	sub.reparent(hbox)
+	return {"row": row, "icon": icon, "label": sub}
+
+
+func _blink_mode_hud_label() -> void:
+	var parts: Dictionary = _ensure_mode_hud_row()
+	var row: PanelContainer = parts.get("row") as PanelContainer
+	if row == null:
+		return
+	if _mode_blink_tween != null and _mode_blink_tween.is_valid():
+		_mode_blink_tween.kill()
+	row.modulate = Color.WHITE
+	var pill_style := StyleBoxFlat.new()
+	pill_style.set_corner_radius_all(999)
+	pill_style.set_border_width_all(2)
+	pill_style.set_content_margin_all(0.0)
+	pill_style.expand_margin_top = 5.0
+	pill_style.expand_margin_bottom = 5.0
+	pill_style.bg_color = Color(0.95, 0.78, 0.22, 0.0)
+	pill_style.border_color = Color(0.98, 0.86, 0.35, 0.0)
+	row.add_theme_stylebox_override("panel", pill_style)
+	_mode_blink_tween = create_tween()
+	_mode_blink_tween.tween_interval(1.8)
+	for _i in range(6):
+		_mode_blink_tween.tween_property(row, "modulate", Color(1.30, 1.22, 0.85, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.16), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.92), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.tween_property(row, "modulate", Color.WHITE, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.03), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.15), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_mode_blink_tween.tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
+	_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
+	_mode_blink_tween.tween_callback(func() -> void:
+		var rest := StyleBoxFlat.new()
+		rest.set_content_margin_all(0.0)
+		rest.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		rest.border_color = Color(0.0, 0.0, 0.0, 0.0)
+		row.add_theme_stylebox_override("panel", rest)
+	)
 
 
 func _open_manual() -> void:
@@ -591,8 +692,8 @@ func _close_manual() -> void:
 	how_to_play_btn.grab_focus()
 
 
-func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
-	next_preview.set_capsule(color_a, color_b)
+func _on_next_capsule_changed(color_a: int, color_b: int, color_c: int = 0) -> void:
+	next_preview.set_capsule(color_a, color_b, color_c)
 
 
 func _lift_to_overlay(ctrl: Control, home_parent: Control, lifted: bool, spacer: Control, fallback_idx: int) -> Control:
@@ -664,7 +765,20 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "FEVER PITCH"
-			overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
+			if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+				overlay_subtitle.text = "Match any 4+ connected cluster to clear the bottle."
+			elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+				overlay_subtitle.text = "Match 4+ in a row before the rising tide overflows!"
+			elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+				overlay_subtitle.text = "Pack 3-cell L-capsules to clear 4+ in a row!"
+			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+				overlay_subtitle.text = "6 strains & denser bottles; charge Antibody Orbs 2x faster!"
+			elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+				overlay_subtitle.text = "Rotating a capsule also cycles its colors!"
+			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+				overlay_subtitle.text = "Armored, dividing & Antibody-immune strains!"
+			else:
+				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "PLAY"
@@ -680,13 +794,14 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		GameConstants.State.STAGE_CLEAR:
 			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
 			if beat_game:
+				GameConstants.last_victory_mode = GameConstants.run_mode
+				GameConstants.clear_active_run(high_score)
 				GameConstants.mark_game_cleared()
-				GameConstants.save_progress(GameConstants.MAX_LEVEL, high_score)
 				GameConstants.last_victory_score = board.score
 				GameConstants.last_victory_best = high_score
 				get_tree().change_scene_to_file("res://scenes/victory.tscn")
 			else:
-				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score)
+				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score, board.score)
 				overlay.visible = true
 				overlay_title.remove_theme_color_override("font_color")
 				overlay_title.text = MicroFacts.get_clear_title(board.level)
@@ -701,11 +816,12 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "OVERFLOW!"
-			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
+			overlay_subtitle.text = "Level %d overflowed! Try again." % board.level
 			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "TRY AGAIN"
-			secondary_btn.visible = false
+			secondary_btn.visible = (board.debug_spin_case == "")
+			secondary_btn.text = "MAIN MENU"
 			primary_btn.grab_focus()
 		_:
 			overlay.visible = false
@@ -723,22 +839,39 @@ func _show_pause_view(view: PauseView) -> void:
 	debug_box.visible = (view == PauseView.DEBUG and GameConstants.is_debug_menu_enabled())
 	spin_lab_box.visible = (view == PauseView.SPIN_LAB and GameConstants.is_debug_menu_enabled())
 
+	overlay_subtitle.visible = (view != PauseView.TRACKLIST)
 	match view:
 		PauseView.MENU:
 			overlay_title.text = "PAUSED"
 			overlay_subtitle.text = "Take a breather."
+			if _mini_player != null:
+				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+				for pbtn in [resume_btn, how_to_play_btn, settings_btn, debug_btn, main_menu_btn]:
+					pbtn.focus_neighbor_right = mp_target
+				_mini_player.set_return_focus(resume_btn)
 			resume_btn.grab_focus()
 		PauseView.SETTINGS:
 			overlay_title.text = "SETTINGS"
 			overlay_subtitle.text = "Saved automatically."
+			if _mini_player != null:
+				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+				for sbtn in [music_toggle, tracklist_btn, sfx_toggle, graphics_toggle, fullscreen_toggle, controls_btn, settings_back_btn]:
+					sbtn.focus_neighbor_right = mp_target
+				_mini_player.set_return_focus(music_toggle)
 			music_toggle.grab_focus()
 		PauseView.TRACKLIST:
 			overlay_title.text = "TRACKLIST"
-			var cur_track: String = MusicManager.get_current_track_name()
-			overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+			_refresh_tracklist_highlight()
 			if tracklist_scroll != null:
 				tracklist_scroll.scroll_vertical = 0
 			if not _track_toggles.is_empty():
+				if _mini_player != null:
+					var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+					for tbtn in _track_toggles:
+						tbtn.focus_neighbor_right = mp_target
+					tracklist_all_off_btn.focus_neighbor_right = mp_target
+					tracklist_back_btn.focus_neighbor_right = mp_target
+					_mini_player.set_return_focus(_track_toggles[0])
 				_track_toggles[0].grab_focus()
 			else:
 				tracklist_back_btn.grab_focus()
@@ -752,8 +885,8 @@ func _show_pause_view(view: PauseView) -> void:
 			overlay_subtitle.text = "QA tools (enabled for testing)."
 			debug_selected_level = board.level
 			debug_level_label.text = "Level %d" % debug_selected_level
-			clear_complete_btn.disabled = not GameConstants.cleared_game
-			clear_complete_btn.text = "Clear Complete State" if GameConstants.cleared_game else "Complete State: Not Set"
+			lock_all_modes_btn.disabled = (GameConstants.unlocked_modes <= 1 and not GameConstants.cleared_game)
+			lock_all_modes_btn.text = "Lock Modes & Clear Progress" if not lock_all_modes_btn.disabled else "Modes Locked (Mode 1 Only)"
 			debug_level_plus_btn.grab_focus()
 		PauseView.SPIN_LAB:
 			overlay_title.text = "SPIN LAB"
@@ -791,6 +924,55 @@ func _on_debug_next_level() -> void:
 	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.debug_clear_all_viruses()
+
+
+func _on_debug_win_mode() -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	board.level = GameConstants.MAX_LEVEL
+	GameConstants.last_victory_mode = GameConstants.run_mode
+	GameConstants.clear_active_run(high_score)
+	GameConstants.mark_game_cleared()
+	GameConstants.last_victory_score = board.score
+	GameConstants.last_victory_best = high_score
+	get_tree().change_scene_to_file("res://scenes/victory.tscn")
+
+
+func _apply_mode_hud_label() -> void:
+	var parts: Dictionary = _ensure_mode_hud_row()
+	var sub: Label = parts.get("label") as Label
+	if sub == null:
+		return
+	var icon: TextureRect = parts.get("icon") as TextureRect
+	if icon != null:
+		icon.texture = GameConstants.get_mode_icon_texture(GameConstants.run_mode)
+		icon.visible = (icon.texture != null)
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		sub.text = "Cluster Purge: Any 4+ cluster clears"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
+	elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+		if board != null and board.drops_until_rise <= 1:
+			sub.text = "Rising Culture: SURGE NEXT!"
+			sub.add_theme_color_override("font_color", Color(1.0, 0.44, 0.50, 0.98))
+		else:
+			var left_drops: int = board.drops_until_rise if board != null else 10
+			sub.text = "Rising Culture: Tide in %d" % left_drops
+			sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		sub.text = "Tri-Capsules: 3-cell L-capsules"
+		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+		sub.text = "Antibody Overdose: 6 strains, 2x Antibody"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
+	elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+		sub.text = "Strain Swap: Rotating cycles colors"
+		sub.add_theme_color_override("font_color", Color(0.78, 0.64, 1.0, 0.95))
+	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+		sub.text = "Antibody Resistance: Armor, Divide, Immune"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.55, 0.40, 0.95))
+	else:
+		sub.text = "Standard: Clear 4+ in a row"
+		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
 
 
 func _setup_separable_blur() -> void:
@@ -923,21 +1105,80 @@ func _build_tracklist_ui() -> void:
 	for child in tracklist_items.get_children():
 		child.queue_free()
 	_track_toggles.clear()
+	_track_title_labels.clear()
 	var scroll: ScrollContainer = tracklist_scroll
 	if scroll != null:
+		scroll.custom_minimum_size = Vector2(440, 274)
 		scroll.follow_focus = true
 		_style_tracklist_scroll(scroll)
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
+		var track_desc: String = String(MusicManager.TRACKS[i].get("desc", ""))
 		var btn := CheckButton.new()
-		btn.custom_minimum_size = Vector2(0, 44)
-		btn.add_theme_font_size_override("font_size", 16)
+		btn.custom_minimum_size = Vector2(0, 64 if not track_desc.is_empty() else 46)
+		btn.tooltip_text = track_desc
 		var is_on: bool = GameConstants.enabled_bgm_tracks[i]
 		btn.set_pressed_no_signal(is_on)
-		_style_toggle(btn, track_name, is_on, true)
+		_style_toggle(btn, "", is_on, true)
 		btn.toggled.connect(func(enabled: bool) -> void: _on_track_toggled(i, btn, track_name, enabled))
 		if scroll != null:
 			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible.call_deferred(btn))
+
+		var play_area := Button.new()
+		play_area.flat = true
+		play_area.focus_mode = Control.FOCUS_NONE
+		play_area.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		play_area.tooltip_text = track_desc
+		play_area.set_anchors_preset(Control.PRESET_FULL_RECT)
+		play_area.offset_right = -78.0
+		var pa_normal := StyleBoxFlat.new()
+		pa_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		pa_normal.set_corner_radius_all(12)
+		var pa_hover := StyleBoxFlat.new()
+		pa_hover.bg_color = Color(0.24, 0.28, 0.44, 0.30)
+		pa_hover.set_corner_radius_all(12)
+		var pa_pressed := StyleBoxFlat.new()
+		pa_pressed.bg_color = Color(0.20, 0.82, 0.78, 0.20)
+		pa_pressed.set_corner_radius_all(12)
+		play_area.add_theme_stylebox_override("normal", pa_normal)
+		play_area.add_theme_stylebox_override("hover", pa_hover)
+		play_area.add_theme_stylebox_override("pressed", pa_pressed)
+		play_area.pressed.connect(func() -> void: MusicManager.play_track(i))
+		btn.add_child(play_area)
+
+		var row_pad := MarginContainer.new()
+		row_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row_pad.add_theme_constant_override("margin_left", 20)
+		row_pad.add_theme_constant_override("margin_right", 80)
+		row_pad.add_theme_constant_override("margin_top", 0)
+		row_pad.add_theme_constant_override("margin_bottom", 2)
+		btn.add_child(row_pad)
+
+		var text_vbox := VBoxContainer.new()
+		text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		text_vbox.add_theme_constant_override("separation", 0)
+		row_pad.add_child(text_vbox)
+
+		var title_lbl := Label.new()
+		title_lbl.text = track_name
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+		text_vbox.add_child(title_lbl)
+		_track_title_labels.append(title_lbl)
+
+		if not track_desc.is_empty():
+			var desc_lbl := Label.new()
+			desc_lbl.text = track_desc
+			desc_lbl.clip_text = true
+			desc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			desc_lbl.add_theme_font_size_override("font_size", 11)
+			desc_lbl.add_theme_color_override("font_color", Color(0.66, 0.74, 0.86, 0.88))
+			text_vbox.add_child(desc_lbl)
+
 		tracklist_items.add_child(btn)
 		_track_toggles.append(btn)
 
@@ -963,7 +1204,7 @@ func _style_tracklist_scroll(scroll: ScrollContainer) -> void:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color(0.05, 0.04, 0.10, 0.55)
 	panel.border_color = Color(0.20, 0.72, 0.74, 0.32)
-	panel.set_border_width_all(1)
+	panel.set_border_width_all(2)
 	panel.set_corner_radius_all(16)
 	panel.set_content_margin_all(8)
 	scroll.add_theme_stylebox_override("panel", panel)
@@ -998,20 +1239,32 @@ func _set_all_tracks(enabled: bool) -> void:
 	MusicManager.set_all_tracks_enabled(enabled)
 	for i in range(_track_toggles.size()):
 		var btn: CheckButton = _track_toggles[i]
-		var track_name: String = String(MusicManager.TRACKS[i]["name"])
 		btn.set_pressed_no_signal(enabled)
-		_style_toggle(btn, track_name, enabled, true)
-	if pause_view == PauseView.TRACKLIST:
-		var cur_track: String = MusicManager.get_current_track_name()
-		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+		_style_toggle(btn, "", enabled, true)
+	_refresh_tracklist_highlight()
 
 
-func _on_track_toggled(idx: int, btn: CheckButton, track_name: String, enabled: bool) -> void:
+func _on_track_toggled(idx: int, btn: CheckButton, _track_name: String, enabled: bool) -> void:
 	MusicManager.on_track_toggled(idx, enabled)
-	_style_toggle(btn, track_name, enabled, true)
-	if pause_view == PauseView.TRACKLIST:
-		var cur_track: String = MusicManager.get_current_track_name()
-		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+	_style_toggle(btn, "", enabled, true)
+	_refresh_tracklist_highlight()
+
+
+func _refresh_tracklist_highlight() -> void:
+	var current_name: String = MusicManager.get_current_track_name()
+	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
+	for i in range(_track_title_labels.size()):
+		if i >= MusicManager.TRACKS.size():
+			break
+		var lbl: Label = _track_title_labels[i]
+		var is_current: bool = String(MusicManager.TRACKS[i]["name"]) == current_name and not current_name.is_empty()
+		if is_current:
+			lbl.add_theme_color_override("font_color", Color(0.28, 0.90, 0.56))
+			if bold_font != null:
+				lbl.add_theme_font_override("font", bold_font)
+		else:
+			lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+			lbl.remove_theme_font_override("font")
 
 
 func _on_graphics_toggled(enabled: bool) -> void:
@@ -1053,14 +1306,15 @@ func _on_force_mobile_toggled(enabled: bool) -> void:
 	_update_touch_visibility()
 
 
-func _on_clear_complete_pressed() -> void:
-	GameConstants.clear_game_cleared()
-	clear_complete_btn.text = "Complete State Cleared"
-	clear_complete_btn.disabled = true
+func _on_lock_all_modes_pressed() -> void:
+	GameConstants.lock_all_modes()
+	lock_all_modes_btn.text = "Modes Locked & Progress Cleared"
+	lock_all_modes_btn.disabled = true
+	_apply_mode_hud_label()
 
 
 func _on_main_menu_pressed() -> void:
-	GameConstants.save_progress(board.level, high_score)
+	GameConstants.save_progress(board.level, high_score, board.level_start_score)
 	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
 
 
@@ -1072,7 +1326,7 @@ func _on_primary_pressed() -> void:
 		GameConstants.State.READY:
 			board.start_new_game(1)
 		GameConstants.State.GAME_OVER:
-			board.start_new_game(board.level, true)
+			board.start_new_game(board.level, true, board.level_start_score)
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
@@ -1088,9 +1342,11 @@ func _on_secondary_pressed() -> void:
 		return
 	match current_state:
 		GameConstants.State.PAUSED:
-			board.start_new_game(board.level, true)
+			board.start_new_game(board.level, true, board.level_start_score)
+		GameConstants.State.GAME_OVER:
+			_on_main_menu_pressed()
 		GameConstants.State.STAGE_CLEAR:
 			if board.level >= GameConstants.MAX_LEVEL:
 				get_tree().change_scene_to_file("res://scenes/splash.tscn")
 			else:
-				board.start_new_game(board.level, true)
+				board.start_new_game(board.level, true, board.level_start_score)

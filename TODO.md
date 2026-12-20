@@ -2,105 +2,167 @@
 
 ## Triage
 
-*(All triage items moved to P1/P2 below!)*
+*(All triage items slotted into P0–P3 below!)*
 
-## P0 — Critical / Bugs
+---
 
-*(All P0 items completed!)*
+## P0 — Critical
 
-## P1 — Quick Wins & UX
+*(No P0 items)*
 
-*(All P1 items completed!)*
+## P1 — High
 
-## P2 — Polish & Design Decisions
-
-- [ ] **Steam Demo Mode (Levels 1–5 cap)** — *Effort: S | Value: High (Before Steam Demo)*
-  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
-- [ ] **Disable temporary debug menu in release builds** — *Effort: XS | Value: High (Before Final Release)*
-  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
-- [ ] **Unlockable Run Modes ("Balatro Decks" on Lab Clear)** — *Effort: M | Value: High*
-  - Track sequential mode unlocks (`unlocked_modes`, 1..3) in `user://save.cfg` (`GameConstants`) on Level 20 completion, plus a mode selector on `New Game`.
-  - **Victory Screen Orbiting Orbs (`scripts/victory.gd`):** Scale the number of orbiting Golden Antibody Orbs around the hero capsule to match `unlocked_modes` (1 orb after Mode 1, 2 after Mode 2, 3 after Mode 3).
-  - **3 Mode Concepts (sequential unlocks):**
-    1. **Hyper Culture (Speed & Chain):** 30% faster base drop speed, tighter lock delay, and `3x` Score at 50%+ Fever.
-    2. **Antibody Overdose (Surgical Purge):** **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
-    3. **Antibody Resistance (Final Mastery):** Resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
-
-## Multiplayer Roadmap (Branch: `feat/multiplayer`)
-
-- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU** — *Effort: M–L | Value: High*
+- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU**
+  - `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
   - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
   - Refactor `Board` / `scenes/main.tscn` to support two side-by-side bottles (shared RNG seed for identical capsule queues, dual Fever/Score/Viruses HUD, and garbage-drop attacks on 2+ combos/cascades/Antibody clears).
   - Build heuristic **CPU Opponent AI** (`scripts/cpu_player.gd`) scoring `(col, rot)` landings (virus clears, height safety, color adjacency, Fever chains) and driving a `Board` via virtual inputs.
   - Add **Local Vs CPU** mode + difficulty selector for immediate single-machine playtesting.
-- [ ] **Phase 2 — P2P WebRTC Networking & Free-Tier Signaling** — *Effort: L | Value: High*
+- [ ] **Phase 2 — P2P WebRTC Networking & Free-Tier Signaling**
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:L | time:1d]`
   - Integrate `WebRTCMultiplayerPeer` / `WebRTCPeerConnection` (WebGL + Desktop) with public STUN (`stun:stun.l.google.com:19302`) and a free-tier signaling broker (e.g. Supabase Realtime / Cloudflare Worker / Firebase) for P2P introductions.
   - Sync match seed, deterministic capsule rolls, board/state snapshots or input frames, garbage attacks, and rematch handshake.
   - Add **Online Matchmaking** UI with seamless CPU stand-in fallback when no human peer joins within timeout.
-- [ ] **Phase 3 — 2-Instance Headful CPU Matchmaking Test & Human QA** — *Effort: M | Value: High*
+- [ ] **Phase 3 — 2-Instance Headful CPU Matchmaking Test & Human QA**
+  - `todo: [type:chore | joy:4 | impact:P1 | energy:M | time:4h]`
   - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side, has both CPU players matchmake via the signaling service, and plays a full P2P match end-to-end.
   - Support human matchmaking against standing-in P2P CPU bots for live human QA.
 
-## P3 — Strategy / Discussion
+## P2 — Medium
 
-*(All current discussion items completed!)*
+*(No P2 items)*
+
+## P3 — Low
+
+- [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
+  - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
+- [ ] **Steam Demo Mode (Levels 1–5 cap)** — (Before Steam Demo)
+  - `todo: [type:chore | joy:2 | impact:P3 | energy:S | time:2h]`
+  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
+- [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
+  - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
+  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
+
+---
 
 ## Done
 
+- [x] **Unlockable Mode 3: Antibody Resistance (Final Mastery)** — implemented `RunMode.ANTIBODY_RESISTANCE` (`IMPLEMENTED_MODES = 7`, unlocked after clearing Strain Swap) assigning `ARMORED` (survives first clear/Antibody hit to crack armor), `DIVIDING` (mitosis into adjacent empty cells every 7 drops), and `RESISTANT` (Antibody-immune) across the 3 active strains with matching bottle rings/popups and Petri Dish status badges (`scripts/board.gd`, `scripts/petri_dish.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+- [x] **Unlockable Mode: Strain Swap (Volatile Halves)** — implemented `RunMode.STRAIN_SWAP` (`IMPLEMENTED_MODES = 6`, unlocked after clearing Antibody Overdose) where rotating a capsule cycles both halves' colors forward (CW) or backward (CCW) through live non-eradicated strains and updates panic prediction (`scripts/board.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
+  - `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
+- [x] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)**
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+  - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
+- [x] **Unlockable Mode 2: Antibody Overdose (Surgical Purge)** — implemented `RunMode.ANTIBODY_OVERDOSE` (`IMPLEMENTED_MODES = 5`, sequential unlock after clearing Tri-Capsules) with 6 strain colors (`COLORS`/`COLORS_DARK`/`COLORS_LIGHT`/`COLOR_NAMES` in `scripts/game_constants.gd`), denser bottles (`mini(76, 12 + (level - 1) * 3)`), 2x faster Antibody Orb charging including pill-only match charge (`scripts/board.gd`), 6-strain `Strains.roll_roster` (`scripts/strains.gd`), compact 6-strain `PetriDish` orbit (`scripts/petri_dish.gd`), dynamic 6-row `VirusFlipbookDrawer` atlas (`scripts/board.gd`), and mode HUD/overlay copy (`scripts/main.gd`).
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
+- [x] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)** — implemented `RunMode.TRI_CAPSULES` (`IMPLEMENTED_MODES = 4`) in `scripts/game_constants.gd` (`draw_tri_capsule`), `scripts/board.gd` (3-cell L-offsets, 2x2 center rotation, 3-cell lock/cascade/panic simulation/throw/ghost/locked drawing), `scripts/next_preview.gd`, and `scripts/main.gd`.
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+- [x] **Unlockable Mode: Rising Culture (Bottom-Up Tide)** — implemented `RunMode.RISING_CULTURE` (`IMPLEMENTED_MODES = 3`) in `scripts/game_constants.gd`, `scripts/board.gd` (pushes a fresh pathogen row with 2-3 gaps up from the bottom every 6 drops, floor surge warning bar, top-row overflow check, `"TIDE RISES!"` popup), and `scripts/main.gd` (live `Tide in N` / `SURGE NEXT!` HUD countdown).
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
+- [x] **Unlockable Mode 1: Cluster Purge (2x2 / Blob Clears + Mode Selector)** — added `RunMode` persistence (`run_mode`, `unlocked_modes = 2`) in `scripts/game_constants.gd`, Main Menu `ModeButton` + `ModeDescLabel` cycle selector in `scenes/splash.tscn` / `scripts/splash.gd`, 4-connected cluster clearing + denser spawn-safe bottles in `scripts/board.gd`, and `unlocked_modes`-scaled orbiting Golden Antibody Orbs in `scripts/victory.gd`.
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
+- [x] **Add fullscreen toggle in Settings**
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:XS | time:30m]`
+  - Added `FullscreenToggle` to `SettingsBox` (`scenes/main.tscn`, `scripts/main.gd`) backed by `DisplayServer.window_set_mode()` and persisted via `GameConstants.fullscreen` in `user://save.cfg`.
+- [x] **Implement confetti effect**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **Fix Tracklist scrolling with gamepad & WASD** — deferred `ensure_control_visible()` on focus in `scripts/main.gd`, added `W`/`S` pause-menu vertical focus navigation, and added held Left Stick auto-repeat (`0.34s` delay / `0.14s` repeat) for smooth scrolling across all 20 tracks.
-
+  - `todo: [type:bug | joy:3 | impact:P1 | energy:S | time:2h]`
 - [x] **Automated gameplay screenshots (20 shots)** — automated 1280×720 `gl_compatibility` capture runner saving 20 PNG shots (`marketing/shot_01_title_plunge.png` through `marketing/shot_20_victory_screen.png`) across title plunge/settled, levels 1–20, Fever tiers, Antibody ready, Pause colony, Settings, Tracklist, Controls, Stage Clear, Overflow, and Victory.
-
+  - `todo: [type:feature | joy:4 | impact:P2 | energy:M | time:4h]`
 - [x] **Background music composition polish** — expanded to 20 distinct pre-rendered tracks (`01`–`20` × 5 Fever stems + 3 looping interstitials) with varied synth patches (`fm_bell`, `fm_organ`, `hollow`, `soft_saw`, `tri`, bandlimited `pulse`/`square`), arpeggio styles (`down`, `updown`, `pedal`, `octave`), sustained/syncopated melodies, custom drum grooves, and bandlimited zero-DC additive synthesis.
+  - `todo: [type:polish | joy:4 | impact:P2 | energy:S | time:2h]`
 - [x] **Triage polish pass (microscopy, fever meter, music, victory & title polish)** — enforced zero-overlap microscopy spacing with wake-up edge clearance (`scripts/pause_microscopy.gd`, `scripts/splash_viruses.gd`), added a `3px` fill-synced Fever Meter border (`scenes/main.tscn`, `scripts/main.gd`), re-baked all 20 tracks with bandlimited zero-DC additive waveforms (`assets/music/*.ogg`), added a dithered bottom-lit horizon glow (`scripts/pattern_bg.gd`), baked the 8-bit fire loop (`assets/sfx/fire_loop.ogg`) and added a 2-tone level start chime + `Level %d` blink (`scripts/menu_sfx.gd`, `scripts/board.gd`, `scripts/main.gd`), fixed Tracklist gamepad scrolling (`scripts/main.gd`), replaced `LAB CLEARED` stars with glowing antibody orbs (`scenes/splash.tscn`, `scripts/splash.gd`), and added virus pop SFX + fire ambience + antibody orbs to `scripts/victory.gd`.
+  - `todo: [type:polish | joy:4 | impact:P2 | energy:S | time:2h]`
 - [x] **Title screen hero capsule plunge trail & chiptune fire audio** — animated `HeroTex` plunging in from upper-right with a 5-ghost flame-tinted sprite trail (`scripts/splash.gd`), paired with a stepped LFSR chiptune fire whoosh on entry and a quiet looping chiptune ember crackle while the title screen is open (`scripts/menu_sfx.gd`).
+  - `todo: [type:bug | joy:4 | impact:P2 | energy:M | time:4h]`
 - [x] **20-track pre-rendered OGG music pipeline** — baked all 20 tracks (`01`–`20` × 5 phase-locked OGG stems + 3 looping interstitials) to `assets/music/*.ogg`, wired on-demand stem streaming in `scripts/music_manager.gd`, expanded `GameConstants.enabled_bgm_tracks` to 20, and added a scrollable Tracklist menu in `scenes/main.tscn`.
-
+  - `todo: [type:feature | joy:4 | impact:P2 | energy:L | time:1d]`
 - [x] **Cover-art palette alignment check (`GameConstants.COLORS`)** — evaluated in-game capsule and virus colors alongside the new UI/logo overhaul; coral, cyan, and gold already match the hero artwork cleanly with strong darkfield contrast.
-
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:L | time:1d]`
 - [x] **Graphic art direction, UI palette & custom input badges** — paired hovering `assets/hero_flaming_capsule.png` + `assets/logo_title.png` on `scenes/splash.tscn`, wired `assets/logo_compact.png` into `scenes/main.tscn`, switched UI fonts to `Poppins-Medium.ttf` (body/labels) + `Poppins-Bold.ttf` (buttons/headings/HUD values), updated `assets/ui_theme.tres` and `scenes/main.tscn` to the ink-plum / cyan / coral / gold palette with hard graphic shadows (`shadow_size = 0`) and styled `TabContainer`, added procedural vector keycap & gamepad button badges (`scripts/controls_badges.gd`) with locked tab width, centered `FieldNoteHeader`, and gave the bottle wall sheen seamless rounded pill caps (`scripts/board.gd`).
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **Microscopy bokeh, group-level transparency & strain geometry polish** — upgraded `shaders/canvas_group_bokeh.gdshader` to a 21-tap Golden-Angle Vogel disk aperture blur, moved microscopy transparency to the `CanvasGroup` level (`pause_microscopy.gd`, `splash_viruses.gd`), exposed `@export_group("Inner Glow")` Inspector controls, and refined `Flu`, `Berry`, `Bullet`, and `Wheel` silhouettes in `scripts/strains.gd`.
-
+  - `todo: [type:polish | joy:4 | impact:P2 | energy:S | time:2h]`
 - [x] **Level 20 victory screen & permanent title-screen badge** — beating Level 20 triggers a celebratory golden `"LAB CLEARED!"` Victory overlay (`PLAY AGAIN` / `MAIN MENU`), persists `progress/cleared_game = true` in `user://save.cfg`, and displays a permanent `"LAB CLEARED  |  20/20"` capsule badge on `scenes/splash.tscn`.
-
+  - `todo: [type:polish | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **FPS hitch at startup** — fixed fake 1s ramp-up in `scripts/debug_fps.gd` by computing instantaneous `float(_frames) / _timer` FPS (skipping cold-boot sample), added a `0.35s` audio preload grace window + trimmed title slices in `scripts/music_manager.gd`, and batched level-start Lanczos flipbook downsampling to 12 cells/frame in `scripts/board.gd` (verified flat green 60 FPS on launch).
+  - `todo: [type:bug | joy:4 | impact:P1 | energy:M | time:4h]`
 - [x] **Cover / key art polish & press kit** — finalized `marketing/key_art_full.jpeg`, `marketing/itch_cover.png`, isolated logo/capsule/background layers, NES-style instruction manual spread (`marketing/manual_spread_gameplay.jpg` + `manual_page_01_gameplay.html`), and updated `README.md`.
-
+  - `todo: [type:docs | joy:2 | impact:P2 | energy:S | time:2h]`
 - [x] **Low FPS on Level 15 when Fever is maxed** — cached `_update_predicted_panic()`, skipped panic simulation when `fever >= 75.0`, and replaced per-frame vector redraws of board viruses with a 2×-supersampled Lanczos 48-frame per-level flipbook pool (verified locked 60 FPS on Level 19 Overflow).
-
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:M | time:4h]`
 - [x] **Crisp HiDPI toggle switches** — switched `_make_toggle_texture()` in `scripts/main.gd` to `DPITexture.create_from_string()` (with 2× SVG fallback) so toggles stay razor-sharp at any display scale.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:XS | time:30m]`
 - [x] **B button / Esc closes Pause menu** — added `PauseView.MENU` `ui_cancel` handling in `scripts/main.gd` to unpause cleanly.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **Strain-relevant Field Notes + header on clipboard** — expanded `MicroFacts.SCIENCE_NOTES` to 20 dedicated notes aligned 1:1 with `NOTES[0..19]` and added the `FIELD NOTE` section header above `NoteScience` in `scenes/main.tscn`.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Eliminated color stops spawning in new pills** — `_pick_live_color()` in `scripts/board.gd` excludes `eradicated_colors` when rolling new capsules and immediately rerolls any eradicated half waiting in the Next preview.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **WebGL freeze on Level 6 (itch.io HTML5 build)** — resolved by Flyweight `StyleBoxFlat` caching (eliminating ~300/sec allocations) and confirmed fixed in itch.io WebGL QA; also optimized `CanvasGroup` bokeh (9-tap, no mipmaps) for WebGL2 performance.
+  - `todo: [type:bug | joy:4 | impact:P0 | energy:M | time:4h]`
 - [x] **Immediate held move/drop on capsule fall start** — `_sync_held_input_on_fall_start()` in `scripts/board.gd` responds immediately to held left/right/soft-drop when entering `FALLING`.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Steam release brainstorm** — discussed Steam viability & positioning; decided to prioritize making cool, gimmick-free games (no forced roguelite layer) and finish polish first.
+  - `todo: [type:planning | joy:2 | impact:P0 | energy:S | time:2h]`
 - [x] **Pause & title screen microscopy overhaul** — added live `CanvasGroup` mipmapped focal-plane bokeh (`shaders/canvas_group_bokeh.gdshader`), smooth dithered cycling horizon glow (`shaders/horizon_glow.gdshader`), balanced `BLEND_MODE_ADD` halos, Stokes–Einstein Langevin Brownian motion, smooth fluid collisions, higher-segment virus curves (`scripts/strains.gd`), and a 3× multiplying Pause colony (`scripts/pause_microscopy.gd`).
+  - `todo: [type:feature | joy:4 | impact:P2 | energy:L | time:1d]`
 - [x] **Capsule-shaped buttons** — created global `assets/ui_theme.tres` (`corner_radius = 999`, `corner_detail = 16`) wired in `project.godot` and updated toggle rows in `scripts/main.gd`.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:XS | time:30m]`
 - [x] **Symmetric rotation pivot & bottle-neck kick fix** — mirrored CCW (top-right) / CW (top-left) 2×2 pivot via `rot_pivot_right`, fixed open-air `last_wall_kick_x` override, and added upward kick into the bottle neck (`row = -1`) from `cap_row == 0` (`scripts/board.gd`).
+  - `todo: [type:bug | joy:3 | impact:P1 | energy:S | time:2h]`
 - [x] **Horizontal lock-delay reset ("spin stall")** — decided to keep Guideline Tetris-style move-reset lock delay (`MAX_LOCK_RESETS = 15` in `scripts/board.gd`).
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Icon & title screen aura polish** — removed outer border on `assets/icon.png` / `assets/icon.ico`, expanded dark background to a 2px margin, and enlarged the concentric glow circles behind the capsule on both the icon and splash screen (`scripts/splash.gd`, `scenes/splash.tscn`).
+  - `todo: [type:polish | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **App icon for Windows executable** — generated crisp capsule `assets/icon.png` (256×256) and multi-size `assets/icon.ico` (16–256px) and wired into `project.godot` + `export_presets.cfg`.
+  - `todo: [type:polish | joy:3 | impact:P2 | energy:S | time:2h]`
 - [x] **Threat detection for combo/chain clears** — `_update_predicted_panic()` now simulates full cascade steps (match → clear → detach surviving halves → settle gravity) so chain-cleared viruses also panic.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Put `Continue` at the top of the main menu** — reordered `ContinueButton` above `NewGameButton` in `scenes/splash.tscn` and default-focused `Continue` when a save exists.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Flyweight `StyleBoxFlat` caching** — eliminated ~300/sec per-frame `StyleBoxFlat.new()` allocations across `board.gd`, `petri_dish.gd`, and `clipboard_panel.gd`.
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
 - [x] **Gamepad horizontal rapid-input burst** — added Schmitt-trigger hysteresis for `JOY_AXIS_LEFT_X` (`0.62` press / `0.38` release) and `not event.is_echo()` guard in `scripts/board.gd` so deadzone chatter can't bypass DAS/ARR.
-- [x] Update README and itch listings.
+  - `todo: [type:chore | joy:2 | impact:P0 | energy:M | time:4h]`
+- [x] **Update README and itch listings.**
+  - `todo: [type:docs | joy:2 | impact:P2 | energy:S | time:2h]`
 - [x] **Full Lab Note parity** — expand `MicroFacts` and `MicroIcon` so every one of the 20 pathogens in `Strains.ROSTER` has its own dedicated note and matching silhouette.
-- [x] Bring in CI/CD scaffolding from other projects (`.github/workflows/deploy-itch.yml` + `export_presets.cfg`)
-- [x] Set up `BUTLER_API_KEY` secret in GitHub repo
-- [x] Create `jordanblakey/fever-pitch` project on itch.io and verify live Web + Windows deploy
-- [x] Scaffold playable Godot 4.8 MVP (8x16 bottle, match-4, cascades, Fever Meter)
-- [x] Interactive main menu / splash screen with seamless spinning capsule, uniform specular ribbon, `FadeOverlay`, New Game, Continue, Exit Game + `user://save.cfg`
-- [x] Bundle **Fredoka** (UI) and **Caveat** (handwritten clipboard tips) OFL fonts
-- [x] Pause menu with Resume, Settings (`DPITexture` Music/SFX/Ghost/Shake toggles + tabbed Keyboard/Gamepad Controls), debug-only Debug menu (with **Win Current Level** + **Spin Lab** QA suite & clipboard instructions), and Main Menu
-- [x] Frosted 5x5 Gaussian blur pause screen with randomized round-themed darkfield microscopy drifting behind it (zero overlap via `CanvasGroup`)
-- [x] Full gamepad navigation (`D-Pad`, `Left Stick`, `A`/`B`, `LB`/`RB` tabs) + analog deadzone, DAS, and soft-drop tuning
-- [x] Direction-aware rotation wall-kicks, downward overhang tuck, symmetric chimney pivot, wall-return kick, and vertical neck rotation rule
-- [x] Procedural menu + gameplay SFX (`MenuSfx` autoload) and staggered top-to-bottom soap-bubble pops with rising pitch
-- [x] Chunky rounded pill bottle + two-stage depth-of-field background pill toss + solid-polygon hard-drop light trail + snappy capsule rotation + Tetris lock-delay resets
-- [x] **Fever Pitch twist mechanic**: graduated fever speedup, `2x Score` at 50%+, `1x1` Antibody Orb at 100% (deterministic `down -> up -> left -> right` clear, can whiff, no refill on Antibody clear, virus/chain/multi-line gain only)
-- [x] Diegetic virus panic prediction (only viruses that would actually clear at the ghost landing spot freak out!)
-- [x] 20 animated repeating pattern backgrounds
-- [x] 20 real human pathogens with 7 silhouette archetypes, randomized Seething/Hyper/Sleepy body-language personalities, CCW orbiting Petri dish with nickname badges, loud eradication pop, and wooden clipboard Lab Notes with tips
-- [x] Generate `630x500` itch.io cover image (`store/itch_cover.png` with `.gdignore`)
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Bring in CI/CD scaffolding from other projects (`.github/workflows/deploy-itch.yml` + `export_presets.cfg`)**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:M | time:4h]`
+- [x] **Set up `BUTLER_API_KEY` secret in GitHub repo**
+  - `todo: [type:feature | joy:2 | impact:P2 | energy:S | time:2h]`
+- [x] **Create `jordanblakey/fever-pitch` project on itch.io and verify live Web + Windows deploy**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Scaffold playable Godot 4.8 MVP (8x16 bottle, match-4, cascades, Fever Meter)**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Interactive main menu / splash screen with seamless spinning capsule, uniform specular ribbon, `FadeOverlay`, New Game, Continue, Exit Game + `user://save.cfg`**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Bundle ** — Fredoka** (UI) and **Caveat** (handwritten clipboard tips) OFL fonts**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Pause menu with Resume, Settings (`DPITexture` Music/SFX/Ghost/Shake toggles + tabbed Keyboard/Gamepad Controls), debug-only Debug menu (with ** — Win Current Level** + **Spin Lab** QA suite & clipboard instructions), and Main Menu**
+  - `todo: [type:chore | joy:4 | impact:P2 | energy:S | time:2h]`
+- [x] **Frosted 5x5 Gaussian blur pause screen with randomized round-themed darkfield microscopy drifting behind it (zero overlap via `CanvasGroup`)**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Full gamepad navigation (`D-Pad`, `Left Stick`, `A`/`B`, `LB`/`RB` tabs) + analog deadzone, DAS, and soft-drop tuning**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Direction-aware rotation wall-kicks, downward overhang tuck, symmetric chimney pivot, wall-return kick, and vertical neck rotation rule**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Procedural menu + gameplay SFX (`MenuSfx` autoload) and staggered top-to-bottom soap-bubble pops with rising pitch**
+  - `todo: [type:polish | joy:4 | impact:P2 | energy:S | time:2h]`
+- [x] **Chunky rounded pill bottle + two-stage depth-of-field background pill toss + solid-polygon hard-drop light trail + snappy capsule rotation + Tetris lock-delay resets**
+  - `todo: [type:feature | joy:4 | impact:P2 | energy:M | time:4h]`
+- [x] **Fever Pitch twist mechanic** : graduated fever speedup, `2x Score` at 50%+, `1x1` Antibody Orb at 100% (deterministic `down -> up -> left -> right` clear, can whiff, no refill on Antibody clear, virus/chain/multi-line gain only)
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Diegetic virus panic prediction (only viruses that would actually clear at the ghost landing spot freak out!)**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **20 animated repeating pattern backgrounds**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
+- [x] **20 real human pathogens with 7 silhouette archetypes, randomized Seething/Hyper/Sleepy body-language personalities, CCW orbiting Petri dish with nickname badges, loud eradication pop, and wooden clipboard Lab Notes with tips**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
+- [x] **Generate `630x500` itch.io cover image (`store/itch_cover.png` with `.gdignore`)**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
