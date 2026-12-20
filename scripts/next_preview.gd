@@ -3,13 +3,15 @@ extends Control
 
 var color_a: int = 0
 var color_b: int = 1
+var color_c: int = 2
 var is_antibody: bool = false
 var _time: float = 0.0
 
 
-func set_capsule(a: int, b: int) -> void:
+func set_capsule(a: int, b: int, c: int = 0) -> void:
 	color_a = clampi(a, 0, 2)
 	color_b = clampi(b, 0, 2)
+	color_c = clampi(c, 0, 2)
 	queue_redraw()
 
 
@@ -43,6 +45,15 @@ func _draw() -> void:
 		draw_line(center + Vector2(0.0, 8.0), center, stem_col, 2.8, true)
 		draw_line(center, center + Vector2(-7.0, -7.0), stem_col, 2.8, true)
 		draw_line(center, center + Vector2(7.0, -7.0), stem_col, 2.8, true)
+		return
+
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		var tri_r: float = 13.0
+		var span: float = 28.0
+		var p_a: Vector2 = center + Vector2(-span * 0.5, -span * 0.5)
+		var p_corner: Vector2 = center + Vector2(-span * 0.5, span * 0.5)
+		var p_b: Vector2 = center + Vector2(span * 0.5, span * 0.5)
+		GameConstants.draw_tri_capsule(self, p_a, p_corner, p_b, color_a, color_b, color_c, tri_r, 1.0)
 		return
 
 	GameConstants.draw_capsule(self, p0, p1, color_a, color_b, radius, 1.0)

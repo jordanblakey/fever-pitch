@@ -122,6 +122,7 @@ func _start_title_stream() -> void:
 func play_stage_clear_interstitial() -> void:
 	if _in_clear_mode and _stem_players[0].playing:
 		return
+	var was_paused: bool = _paused
 	_in_title_mode = false
 	_in_clear_mode = true
 	_in_gameover_mode = false
@@ -130,7 +131,8 @@ func play_stage_clear_interstitial() -> void:
 	_fever_level = 0.0
 	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_stop_all()
-	if DisplayServer.get_name() == "headless":
+	_paused = was_paused
+	if was_paused or DisplayServer.get_name() == "headless":
 		return
 	if _clear_stream == null:
 		_clear_stream = _load_ogg("%s/00_clear_interstitial.ogg" % MUSIC_DIR, true)
@@ -143,6 +145,7 @@ func play_stage_clear_interstitial() -> void:
 func play_game_over_interstitial() -> void:
 	if _in_gameover_mode and _stem_players[0].playing:
 		return
+	var was_paused: bool = _paused
 	_in_title_mode = false
 	_in_clear_mode = false
 	_in_gameover_mode = true
@@ -151,7 +154,8 @@ func play_game_over_interstitial() -> void:
 	_fever_level = 0.0
 	_stem_dbs = [BASE_VOL_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB, FEVER_MUTED_DB]
 	_stop_all()
-	if DisplayServer.get_name() == "headless":
+	_paused = was_paused
+	if was_paused or DisplayServer.get_name() == "headless":
 		return
 	if _gameover_stream == null:
 		_gameover_stream = _load_ogg("%s/00_game_over_interstitial.ogg" % MUSIC_DIR, true)
@@ -168,9 +172,7 @@ func play_gameplay_music() -> void:
 	_in_gameover_mode = false
 	_playing_gameplay = true
 	_pending_title_play = false
-	if DisplayServer.get_name() == "headless":
-		return
-	if not was_special and _paused:
+	if _paused or DisplayServer.get_name() == "headless":
 		return
 	if _current_idx >= 0 and _current_idx < GameConstants.enabled_bgm_tracks.size() and GameConstants.enabled_bgm_tracks[_current_idx]:
 		if not was_special and _stem_players[0].playing:

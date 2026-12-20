@@ -73,16 +73,15 @@ enum PauseView {
 @onready var debug_level_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelLabel
 @onready var debug_level_plus_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/DebugLevelPlus
 @onready var jump_level_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugLevelRow/JumpLevelButton
-@onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/NextLevelDebugButton
+@onready var next_level_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/NextLevelDebugButton
+@onready var win_mode_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/WinModeDebugButton
+@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var fever_0_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever0Button
 @onready var fever_25_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever25Button
 @onready var fever_50_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever50Button
 @onready var fever_75_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever75Button
 @onready var fever_100_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever100Button
-@onready var clear_viruses_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/ClearVirusesButton
-@onready var game_over_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/OutcomeRow/GameOverDebugButton
 @onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
-@onready var clear_complete_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ClearCompleteButton
 @onready var lock_all_modes_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/LockAllModesButton
 @onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
 @onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
@@ -122,6 +121,7 @@ var _track_toggles: Array[CheckButton] = []
 var _track_title_labels: Array[Label] = []
 var _level_flash_label: Label
 var _level_flash_tween: Tween
+var _mode_blink_tween: Tween
 var _manual_overlay: ColorRect
 var _manual_back_btn: Button
 var _overlay_blur_mat: Material
@@ -226,12 +226,13 @@ func _ready() -> void:
 			var b: Button = fever_btns[fi]
 			b.focus_neighbor_left = fever_btns[(fi - 1 + fever_btns.size()) % fever_btns.size()].get_path()
 			b.focus_neighbor_right = fever_btns[(fi + 1) % fever_btns.size()].get_path()
-		clear_viruses_btn.focus_neighbor_right = game_over_debug_btn.get_path()
-		clear_viruses_btn.focus_neighbor_left = game_over_debug_btn.get_path()
-		game_over_debug_btn.focus_neighbor_left = clear_viruses_btn.get_path()
-		game_over_debug_btn.focus_neighbor_right = clear_viruses_btn.get_path()
+		var outcome_btns: Array[Button] = [next_level_debug_btn, win_mode_debug_btn, game_over_debug_btn]
+		for oi in range(outcome_btns.size()):
+			var ob: Button = outcome_btns[oi]
+			ob.focus_neighbor_left = outcome_btns[(oi - 1 + outcome_btns.size()) % outcome_btns.size()].get_path()
+			ob.focus_neighbor_right = outcome_btns[(oi + 1) % outcome_btns.size()].get_path()
 		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
-		clear_complete_btn.pressed.connect(_on_clear_complete_pressed)
+		win_mode_debug_btn.pressed.connect(_on_debug_win_mode)
 		lock_all_modes_btn.pressed.connect(_on_lock_all_modes_pressed)
 		glow_slider.value = GameConstants.microscopy_inner_glow
 		glow_label.text = "Inner Glow: %.2fx" % GameConstants.microscopy_inner_glow
@@ -246,7 +247,6 @@ func _ready() -> void:
 		neck_btn.pressed.connect(func() -> void: _launch_spin_case("neck", "NECK ROTATION", "Rotate vertical in the neck. Red clears; non-match loses!", "Expect: instant Game Over if locked at row -1 with no clear."))
 		antibody_btn.pressed.connect(func() -> void: _launch_spin_case("antibody", "ANTIBODY AIM", "Drop the 1x1 orb onto the 3-color cross or empty floor.", "Expect: priority is down, up, left, right. Floor = WHIFF!"))
 		spin_lab_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.DEBUG))
-		clear_viruses_btn.pressed.connect(board.debug_clear_all_viruses)
 		next_level_debug_btn.pressed.connect(_on_debug_next_level)
 		fever_0_btn.pressed.connect(func() -> void: board.debug_set_fever(0.0))
 		fever_25_btn.pressed.connect(func() -> void: board.debug_set_fever(25.0))
@@ -263,6 +263,7 @@ func _ready() -> void:
 		debug_box.visible = false
 
 	var save_data: Dictionary = GameConstants.load_save()
+	_apply_mode_hud_label()
 	high_score = int(save_data["high_score"])
 	high_score_value.text = "%d" % high_score
 	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
@@ -298,6 +299,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	ui_time += delta
+	if current_state in [GameConstants.State.THROWING, GameConstants.State.FALLING, GameConstants.State.CLEARING, GameConstants.State.CASCADING]:
+		GameConstants.run_elapsed_sec += delta
 	var speed: float = 7.5 if target_fever > displayed_fever else 4.5
 	displayed_fever = lerpf(displayed_fever, target_fever, clampf(delta * speed, 0.0, 1.0))
 	if absf(target_fever - displayed_fever) < 0.05:
@@ -586,6 +589,39 @@ func _flash_level_banner(lvl: int) -> void:
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = true)
 	_level_flash_tween.tween_interval(0.13)
 	_level_flash_tween.tween_callback(func() -> void: _level_flash_label.visible = false)
+	if lvl == 1 and GameConstants.run_mode != GameConstants.RunMode.STANDARD:
+		_blink_mode_hud_label()
+
+
+func _blink_mode_hud_label() -> void:
+	var sub: Label = get_node_or_null("MainLayout/LeftPanel/SubTitle") as Label
+	if sub == null:
+		return
+	if _mode_blink_tween != null and _mode_blink_tween.is_valid():
+		_mode_blink_tween.kill()
+	sub.modulate = Color.WHITE
+	sub.scale = Vector2.ONE
+	var pill_style := StyleBoxFlat.new()
+	pill_style.set_corner_radius_all(999)
+	pill_style.set_border_width_all(2)
+	pill_style.set_content_margin_all(0.0)
+	pill_style.expand_margin_top = 5.0
+	pill_style.expand_margin_bottom = 5.0
+	pill_style.bg_color = Color(0.95, 0.78, 0.22, 0.0)
+	pill_style.border_color = Color(0.98, 0.86, 0.35, 0.0)
+	sub.add_theme_stylebox_override("normal", pill_style)
+	_mode_blink_tween = create_tween()
+	_mode_blink_tween.tween_interval(1.8)
+	for _i in range(6):
+		_mode_blink_tween.tween_property(sub, "modulate", Color(1.30, 1.22, 0.85, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.16), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.92), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.tween_property(sub, "modulate", Color.WHITE, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.03), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.15), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_mode_blink_tween.tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
+	_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
+	_mode_blink_tween.tween_callback(func() -> void: sub.remove_theme_stylebox_override("normal"))
 
 
 func _open_manual() -> void:
@@ -607,8 +643,8 @@ func _close_manual() -> void:
 	how_to_play_btn.grab_focus()
 
 
-func _on_next_capsule_changed(color_a: int, color_b: int) -> void:
-	next_preview.set_capsule(color_a, color_b)
+func _on_next_capsule_changed(color_a: int, color_b: int, color_c: int = 0) -> void:
+	next_preview.set_capsule(color_a, color_b, color_c)
 
 
 func _lift_to_overlay(ctrl: Control, home_parent: Control, lifted: bool, spacer: Control, fallback_idx: int) -> Control:
@@ -684,6 +720,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				overlay_subtitle.text = "Match any 4+ connected cluster to clear the bottle."
 			elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
 				overlay_subtitle.text = "Match 4+ in a row before the rising tide overflows!"
+			elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+				overlay_subtitle.text = "Pack 3-cell L-capsules to clear 4+ in a row!"
 			else:
 				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
@@ -701,6 +739,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		GameConstants.State.STAGE_CLEAR:
 			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
 			if beat_game:
+				GameConstants.last_victory_mode = GameConstants.run_mode
 				GameConstants.mark_game_cleared()
 				GameConstants.clear_active_run(high_score)
 				GameConstants.last_victory_score = board.score
@@ -791,10 +830,8 @@ func _show_pause_view(view: PauseView) -> void:
 			overlay_subtitle.text = "QA tools (enabled for testing)."
 			debug_selected_level = board.level
 			debug_level_label.text = "Level %d" % debug_selected_level
-			clear_complete_btn.disabled = not GameConstants.cleared_game
-			clear_complete_btn.text = "Clear Complete State" if GameConstants.cleared_game else "Complete State: Not Set"
 			lock_all_modes_btn.disabled = (GameConstants.unlocked_modes <= 1 and not GameConstants.cleared_game)
-			lock_all_modes_btn.text = "Lock All Modes" if not lock_all_modes_btn.disabled else "Modes Locked (Mode 1 Only)"
+			lock_all_modes_btn.text = "Lock Modes & Clear Progress" if not lock_all_modes_btn.disabled else "Modes Locked (Mode 1 Only)"
 			debug_level_plus_btn.grab_focus()
 		PauseView.SPIN_LAB:
 			overlay_title.text = "SPIN LAB"
@@ -834,6 +871,18 @@ func _on_debug_next_level() -> void:
 	board.debug_clear_all_viruses()
 
 
+func _on_debug_win_mode() -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	board.level = GameConstants.MAX_LEVEL
+	GameConstants.last_victory_mode = GameConstants.run_mode
+	GameConstants.mark_game_cleared()
+	GameConstants.clear_active_run(high_score)
+	GameConstants.last_victory_score = board.score
+	GameConstants.last_victory_best = high_score
+	get_tree().change_scene_to_file("res://scenes/victory.tscn")
+
+
 func _apply_mode_hud_label() -> void:
 	var sub: Label = get_node_or_null("MainLayout/LeftPanel/SubTitle") as Label
 	if sub == null:
@@ -849,6 +898,9 @@ func _apply_mode_hud_label() -> void:
 			var left_drops: int = board.drops_until_rise if board != null else 10
 			sub.text = "Rising Culture: Tide in %d" % left_drops
 			sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		sub.text = "Tri-Capsules: 3-cell L-capsules"
+		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
 	else:
 		sub.text = "Standard: Clear 4+ in a row"
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
@@ -1185,18 +1237,10 @@ func _on_force_mobile_toggled(enabled: bool) -> void:
 	_update_touch_visibility()
 
 
-func _on_clear_complete_pressed() -> void:
-	GameConstants.clear_game_cleared()
-	clear_complete_btn.text = "Complete State Cleared"
-	clear_complete_btn.disabled = true
-
-
 func _on_lock_all_modes_pressed() -> void:
 	GameConstants.lock_all_modes()
-	lock_all_modes_btn.text = "All Modes Locked"
+	lock_all_modes_btn.text = "Modes Locked & Progress Cleared"
 	lock_all_modes_btn.disabled = true
-	clear_complete_btn.text = "Complete State: Not Set"
-	clear_complete_btn.disabled = true
 	_apply_mode_hud_label()
 
 

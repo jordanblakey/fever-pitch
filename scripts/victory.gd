@@ -2,21 +2,24 @@ extends Control
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 const SPLASH_SCENE_PATH: String = "res://scenes/splash.tscn"
-const INTRO_DURATION: float = 2.4
+const INTRO_DURATION: float = 10.0
 
 @onready var stage: Control = $Stage
 @onready var front_stage: Control = $FrontStage
 @onready var hand_left: TextureRect = $HandsLayer/HandLeft
 @onready var hand_right: TextureRect = $HandsLayer/HandRight
 @onready var hero_tex: TextureRect = $Center/VBox/HeroHolder/HeroTex
-@onready var stars_row: Control = $Center/VBox/StarsRow
-@onready var title_lbl: Label = $Center/VBox/TitleLabel
-@onready var epilogue_lbl: Label = $Center/VBox/EpilogueLabel
-@onready var score_lbl: Label = $Center/VBox/ScoreBadge/ScoreLabel
+@onready var title_lbl: Label = $Center/VBox/HeaderGroup/TitleLabel
+@onready var epilogue_lbl: Label = $Center/VBox/HeaderGroup/EpilogueLabel
+@onready var mode_icon: TextureRect = $Center/VBox/ScoreBadge/SummaryVBox/ModeRow/ModeIcon
+@onready var mode_lbl: Label = $Center/VBox/ScoreBadge/SummaryVBox/ModeRow/ModeLabel
+@onready var score_lbl: Label = $Center/VBox/ScoreBadge/SummaryVBox/StatsRow/ScoreCol/ScoreLabel
+@onready var best_lbl: Label = $Center/VBox/ScoreBadge/SummaryVBox/StatsRow/BestCol/BestLabel
 @onready var score_badge: PanelContainer = $Center/VBox/ScoreBadge
-@onready var buttons_box: HBoxContainer = $Center/VBox/Buttons
-@onready var play_again_btn: Button = $Center/VBox/Buttons/PlayAgainButton
-@onready var menu_btn: Button = $Center/VBox/Buttons/MenuButton
+@onready var unlock_notice: HBoxContainer = $Center/VBox/UnlockNotice
+@onready var unlock_icon: TextureRect = $Center/VBox/UnlockNotice/UnlockIcon
+@onready var unlock_lbl: Label = $Center/VBox/UnlockNotice/UnlockLabel
+@onready var continue_prompt_lbl: Label = $Center/VBox/ContinuePromptLabel
 @onready var fade_overlay: ColorRect = $FadeOverlay
 
 var elapsed: float = 0.0
@@ -30,18 +33,26 @@ var _puff_rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	fade_overlay.visible = true
 	fade_overlay.modulate.a = 1.0
-	score_lbl.text = "SCORE  %d   |   BEST  %d" % [GameConstants.last_victory_score, GameConstants.last_victory_best]
+	mode_lbl.text = GameConstants.get_mode_name(GameConstants.last_victory_mode)
+	var m_tex: Texture2D = GameConstants.get_mode_icon_texture(GameConstants.last_victory_mode)
+	mode_icon.texture = m_tex
+	mode_icon.visible = (m_tex != null)
+	score_lbl.text = "%d" % GameConstants.last_victory_score
+	best_lbl.text = "%d" % GameConstants.last_victory_best
+	epilogue_lbl.text = "The fever has broken. Thanks for playing!"
 	score_badge.modulate.a = 0.0
 	epilogue_lbl.modulate.a = 0.0
-	buttons_box.modulate.a = 0.0
-	play_again_btn.disabled = true
-	menu_btn.disabled = true
+	continue_prompt_lbl.modulate.a = 0.0
+	if GameConstants.just_unlocked_mode >= 0:
+		unlock_notice.visible = true
+		unlock_notice.modulate.a = 0.0
+		unlock_lbl.text = GameConstants.get_mode_name(GameConstants.just_unlocked_mode)
+		unlock_icon.texture = GameConstants.get_mode_icon_texture(GameConstants.just_unlocked_mode)
+	else:
+		unlock_notice.visible = false
 
-	play_again_btn.pressed.connect(_on_play_again)
-	menu_btn.pressed.connect(_on_main_menu)
 	stage.draw.connect(_draw_stage)
 	front_stage.draw.connect(_draw_front_stage)
-	stars_row.draw.connect(_draw_stars)
 
 	_init_confetti()
 	_init_parade()
@@ -87,9 +98,20 @@ func _init_parade() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not revealed_buttons and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
-		elapsed = maxf(elapsed, INTRO_DURATION)
-		get_viewport().set_input_as_handled()
+	var is_press: bool = (
+		(event is InputEventKey and event.pressed and not event.echo)
+		or (event is InputEventJoypadButton and event.pressed)
+		or (event is InputEventMouseButton and event.pressed)
+		or (event is InputEventScreenTouch and event.pressed)
+	)
+	if not is_press:
+		return
+	if revealed_buttons:
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		MenuSfx.play_confirm()
+		_on_main_menu()
 
 
 func _process(delta: float) -> void:
@@ -115,26 +137,20 @@ func _process(delta: float) -> void:
 	hand_right.rotation = sin(elapsed * 1.15 + 1.8) * -0.024
 
 	# Stepped epilogue reveal.
-	if elapsed < 1.2:
-		epilogue_lbl.text = "All 20 pathogens eradicated."
-	elif elapsed < 2.4:
-		epilogue_lbl.text = "The fever has broken. The lab is clean."
-	elif GameConstants.just_unlocked_mode >= 0:
-		epilogue_lbl.text = "NEW MODE UNLOCKED: %s!" % GameConstants.get_mode_name(GameConstants.just_unlocked_mode)
-	else:
-		epilogue_lbl.text = "The fever has broken. Thanks for playing!"
+	epilogue_lbl.text = "The fever has broken. Thanks for playing!"
 
-	epilogue_lbl.modulate.a = clampf((elapsed - 0.55) / 0.5, 0.0, 1.0)
-	score_badge.modulate.a = clampf((elapsed - 1.2) / 0.5, 0.0, 1.0)
+	var summary_a: float = clampf((elapsed - 0.65) / 0.5, 0.0, 1.0)
+	epilogue_lbl.modulate.a = summary_a
+	score_badge.modulate.a = summary_a
+	if unlock_notice.visible:
+		unlock_notice.modulate.a = summary_a
 
 	if elapsed >= INTRO_DURATION and not revealed_buttons:
 		revealed_buttons = true
-		play_again_btn.disabled = false
-		menu_btn.disabled = false
-		play_again_btn.grab_focus()
 	if revealed_buttons:
 		var reveal_a: float = clampf((elapsed - INTRO_DURATION) / 0.45, 0.0, 1.0)
-		buttons_box.modulate.a = reveal_a
+		var pulse: float = 0.65 + 0.35 * sin((elapsed - INTRO_DURATION) * 3.0)
+		continue_prompt_lbl.modulate.a = reveal_a * pulse
 
 	# Update parade specimens marching & bursting into turbulent puffs at center.
 	var w: float = maxf(size.x, 1280.0)
@@ -179,21 +195,6 @@ func _process(delta: float) -> void:
 
 	stage.queue_redraw()
 	front_stage.queue_redraw()
-
-
-func _draw_stars() -> void:
-	var count: int = 5
-	var spacing: float = 28.0
-	var start_x: float = stars_row.size.x * 0.5 - spacing * float(count - 1) * 0.5
-	var cy: float = stars_row.size.y * 0.5
-	for i in range(count):
-		var pop_in: float = clampf((elapsed - 0.25 - float(i) * 0.14) / 0.25, 0.0, 1.0)
-		if pop_in <= 0.0:
-			continue
-		var pulse: float = 1.0 + 0.08 * sin(elapsed * 3.5 + float(i) * 0.9)
-		var r_outer: float = 9.0 * pop_in * pulse
-		var c := Vector2(start_x + float(i) * spacing, cy)
-		GameConstants.draw_antibody_orb(stars_row, c, r_outer, 1.0, elapsed + float(i) * 0.4)
 
 
 func _draw_stage() -> void:
@@ -295,7 +296,7 @@ func _draw_orbiting_orbs(canvas: Control, front_half: bool) -> void:
 	var hero_center: Vector2 = hero_tex.get_global_rect().get_center()
 	if hero_center == Vector2.ZERO:
 		hero_center = Vector2(canvas.size.x * 0.5, canvas.size.y * 0.26)
-	var orb_count: int = clampi(GameConstants.unlocked_modes, 1, 3)
+	var orb_count: int = clampi(GameConstants.get_cleared_modes_count(), 1, GameConstants.TOTAL_MODES)
 	for i in range(orb_count):
 		var ang: float = elapsed * 1.45 + float(i) * (TAU / float(orb_count))
 		var depth_sin: float = sin(ang)

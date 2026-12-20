@@ -4,7 +4,7 @@ extends Control
 ## Emitted when score, level, viruses left, chain, or fever change.
 signal stats_changed(score: int, level: int, viruses_left: int, fever: float, chain: int)
 ## Emitted when the upcoming capsule changes.
-signal next_capsule_changed(color_a: int, color_b: int)
+signal next_capsule_changed(color_a: int, color_b: int, color_c: int)
 ## Emitted when the game state transitions.
 signal state_changed(new_state: GameConstants.State)
 ## Emitted when the 3 randomized virus strains for the level are rolled.
@@ -45,11 +45,13 @@ var cap_rot: int = 0 # 0=right(A-B), 1=down(A top, B bottom), 2=left(B-A), 3=up(
 var visual_rot_angle: float = 0.0
 var cap_color_a: int = 0
 var cap_color_b: int = 1
+var cap_color_c: int = 2
 var cap_is_antibody: bool = false
 
 ## Next capsule colors.
 var next_color_a: int = 0
 var next_color_b: int = 1
+var next_color_c: int = 2
 var next_is_antibody: bool = false
 var antibody_clearing: bool = false
 
@@ -240,7 +242,7 @@ func _generate_viruses(target_level: int) -> void:
 	var target_count: int = GameConstants.get_virus_count(target_level)
 	# Keep top rows clear; viruses sit lower on early levels and climb gradually.
 	var max_height: int = mini(11, 7 + int((target_level - 1) / 4.0))
-	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
+	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE or GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
 		max_height = mini(8, 5 + int((target_level - 1) / 5.0))
 	var min_row: int = GameConstants.ROWS - max_height
 	var placed: int = 0
@@ -399,7 +401,15 @@ func _pick_live_color() -> int:
 func _roll_next_capsule() -> void:
 	next_color_a = _pick_live_color()
 	next_color_b = _pick_live_color()
-	next_capsule_changed.emit(next_color_a, next_color_b)
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		if rng.randi_range(0, 1) == 0:
+			next_color_c = next_color_b
+		else:
+			next_color_c = next_color_b
+			next_color_b = next_color_a
+	else:
+		next_color_c = _pick_live_color()
+	next_capsule_changed.emit(next_color_a, next_color_b, next_color_c)
 	next_antibody_changed.emit(next_is_antibody)
 
 
@@ -417,6 +427,7 @@ func _spawn_capsule() -> void:
 
 	cap_color_a = next_color_a
 	cap_color_b = next_color_b
+	cap_color_c = next_color_c
 	cap_is_antibody = next_is_antibody
 	next_is_antibody = false
 	cap_col = GameConstants.SPAWN_COL
@@ -439,7 +450,9 @@ func _spawn_capsule() -> void:
 	# Stage 1: launch high off the top of the screen from the lower-right behind the UI.
 	# Stage 2: drop straight down into the center of the bottle neck (never clipping through the rim).
 	var p0: Vector2 = _cell_center(cap_col, cap_row)
-	var p1: Vector2 = p0 if cap_is_antibody else _cell_center(cap_col + 1, cap_row)
+	var p1: Vector2 = p0
+	if not cap_is_antibody:
+		p1 = _cell_center(cap_col + 1, cap_row + 1) if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES else _cell_center(cap_col + 1, cap_row)
 	throw_to = (p0 + p1) * 0.5
 	var vp_size: Vector2 = get_viewport_rect().size
 	var board_global: Vector2 = global_position
@@ -452,6 +465,16 @@ func _spawn_capsule() -> void:
 
 
 func _get_capsule_offsets(rot: int) -> Array[Vector2i]:
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		match rot % 4:
+			0:
+				return [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]
+			1:
+				return [Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1)]
+			2:
+				return [Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0)]
+			3:
+				return [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]
 	match rot % 4:
 		0:
 			return [Vector2i(0, 0), Vector2i(1, 0)]
@@ -468,10 +491,10 @@ func _get_capsule_cells(col: int, row: int, rot: int) -> Array[Vector2i]:
 	if cap_is_antibody:
 		return [Vector2i(col, row)]
 	var offsets: Array[Vector2i] = _get_capsule_offsets(rot)
-	return [
-		Vector2i(col + offsets[0].x, row + offsets[0].y),
-		Vector2i(col + offsets[1].x, row + offsets[1].y),
-	]
+	var out: Array[Vector2i] = []
+	for off in offsets:
+		out.append(Vector2i(col + off.x, row + off.y))
+	return out
 
 
 func _is_inside(col: int, row: int) -> bool:
@@ -772,7 +795,7 @@ func _hard_drop() -> void:
 func _spawn_drop_action_lines(start_row: int, end_row: int) -> void:
 	var start_cells: Array[Vector2i] = _get_capsule_cells(cap_col, start_row, cap_rot)
 	var end_cells: Array[Vector2i] = _get_capsule_cells(cap_col, end_row, cap_rot)
-	var colors: Array[int] = [cap_color_a, cap_color_b]
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(start_cells.size()):
 		var p_top: Vector2 = _cell_center(start_cells[i].x, start_cells[i].y)
 		var p_bot: Vector2 = _cell_center(end_cells[i].x, end_cells[i].y)
@@ -809,12 +832,13 @@ func _lock_capsule(from_hard_drop: bool = false) -> void:
 	next_pair_id += 1
 	var overflowed_neck: bool = false
 
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(cells.size()):
 		var pos: Vector2i = cells[i]
 		if pos.y < 0:
 			overflowed_neck = true
 			continue
-		var c_idx: int = cap_color_a if i == 0 else cap_color_b
+		var c_idx: int = colors[i]
 		grid[pos.y][pos.x] = {
 			"kind": GameConstants.CellKind.HALF,
 			"color": c_idx,
@@ -924,12 +948,14 @@ func _check_eradicated_strains() -> void:
 		if counts[c] == 0 and not eradicated_colors[c]:
 			eradicated_colors[c] = true
 			_clear_color_pills_from_board(c)
-			if not next_is_antibody and (next_color_a == c or next_color_b == c):
+			if not next_is_antibody and (next_color_a == c or next_color_b == c or next_color_c == c):
 				if next_color_a == c:
 					next_color_a = _pick_live_color()
 				if next_color_b == c:
 					next_color_b = _pick_live_color()
-				next_capsule_changed.emit(next_color_a, next_color_b)
+				if next_color_c == c:
+					next_color_c = _pick_live_color()
+				next_capsule_changed.emit(next_color_a, next_color_b, next_color_c)
 			strain_eradicated.emit(c)
 			MenuSfx.play_strain_eradicated()
 			shake_strength = maxf(shake_strength, 10.0)
@@ -1656,21 +1682,51 @@ func _draw_grid_lines() -> void:
 func _draw_locked_cells() -> void:
 	var r: float = GameConstants.CELL_SIZE * 0.41
 	var drawn_pairs: Dictionary = {}
-
-	# Draw connected capsule pairs seamlessly in one pass (no overlapping rings or seam).
+	var pair_members: Dictionary = {}
 	for row in range(GameConstants.ROWS):
 		for col in range(GameConstants.COLS):
 			var cell: Dictionary = grid[row][col]
 			if cell["kind"] == GameConstants.CellKind.HALF and cell["pair_id"] > 0:
 				var pid: int = cell["pair_id"]
-				if drawn_pairs.has(pid):
-					continue
-				if col + 1 < GameConstants.COLS and grid[row][col + 1]["pair_id"] == pid:
-					drawn_pairs[pid] = true
-					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col + 1, row), cell["color"], grid[row][col + 1]["color"], r, 1.0)
-				elif row + 1 < GameConstants.ROWS and grid[row + 1][col]["pair_id"] == pid:
-					drawn_pairs[pid] = true
-					GameConstants.draw_capsule(self, _cell_center(col, row), _cell_center(col, row + 1), cell["color"], grid[row + 1][col]["color"], r, 1.0)
+				if not pair_members.has(pid):
+					pair_members[pid] = []
+				pair_members[pid].append(Vector2i(col, row))
+
+	# Draw connected capsule pairs / L-tri-capsules seamlessly in one pass.
+	for pid in pair_members.keys():
+		var members: Array = pair_members[pid]
+		if members.size() == 3:
+			drawn_pairs[pid] = true
+			var corner_idx: int = 0
+			for mi in range(3):
+				var adj: int = 0
+				for mj in range(3):
+					if mi != mj and absi(members[mi].x - members[mj].x) + absi(members[mi].y - members[mj].y) == 1:
+						adj += 1
+				if adj == 2:
+					corner_idx = mi
+					break
+			var ends: Array[Vector2i] = []
+			for mi in range(3):
+				if mi != corner_idx:
+					ends.append(members[mi])
+			var c_pos: Vector2i = members[corner_idx]
+			GameConstants.draw_tri_capsule(
+				self,
+				_cell_center(ends[0].x, ends[0].y),
+				_cell_center(c_pos.x, c_pos.y),
+				_cell_center(ends[1].x, ends[1].y),
+				grid[ends[0].y][ends[0].x]["color"],
+				grid[c_pos.y][c_pos.x]["color"],
+				grid[ends[1].y][ends[1].x]["color"],
+				r,
+				1.0
+			)
+		elif members.size() == 2:
+			drawn_pairs[pid] = true
+			var m0: Vector2i = members[0]
+			var m1: Vector2i = members[1]
+			GameConstants.draw_capsule(self, _cell_center(m0.x, m0.y), _cell_center(m1.x, m1.y), grid[m0.y][m0.x]["color"], grid[m1.y][m1.x]["color"], r, 1.0)
 
 	# Draw viruses and standalone single pill halves.
 	for row in range(GameConstants.ROWS):
@@ -1702,6 +1758,37 @@ func _draw_ghost_capsule() -> void:
 		var outline: Color = GameConstants.COLORS_LIGHT[base_idx]
 		outline.a = 0.62
 		draw_arc(center, r * 0.90, 0.0, TAU, 24, outline, 2.5)
+		return
+	if cells.size() == 3:
+		var pa: Vector2 = _cell_center(cells[0].x, cells[0].y)
+		var pc: Vector2 = _cell_center(cells[1].x, cells[1].y)
+		var pb: Vector2 = _cell_center(cells[2].x, cells[2].y)
+		var mid_ac: Vector2 = (pa + pc) * 0.5
+		var mid_cb: Vector2 = (pc + pb) * 0.5
+		var gr3: float = GameConstants.CELL_SIZE * 0.40
+		var gca: Color = GameConstants.COLORS[cap_color_a]
+		var gcc: Color = GameConstants.COLORS[cap_color_b]
+		var gcb: Color = GameConstants.COLORS[cap_color_c]
+		gca.a = 0.26
+		gcc.a = 0.26
+		gcb.a = 0.26
+		GameConstants._draw_half_capsule(self, pa, mid_ac, gr3, gca)
+		GameConstants._draw_half_capsule(self, pb, mid_cb, gr3, gcb)
+		var dir_a: Vector2 = (pa - pc).normalized()
+		var dir_b: Vector2 = (pb - pc).normalized()
+		var ang_start: float = (-dir_b).angle()
+		var ang_end: float = (-dir_a).angle()
+		var ang_diff: float = wrapf(ang_end - ang_start, -PI, PI)
+		var corner_poly := PackedVector2Array()
+		corner_poly.append(mid_ac - dir_b * gr3)
+		for i in range(13):
+			var a: float = ang_start + ang_diff * (float(i) / 12.0)
+			corner_poly.append(pc + Vector2(cos(a), sin(a)) * gr3)
+		corner_poly.append(mid_cb - dir_a * gr3)
+		corner_poly.append(mid_cb + dir_a * gr3)
+		corner_poly.append(pc + (dir_a + dir_b) * gr3)
+		corner_poly.append(mid_ac + dir_b * gr3)
+		draw_colored_polygon(corner_poly, gcc)
 		return
 	var p0: Vector2 = _cell_center(cells[0].x, cells[0].y)
 	var p1: Vector2 = _cell_center(cells[1].x, cells[1].y)
@@ -1738,6 +1825,14 @@ func _draw_active_capsule() -> void:
 	if cap_is_antibody:
 		var orb_center: Vector2 = _cell_center(cells[0].x, cells[0].y)
 		_draw_antibody_orb(self, orb_center, GameConstants.CELL_SIZE * 0.42, 1.0)
+		return
+	if cells.size() == 3:
+		var box_center: Vector2 = (_cell_center(cap_col, cap_row) + _cell_center(cap_col + 1, cap_row + 1)) * 0.5
+		var half_cell: float = GameConstants.CELL_SIZE * 0.5
+		var p_a: Vector2 = box_center + Vector2(-half_cell, -half_cell).rotated(visual_rot_angle)
+		var p_corner: Vector2 = box_center + Vector2(-half_cell, half_cell).rotated(visual_rot_angle)
+		var p_b: Vector2 = box_center + Vector2(half_cell, half_cell).rotated(visual_rot_angle)
+		GameConstants.draw_tri_capsule(self, p_a, p_corner, p_b, cap_color_a, cap_color_b, cap_color_c, GameConstants.CELL_SIZE * 0.41, 1.0)
 		return
 	var center: Vector2 = (_cell_center(cells[0].x, cells[0].y) + _cell_center(cells[1].x, cells[1].y)) * 0.5
 	var half_span: float = GameConstants.CELL_SIZE * 0.5
@@ -1818,6 +1913,14 @@ func draw_thrown_capsule_on(canvas: CanvasItem) -> void:
 
 	if cap_is_antibody:
 		_draw_antibody_orb(canvas, center, base_r, core_alpha)
+		return
+
+	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
+		var half_cell: float = GameConstants.CELL_SIZE * 0.5 * scale_f
+		var p_a: Vector2 = center + Vector2(-half_cell, -half_cell).rotated(angle)
+		var p_corner: Vector2 = center + Vector2(-half_cell, half_cell).rotated(angle)
+		var p_b: Vector2 = center + Vector2(half_cell, half_cell).rotated(angle)
+		GameConstants.draw_tri_capsule(canvas, p_a, p_corner, p_b, cap_color_a, cap_color_b, cap_color_c, base_r, core_alpha)
 		return
 
 	GameConstants.draw_capsule(canvas, p0, p1, cap_color_a, cap_color_b, base_r, core_alpha)
@@ -1905,7 +2008,7 @@ func _update_predicted_panic() -> void:
 		saved_grid.append(row_copy)
 
 	var sim_pair_id: int = next_pair_id + 100000
-	var colors: Array[int] = [cap_color_a, cap_color_b]
+	var colors: Array[int] = [cap_color_a, cap_color_b, cap_color_c]
 	for i in range(ghost_cells.size()):
 		var pos: Vector2i = ghost_cells[i]
 		if _is_inside(pos.x, pos.y) and grid[pos.y][pos.x]["kind"] == GameConstants.CellKind.EMPTY:
