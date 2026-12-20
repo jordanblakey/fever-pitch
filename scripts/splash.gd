@@ -54,9 +54,14 @@ func _ready() -> void:
 		var data: Dictionary = GameConstants.load_save()
 		save_level = int(data["level"])
 		save_score = int(data.get("run_score", 0))
-		continue_btn.disabled = false
-		continue_btn.text = "Continue: Level %d" % save_level
-		continue_btn.grab_focus()
+		if bool(data.get("active_run", false)):
+			continue_btn.disabled = false
+			continue_btn.text = "Continue: Level %d" % save_level
+			continue_btn.grab_focus()
+		else:
+			continue_btn.disabled = true
+			continue_btn.text = "Continue"
+			new_game_btn.grab_focus()
 	else:
 		continue_btn.disabled = true
 		continue_btn.text = "Continue"

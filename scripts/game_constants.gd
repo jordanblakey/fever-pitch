@@ -198,7 +198,7 @@ static func load_save() -> Dictionary:
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
 		high_graphics = not is_mobile_web()
-		return {"level": 1, "high_score": 0, "run_score": 0, "cleared_game": false}
+		return {"level": 1, "high_score": 0, "run_score": 0, "active_run": false, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
@@ -219,16 +219,21 @@ static func load_save() -> Dictionary:
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
 			enabled_bgm_tracks[i] = bool(saved_tracks[i])
+	var lvl: int = maxi(1, int(cfg.get_value("progress", "level", 1)))
+	var rscore: int = maxi(0, int(cfg.get_value("progress", "run_score", 0)))
+	var active_run: bool = bool(cfg.get_value("progress", "active_run", lvl > 1 or rscore > 0))
 	return {
-		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
+		"level": lvl,
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
-		"run_score": maxi(0, int(cfg.get_value("progress", "run_score", 0))),
+		"run_score": rscore,
+		"active_run": active_run,
 		"cleared_game": cleared_game,
 	}
 
 static func save_progress(level: int, high_score: int, run_score: int = -1) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "active_run", true)
 	cfg.set_value("progress", "level", maxi(1, level))
 	cfg.set_value("progress", "high_score", maxi(0, high_score))
 	if run_score >= 0:
@@ -238,6 +243,18 @@ static func save_progress(level: int, high_score: int, run_score: int = -1) -> v
 	cfg.set_value("progress", "cleared_game", cleared_game)
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.set_value("settings", "run_mode", run_mode)
+	cfg.save(SAVE_PATH)
+
+
+static func clear_active_run(high_score: int) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("progress", "active_run", false)
+	cfg.set_value("progress", "level", 1)
+	cfg.set_value("progress", "run_score", 0)
+	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	cfg.set_value("progress", "cleared_game", cleared_game)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.save(SAVE_PATH)
 
 static func mark_game_cleared() -> void:

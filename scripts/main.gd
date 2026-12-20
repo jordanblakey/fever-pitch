@@ -702,7 +702,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
 			if beat_game:
 				GameConstants.mark_game_cleared()
-				GameConstants.save_progress(GameConstants.MAX_LEVEL, high_score)
+				GameConstants.clear_active_run(high_score)
 				GameConstants.last_victory_score = board.score
 				GameConstants.last_victory_best = high_score
 				get_tree().change_scene_to_file("res://scenes/victory.tscn")
