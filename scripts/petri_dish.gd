@@ -19,14 +19,15 @@ func _ready() -> void:
 
 func set_strains(new_strains: Array[Dictionary]) -> void:
 	strains = new_strains
-	eradicated = [false, false, false]
+	eradicated.resize(maxi(3, strains.size()))
+	eradicated.fill(false)
 	_pop_fx.clear()
 	queue_redraw()
 
 
 func mark_eradicated(color_idx: int) -> void:
-	var idx: int = clampi(color_idx, 0, 2)
-	if eradicated[idx]:
+	var idx: int = clampi(color_idx, 0, maxi(0, eradicated.size() - 1))
+	if idx >= eradicated.size() or eradicated[idx]:
 		return
 	eradicated[idx] = true
 	var anchor: Vector2 = _get_anchor(idx)
@@ -41,8 +42,8 @@ func mark_eradicated(color_idx: int) -> void:
 
 
 func mark_resurrected(color_idx: int) -> void:
-	var idx: int = clampi(color_idx, 0, 2)
-	if not eradicated[idx]:
+	var idx: int = clampi(color_idx, 0, maxi(0, eradicated.size() - 1))
+	if idx >= eradicated.size() or not eradicated[idx]:
 		return
 	eradicated[idx] = false
 	var anchor: Vector2 = _get_anchor(idx)
@@ -59,9 +60,10 @@ func mark_resurrected(color_idx: int) -> void:
 func _get_anchor(i: int) -> Vector2:
 	var c := Vector2(size.x * 0.5, size.y * 0.5)
 	var dish_r: float = minf(size.x, size.y) * 0.46
-	var orbit_r: float = dish_r * 0.46
+	var n: int = maxi(1, strains.size())
+	var orbit_r: float = dish_r * (0.58 if n > 3 else 0.46)
 	var orbit_speed: float = 0.07
-	var a: float = -PI * 0.5 + float(i) * (TAU / 3.0) - _time * orbit_speed
+	var a: float = -PI * 0.5 + float(i) * (TAU / float(n)) - _time * orbit_speed
 	return c + Vector2(cos(a), sin(a)) * orbit_r
 
 
@@ -95,19 +97,21 @@ func _draw() -> void:
 	if strains.is_empty():
 		return
 
-	# Arrange the 3 strains evenly on an orbit and slowly rotate them CCW around the dish.
-	var orbit_r: float = dish_r * 0.46
+	# Arrange the active strains evenly on an orbit and slowly rotate them CCW around the dish.
+	var n: int = strains.size()
+	var compact: bool = (n > 3)
+	var orbit_r: float = dish_r * (0.58 if compact else 0.46)
 	var orbit_speed: float = 0.07
 	var anchors: Array[Vector2] = []
-	for i in range(3):
-		var a: float = -PI * 0.5 + float(i) * (TAU / 3.0) - _time * orbit_speed
+	for i in range(n):
+		var a: float = -PI * 0.5 + float(i) * (TAU / float(maxi(1, n))) - _time * orbit_speed
 		anchors.append(c + Vector2(cos(a), sin(a)) * orbit_r)
 	var font: Font = ThemeDB.fallback_font
-	var font_size: int = 11
+	var font_size: int = 10 if compact else 11
 
-	for i in range(mini(3, strains.size())):
+	for i in range(n):
 		var s: Dictionary = strains[i]
-		var color_idx: int = clampi(int(s.get("color_idx", i)), 0, 2)
+		var color_idx: int = clampi(int(s.get("color_idx", i)), 0, GameConstants.COLORS.size() - 1)
 		var shape: int = int(s.get("shape", 0))
 		var personality: int = int(s.get("personality", 0))
 		var badge: String = String(s.get("badge", "BUG"))
@@ -115,20 +119,20 @@ func _draw() -> void:
 		var dark: Color = GameConstants.COLORS_DARK[color_idx]
 		var light: Color = GameConstants.COLORS_LIGHT[color_idx]
 
-		if eradicated[color_idx]:
+		if color_idx < eradicated.size() and eradicated[color_idx]:
 			# Faint cleared agar outline + muted badge once eradicated!
-			draw_arc(anchors[i], 18.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.16), 1.5, true)
+			draw_arc(anchors[i], 13.0 if compact else 18.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.16), 1.5, true)
 			var clr_txt: String = "CLEAR"
-			var clr_sz: Vector2 = font.get_string_size(clr_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
-			draw_string(font, anchors[i] + Vector2(-clr_sz.x * 0.5, 4.0), clr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(light.r, light.g, light.b, 0.36))
+			var clr_sz: Vector2 = font.get_string_size(clr_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 9 if compact else 10)
+			draw_string(font, anchors[i] + Vector2(-clr_sz.x * 0.5, 4.0), clr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 if compact else 10, Color(light.r, light.g, light.b, 0.36))
 			continue
 
 		var motion: Dictionary = Strains.compute_motion(_time, i * 17 + shape * 5, personality, 0)
-		var pos: Vector2 = anchors[i] + motion["offset"] * 0.9
-		var r: float = 22.0 * float(motion["squash"])
+		var pos: Vector2 = anchors[i] + motion["offset"] * (0.7 if compact else 0.9)
+		var r: float = (15.5 if compact else 22.0) * float(motion["squash"])
 
 		# Subtle agar glow pad beneath each specimen.
-		draw_circle(anchors[i], 29.0, Color(col.r, col.g, col.b, 0.11))
+		draw_circle(anchors[i], 20.0 if compact else 29.0, Color(col.r, col.g, col.b, 0.11))
 
 		Strains.draw_shape(
 			self,
@@ -147,15 +151,16 @@ func _draw() -> void:
 
 		# Adorable color-coded name badge pill underneath each strain.
 		var text_size: Vector2 = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-		var pad_x: float = 7.0
+		var pad_x: float = 5.0 if compact else 7.0
 		var badge_w: float = text_size.x + pad_x * 2.0
-		var badge_h: float = 16.0
-		var badge_rect := Rect2(anchors[i].x - badge_w * 0.5, anchors[i].y + 26.0, badge_w, badge_h)
+		var badge_h: float = 14.0 if compact else 16.0
+		var badge_y_off: float = 18.0 if compact else 26.0
+		var badge_rect := Rect2(anchors[i].x - badge_w * 0.5, anchors[i].y + badge_y_off, badge_w, badge_h)
 
 		_badge_pill_style.border_color = col
 		draw_style_box(_badge_pill_style, badge_rect)
 
-		var text_pos := Vector2(badge_rect.position.x + pad_x, badge_rect.position.y + 12.0)
+		var text_pos := Vector2(badge_rect.position.x + pad_x, badge_rect.position.y + (10.5 if compact else 12.0))
 		draw_string(font, text_pos, badge, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, light)
 
 	# Big celebratory soap-bubble burst right out of the dish when a strain is wiped out!

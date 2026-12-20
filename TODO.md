@@ -4,7 +4,6 @@
 
 *(All triage items slotted into P0–P3 below!)*
 
----
 
 ## P0 — Critical
 
@@ -12,12 +11,12 @@
 
 ## P1 — High
 
+- [ ] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)**
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+  - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
 - [ ] **Unlockable Mode: Strain Swap (Volatile Halves)**
   - `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
   - Rotating a capsule also **cycles/swaps its colors** (or every 5th drop is a **Wild/Mutagen** half that matches any adjacent color), changing how you plan setups and avoid dead colors.
-- [ ] **Unlockable Mode 2: Antibody Overdose (Surgical Purge)**
-  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
-  - Unlocked after clearing Mode 1; **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
 - [ ] **Unlockable Mode 3: Antibody Resistance (Final Mastery)**
   - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
   - Unlocked after clearing Mode 2; resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
@@ -55,6 +54,9 @@
 ---
 
 ## Done
+
+- [x] **Unlockable Mode 2: Antibody Overdose (Surgical Purge)** — implemented `RunMode.ANTIBODY_OVERDOSE` (`IMPLEMENTED_MODES = 5`, sequential unlock after clearing Tri-Capsules) with 6 strain colors (`COLORS`/`COLORS_DARK`/`COLORS_LIGHT`/`COLOR_NAMES` in `scripts/game_constants.gd`), denser bottles (`mini(76, 12 + (level - 1) * 3)`), 2x faster Antibody Orb charging including pill-only match charge (`scripts/board.gd`), 6-strain `Strains.roll_roster` (`scripts/strains.gd`), compact 6-strain `PetriDish` orbit (`scripts/petri_dish.gd`), dynamic 6-row `VirusFlipbookDrawer` atlas (`scripts/board.gd`), and mode HUD/overlay copy (`scripts/main.gd`).
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
 
 - [x] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)** — implemented `RunMode.TRI_CAPSULES` (`IMPLEMENTED_MODES = 4`) in `scripts/game_constants.gd` (`draw_tri_capsule`), `scripts/board.gd` (3-cell L-offsets, 2x2 center rotation, 3-cell lock/cascade/panic simulation/throw/ghost/locked drawing), `scripts/next_preview.gd`, and `scripts/main.gd`.
   - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`

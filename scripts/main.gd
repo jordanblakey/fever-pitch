@@ -722,6 +722,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				overlay_subtitle.text = "Match 4+ in a row before the rising tide overflows!"
 			elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
 				overlay_subtitle.text = "Pack 3-cell L-capsules to clear 4+ in a row!"
+			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+				overlay_subtitle.text = "6 strains & denser bottles; charge Antibody Orbs 2x faster!"
 			else:
 				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
@@ -901,6 +903,9 @@ func _apply_mode_hud_label() -> void:
 	elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
 		sub.text = "Tri-Capsules: 3-cell L-capsules"
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
+		sub.text = "Antibody Overdose: 6 strains, 2x Antibody"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
 	else:
 		sub.text = "Standard: Clear 4+ in a row"
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))

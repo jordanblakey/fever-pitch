@@ -30,7 +30,7 @@ const ROSTER: Array[Dictionary] = [
 const PERSONALITY_NAMES: Array[String] = ["Seething", "Hyper", "Sleepy"]
 
 
-static func roll_roster(rng: RandomNumberGenerator, featured_idx: int = -1) -> Array[Dictionary]:
+static func roll_roster(rng: RandomNumberGenerator, featured_idx: int = -1, count: int = 3) -> Array[Dictionary]:
 	var pool: Array[int] = []
 	for i in range(ROSTER.size()):
 		if i != featured_idx:
@@ -42,20 +42,22 @@ static func roll_roster(rng: RandomNumberGenerator, featured_idx: int = -1) -> A
 		pool[i] = pool[j]
 		pool[j] = tmp
 
-	var chosen: Array[int] = [-1, -1, -1]
+	var chosen: Array[int] = []
+	chosen.resize(count)
+	chosen.fill(-1)
 	var slot_for_featured: int = -1
 	if featured_idx >= 0 and featured_idx < ROSTER.size():
-		slot_for_featured = featured_idx % 3
+		slot_for_featured = featured_idx % count
 		chosen[slot_for_featured] = featured_idx
 
 	var p_cursor: int = 0
-	for s in range(3):
+	for s in range(count):
 		if chosen[s] < 0:
 			chosen[s] = pool[p_cursor]
 			p_cursor += 1
 
 	var result: Array[Dictionary] = []
-	for color_idx in range(3):
+	for color_idx in range(count):
 		var base: Dictionary = ROSTER[chosen[color_idx]]
 		var personality: int = rng.randi_range(0, 2)
 		result.append({

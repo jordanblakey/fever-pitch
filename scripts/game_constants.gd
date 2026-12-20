@@ -37,26 +37,35 @@ enum State {
 	GAME_OVER,
 }
 
-## Palette for the 3 core colors: Coral Red, Sunny Amber, Mint Cyan.
+## Palette for the 6 strain colors: Coral Red, Sunny Amber, Mint Cyan, Electric Violet, Acid Lime, Hot Orange.
 const COLORS: Array[Color] = [
 	Color(0.98, 0.30, 0.42, 1.0), # Red / Coral
 	Color(1.00, 0.78, 0.20, 1.0), # Yellow / Amber
 	Color(0.18, 0.85, 0.78, 1.0), # Blue / Mint Cyan
+	Color(0.68, 0.40, 0.98, 1.0), # Violet
+	Color(0.42, 0.92, 0.34, 1.0), # Lime
+	Color(1.00, 0.52, 0.18, 1.0), # Orange
 ]
 
 const COLORS_DARK: Array[Color] = [
 	Color(0.62, 0.11, 0.22, 1.0),
 	Color(0.68, 0.44, 0.04, 1.0),
 	Color(0.06, 0.48, 0.48, 1.0),
+	Color(0.36, 0.14, 0.62, 1.0),
+	Color(0.14, 0.50, 0.12, 1.0),
+	Color(0.62, 0.24, 0.04, 1.0),
 ]
 
 const COLORS_LIGHT: Array[Color] = [
 	Color(1.00, 0.68, 0.74, 1.0),
 	Color(1.00, 0.93, 0.62, 1.0),
 	Color(0.65, 0.98, 0.95, 1.0),
+	Color(0.86, 0.72, 1.00, 1.0),
+	Color(0.76, 0.99, 0.70, 1.0),
+	Color(1.00, 0.80, 0.58, 1.0),
 ]
 
-const COLOR_NAMES: Array[String] = ["Red", "Yellow", "Cyan"]
+const COLOR_NAMES: Array[String] = ["Red", "Yellow", "Cyan", "Violet", "Lime", "Orange"]
 
 ## Timing constants (seconds).
 const DAS_DELAY: float = 0.17
@@ -82,19 +91,26 @@ enum RunMode {
 	CLUSTER_PURGE = 1,
 	RISING_CULTURE = 2,
 	TRI_CAPSULES = 3,
-	STRAIN_SWAP = 4,
-	ANTIBODY_OVERDOSE = 5,
+	ANTIBODY_OVERDOSE = 4,
+	STRAIN_SWAP = 5,
 	ANTIBODY_RESISTANCE = 6,
 }
 
 const TOTAL_MODES: int = 7
-const IMPLEMENTED_MODES: int = 4
+const IMPLEMENTED_MODES: int = 5
+
+
+static func get_active_color_count() -> int:
+	return 6 if run_mode == RunMode.ANTIBODY_OVERDOSE else 3
+
 
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
 	var base: int = 4 + (level - 1) * 3
 	if run_mode == RunMode.CLUSTER_PURGE:
 		return mini(72, base + 6)
+	if run_mode == RunMode.ANTIBODY_OVERDOSE:
+		return mini(76, 12 + (level - 1) * 3)
 	if run_mode == RunMode.RISING_CULTURE or run_mode == RunMode.TRI_CAPSULES:
 		return mini(42, 4 + (level - 1) * 2)
 	return mini(64, base)
@@ -141,8 +157,8 @@ const MODE_ICON_SVGS := [
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="5" cy="5" r="2.6" fill="#FFD66B"/><circle cx="11" cy="5" r="2.6" fill="#FFD66B"/><circle cx="5" cy="11" r="2.6" fill="#FFD66B"/><circle cx="11" cy="11" r="2.6" fill="#FFD66B"/></svg>',
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF6E7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/><polyline points="3,14 8,9 13,14"/></svg>',
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.6" fill="#35D6C8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.6" fill="#FFD66B"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.6" fill="#FF5A6E"/></svg>',
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#C8A2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l-2.5-2.5"/><path d="M13 11H4l2.5 2.5"/></svg>',
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FFD66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><polyline points="3.5,3 8,8 12.5,3"/></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#C8A2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l-2.5-2.5"/><path d="M13 11H4l2.5 2.5"/></svg>',
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF8C66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2v3.6c0 3.2 2.1 5.4 5 6.2 2.9-.8 5-3 5-6.2V4.2L8 2z"/></svg>',
 ]
 
@@ -243,6 +259,8 @@ static func load_save() -> Dictionary:
 	cleared_game = (cleared_modes_mask != 0)
 	played_modes_mask = int(cfg.get_value("progress", "played_modes_mask", 1)) | cleared_modes_mask | 1
 	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 4)), 1, IMPLEMENTED_MODES)
+	if (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < IMPLEMENTED_MODES:
+		unlocked_modes = IMPLEMENTED_MODES
 	var fallback_mode: int = int(cfg.get_value("settings", "run_mode", RunMode.STANDARD))
 	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
 	if pending_start_level <= 0:
