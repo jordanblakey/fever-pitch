@@ -552,6 +552,12 @@ theme_override_font_sizes/font_size = 18
 button_pressed = true
 text = "High Graphics"
 
+[node name="FullscreenToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=1583920411]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Fullscreen"
+
 [node name="ControlsButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/SettingsBox" unique_id=429210226]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
