@@ -75,15 +75,44 @@ const MATCH_CELL_BONUS: int = 25
 static func get_fall_interval(level: int) -> float:
 	return maxf(0.20, 0.72 - float(level - 1) * 0.028)
 
+enum RunMode {
+	STANDARD = 0,
+	CLUSTER_PURGE = 1,
+}
+
+const TOTAL_MODES: int = 2
+
 ## Computes virus count for a given level.
 static func get_virus_count(level: int) -> int:
-	return mini(64, 4 + (level - 1) * 3)
+	var base: int = 4 + (level - 1) * 3
+	if run_mode == RunMode.CLUSTER_PURGE:
+		return mini(72, base + 6)
+	return mini(64, base)
+
+
+static func get_mode_name(mode: int) -> String:
+	match mode:
+		RunMode.CLUSTER_PURGE:
+			return "Cluster Purge"
+		_:
+			return "Standard"
+
+
+static func get_mode_desc(mode: int) -> String:
+	match mode:
+		RunMode.CLUSTER_PURGE:
+			return "4+ connected clusters; denser bottles"
+		_:
+			return "Classic 4-in-a-row clears"
 
 ## Lightweight save state & scene-handoff flags.
 const MAX_LEVEL: int = 20
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
+static var pending_start_score: int = 0
 static var cleared_game: bool = false
+static var run_mode: int = RunMode.STANDARD
+static var unlocked_modes: int = 2
 static var last_victory_score: int = 0
 static var last_victory_best: int = 0
 static var microscopy_inner_glow: float = 0.4
@@ -138,7 +167,7 @@ static func load_save() -> Dictionary:
 	var err: Error = cfg.load(SAVE_PATH)
 	if err != OK:
 		high_graphics = not is_mobile_web()
-		return {"level": 1, "high_score": 0, "cleared_game": false}
+		return {"level": 1, "high_score": 0, "run_score": 0, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
@@ -147,6 +176,8 @@ static func load_save() -> Dictionary:
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
+	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 2)), 2, TOTAL_MODES)
+	run_mode = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
@@ -154,22 +185,30 @@ static func load_save() -> Dictionary:
 	return {
 		"level": maxi(1, int(cfg.get_value("progress", "level", 1))),
 		"high_score": maxi(0, int(cfg.get_value("progress", "high_score", 0))),
+		"run_score": maxi(0, int(cfg.get_value("progress", "run_score", 0))),
 		"cleared_game": cleared_game,
 	}
 
-static func save_progress(level: int, high_score: int) -> void:
+static func save_progress(level: int, high_score: int, run_score: int = -1) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "level", maxi(1, level))
 	cfg.set_value("progress", "high_score", maxi(0, high_score))
+	if run_score >= 0:
+		cfg.set_value("progress", "run_score", run_score)
 	cfg.set_value("progress", "cleared_game", cleared_game)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
+	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.save(SAVE_PATH)
 
 static func mark_game_cleared() -> void:
 	cleared_game = true
+	if run_mode + 1 >= unlocked_modes and unlocked_modes < TOTAL_MODES:
+		unlocked_modes = mini(TOTAL_MODES, run_mode + 2)
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("progress", "cleared_game", true)
+	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.save(SAVE_PATH)
 
 
@@ -189,6 +228,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.set_value("settings", "high_graphics", high_graphics)
 	cfg.set_value("settings", "fullscreen", fullscreen)
+	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 

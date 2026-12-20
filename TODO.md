@@ -13,13 +13,16 @@
 
 ## P1 — High
 
-- [ ] **Unlockable Run Modes ("Balatro Decks" on Lab Clear)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
-  - Track sequential mode unlocks (`unlocked_modes`, 1..3) in `user://save.cfg` (`GameConstants`) on Level 20 completion, plus a mode selector on `New Game`.
-  - **Victory Screen Orbiting Orbs (`scripts/victory.gd`):** Scale the number of orbiting Golden Antibody Orbs around the hero capsule to match `unlocked_modes` (1 orb after Mode 1, 2 after Mode 2, 3 after Mode 3).
-  - **3 Mode Concepts (sequential unlocks):**
-  1. **Hyper Culture (Speed & Chain):** 30% faster base drop speed, tighter lock delay, and `3x` Score at 50%+ Fever.
-  2. **Antibody Overdose (Surgical Purge):** **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
-  3. **Antibody Resistance (Final Mastery):** Resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
+- [ ] **Unlockable Mode: Rising Culture (Bottom-Up Tide)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
+  - Every N capsule drops, a fresh row of pathogens pushes up from the bottom of the bottle — turning a static puzzle into a rising-tide survival race (like *Tetris Attack*).
+- [ ] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)** — `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+  - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
+- [ ] **Unlockable Mode: Strain Swap (Volatile Halves)** — `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
+  - Rotating a capsule also **cycles/swaps its colors** (or every 5th drop is a **Wild/Mutagen** half that matches any adjacent color), changing how you plan setups and avoid dead colors.
+- [ ] **Unlockable Mode 2: Antibody Overdose (Surgical Purge)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
+  - Unlocked after clearing Mode 1; **6 active strains/colors** instead of 3 and much denser virus bottles, paired with **2x faster / easy Antibody Orb** charges — normal match-4s are rare, forcing you to rely on frequent Antibody purges to wipe strains.
+- [ ] **Unlockable Mode 3: Antibody Resistance (Final Mastery)** — `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+  - Unlocked after clearing Mode 2; resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
 - [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU** — `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
   - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
   - Refactor `Board` / `scenes/main.tscn` to support two side-by-side bottles (shared RNG seed for identical capsule queues, dual Fever/Score/Viruses HUD, and garbage-drop attacks on 2+ combos/cascades/Antibody clears).
@@ -46,6 +49,7 @@
 
 ## Done
 
+- [x] **Unlockable Mode 1: Cluster Purge (2x2 / Blob Clears + Mode Selector)** — `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]` — added `RunMode` persistence (`run_mode`, `unlocked_modes = 2`) in `scripts/game_constants.gd`, Main Menu `ModeButton` + `ModeDescLabel` cycle selector in `scenes/splash.tscn` / `scripts/splash.gd`, 4-connected cluster clearing + denser spawn-safe bottles in `scripts/board.gd`, and `unlocked_modes`-scaled orbiting Golden Antibody Orbs in `scripts/victory.gd`.
 - [x] **Add fullscreen toggle in Settings** — `todo: [type:feature | joy:3 | impact:P1 | energy:XS | time:30m]`
   - Added `FullscreenToggle` to `SettingsBox` (`scenes/main.tscn`, `scripts/main.gd`) backed by `DisplayServer.window_set_mode()` and persisted via `GameConstants.fullscreen` in `user://save.cfg`.
 - [x] **Implement confetti effect** — `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`

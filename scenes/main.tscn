@@ -325,19 +325,6 @@ theme_override_fonts/font = ExtResource("11_bold")
 theme_override_font_sizes/font_size = 30
 text = "0"
 
-[node name="HighScoreLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=1650498708]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)
-theme_override_font_sizes/font_size = 13
-text = "BEST"
-
-[node name="HighScoreValue" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=1293702346]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.42, 1)
-theme_override_fonts/font = ExtResource("11_bold")
-theme_override_font_sizes/font_size = 22
-text = "0"
-
 [node name="LevelLabel" type="Label" parent="MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox" unique_id=97458137]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.94, 0.92, 0.92)

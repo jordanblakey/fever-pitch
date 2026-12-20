@@ -17,7 +17,6 @@ enum PauseView {
 @onready var next_preview: NextPreview = $MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextPreview
 @onready var petri_dish: PetriDish = $MainLayout/RightPanel/PetriDish
 @onready var score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreValue
-@onready var high_score_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/HighScoreValue
 @onready var level_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/LevelValue
 @onready var virus_value: Label = $MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/VirusValue
 @onready var fever_bar: ProgressBar = $MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverBar
@@ -134,6 +133,7 @@ var _manual_overlay: ColorRect
 var _manual_back_btn: Button
 var _overlay_blur_mat: Material
 var _touch_layer: Control
+var _mini_player: MiniMusicPlayer
 
 
 func _ready() -> void:
@@ -148,6 +148,7 @@ func _ready() -> void:
 	_setup_separable_blur()
 	_setup_level_flash()
 	_apply_fever_visuals(0.0)
+	_apply_mode_hud_label()
 
 	# Style the clipboard margin tip with the real Caveat handwriting font in blue ballpoint ink.
 	var caveat_font: Font = load("res://assets/fonts/Caveat.ttf")
@@ -198,9 +199,9 @@ func _ready() -> void:
 	_build_lb_submit_box()
 
 	# Top-right music player (visible in Pause menu) + track-change toast
-	var mini_player := MiniMusicPlayer.new()
-	add_child(mini_player)
-	move_child(mini_player, overlay.get_index() + 1)
+	_mini_player = MiniMusicPlayer.new()
+	add_child(_mini_player)
+	move_child(_mini_player, overlay.get_index() + 1)
 
 	# Settings & Controls wiring.
 	music_toggle.toggled.connect(_on_music_toggled)
@@ -280,7 +281,6 @@ func _ready() -> void:
 
 	var save_data: Dictionary = GameConstants.load_save()
 	high_score = int(save_data["high_score"])
-	high_score_value.text = "%d" % high_score
 	music_toggle.set_pressed_no_signal(GameConstants.music_enabled)
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	graphics_toggle.set_pressed_no_signal(GameConstants.high_graphics)
@@ -302,10 +302,12 @@ func _ready() -> void:
 
 	if GameConstants.pending_start_level > 0:
 		var start_level: int = GameConstants.pending_start_level
+		var start_score: int = GameConstants.pending_start_score
 		GameConstants.pending_start_level = 0
+		GameConstants.pending_start_score = 0
 		level_spin.value = start_level
-		board.start_new_game(start_level)
-		GameConstants.save_progress(start_level, high_score)
+		board.start_new_game(start_level, false, start_score)
+		GameConstants.save_progress(start_level, high_score, start_score)
 	else:
 		_on_state_changed(GameConstants.State.READY)
 
@@ -393,7 +395,6 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 	score_value.text = "%d" % score
 	if score > high_score:
 		high_score = score
-		high_score_value.text = "%d" % high_score
 		GameConstants.save_progress(level, high_score)
 	level_value.text = "%d" % level
 	if level != last_bg_level:
@@ -781,7 +782,10 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "FEVER PITCH"
-			overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
+			if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+				overlay_subtitle.text = "Match any 4+ connected cluster to clear the bottle."
+			else:
+				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "PLAY"
@@ -803,7 +807,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				GameConstants.last_victory_best = high_score
 				get_tree().change_scene_to_file("res://scenes/victory.tscn")
 			else:
-				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score)
+				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score, board.score)
 				overlay.visible = true
 				overlay_title.remove_theme_color_override("font_color")
 				overlay_title.text = MicroFacts.get_clear_title(board.level)
@@ -818,27 +822,14 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "OVERFLOW!"
-			overlay_subtitle.text = "Final score: %d  |  Level %d" % [board.score, board.level]
+			overlay_subtitle.text = "Level %d overflowed! Try again." % board.level
 			level_row.visible = false
 			primary_btn.visible = true
 			primary_btn.text = "TRY AGAIN"
 			secondary_btn.visible = (board.debug_spin_case == "")
-			secondary_btn.text = "LEADERBOARD"
-			var can_submit: bool = (board.debug_spin_case == "" and board.score > 0 and (Leaderboard.qualifies(board.score) or _lb_submitted_this_run))
+			secondary_btn.text = "MAIN MENU"
 			if _lb_submit_box != null:
-				_lb_submit_box.visible = can_submit
-				if can_submit:
-					if _lb_submitted_this_run:
-						_lb_name_input.editable = false
-						_lb_submit_btn.disabled = true
-						_lb_submit_btn.text = "SAVED"
-						_lb_status_lbl.text = "Saved! Rank #%d on Leaderboard" % _lb_last_rank if _lb_last_rank > 0 else "Score recorded!"
-					else:
-						_lb_name_input.text = Leaderboard.get_last_player_name()
-						_lb_name_input.editable = true
-						_lb_submit_btn.disabled = false
-						_lb_submit_btn.text = "SAVE SCORE"
-						_lb_status_lbl.text = "New High Score! Enter name for Leaderboard:"
+				_lb_submit_box.visible = false
 			primary_btn.grab_focus()
 		_:
 			overlay.visible = false
@@ -861,10 +852,20 @@ func _show_pause_view(view: PauseView) -> void:
 		PauseView.MENU:
 			overlay_title.text = "PAUSED"
 			overlay_subtitle.text = "Take a breather."
+			if _mini_player != null:
+				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+				for pbtn in [resume_btn, how_to_play_btn, settings_btn, debug_btn, main_menu_btn]:
+					pbtn.focus_neighbor_right = mp_target
+				_mini_player.set_return_focus(resume_btn)
 			resume_btn.grab_focus()
 		PauseView.SETTINGS:
 			overlay_title.text = "SETTINGS"
 			overlay_subtitle.text = "Saved automatically."
+			if _mini_player != null:
+				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+				for sbtn in [music_toggle, tracklist_btn, sfx_toggle, graphics_toggle, fullscreen_toggle, controls_btn, settings_back_btn]:
+					sbtn.focus_neighbor_right = mp_target
+				_mini_player.set_return_focus(music_toggle)
 			music_toggle.grab_focus()
 		PauseView.TRACKLIST:
 			overlay_title.text = "TRACKLIST"
@@ -872,6 +873,13 @@ func _show_pause_view(view: PauseView) -> void:
 			if tracklist_scroll != null:
 				tracklist_scroll.scroll_vertical = 0
 			if not _track_toggles.is_empty():
+				if _mini_player != null:
+					var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+					for tbtn in _track_toggles:
+						tbtn.focus_neighbor_right = mp_target
+					tracklist_all_off_btn.focus_neighbor_right = mp_target
+					tracklist_back_btn.focus_neighbor_right = mp_target
+					_mini_player.set_return_focus(_track_toggles[0])
 				_track_toggles[0].grab_focus()
 			else:
 				tracklist_back_btn.grab_focus()
@@ -942,6 +950,18 @@ func _on_debug_clear_leaderboard() -> void:
 	Leaderboard.clear_entries()
 	clear_leaderboard_btn.text = "Cleared!"
 	seed_leaderboard_btn.text = "Seed Leaderboard"
+
+
+func _apply_mode_hud_label() -> void:
+	var sub: Label = get_node_or_null("MainLayout/LeftPanel/SubTitle") as Label
+	if sub == null:
+		return
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		sub.text = "Cluster Purge: Any 4+ cluster clears"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
+	else:
+		sub.text = "Standard: Clear 4+ in a row"
+		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
 
 
 func _setup_separable_blur() -> void:
@@ -1282,7 +1302,7 @@ func _on_clear_complete_pressed() -> void:
 
 
 func _on_main_menu_pressed() -> void:
-	GameConstants.save_progress(board.level, high_score)
+	GameConstants.save_progress(board.level, high_score, board.level_start_score)
 	get_tree().change_scene_to_file(SPLASH_SCENE_PATH)
 
 
@@ -1294,7 +1314,7 @@ func _on_primary_pressed() -> void:
 		GameConstants.State.READY:
 			board.start_new_game(1)
 		GameConstants.State.GAME_OVER:
-			board.start_new_game(board.level, true)
+			board.start_new_game(board.level, true, board.level_start_score)
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
@@ -1310,11 +1330,11 @@ func _on_secondary_pressed() -> void:
 		return
 	match current_state:
 		GameConstants.State.PAUSED:
-			board.start_new_game(board.level, true)
+			board.start_new_game(board.level, true, board.level_start_score)
 		GameConstants.State.GAME_OVER:
-			_open_leaderboard(_lb_last_rank)
+			_on_main_menu_pressed()
 		GameConstants.State.STAGE_CLEAR:
 			if board.level >= GameConstants.MAX_LEVEL:
 				get_tree().change_scene_to_file("res://scenes/splash.tscn")
 			else:
-				board.start_new_game(board.level, true)
+				board.start_new_game(board.level, true, board.level_start_score)

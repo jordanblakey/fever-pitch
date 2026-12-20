@@ -315,8 +315,9 @@ func _draw_orbiting_orbs(canvas: Control, front_half: bool) -> void:
 	var hero_center: Vector2 = hero_tex.get_global_rect().get_center()
 	if hero_center == Vector2.ZERO:
 		hero_center = Vector2(canvas.size.x * 0.5, canvas.size.y * 0.26)
-	for i in range(3):
-		var ang: float = elapsed * 1.45 + float(i) * (TAU / 3.0)
+	var orb_count: int = clampi(GameConstants.unlocked_modes, 1, 3)
+	for i in range(orb_count):
+		var ang: float = elapsed * 1.45 + float(i) * (TAU / float(orb_count))
 		var depth_sin: float = sin(ang)
 		if (depth_sin >= 0.0) != front_half:
 			continue
@@ -329,6 +330,7 @@ func _draw_orbiting_orbs(canvas: Control, front_half: bool) -> void:
 
 func _on_play_again() -> void:
 	GameConstants.pending_start_level = 1
+	GameConstants.pending_start_score = 0
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 

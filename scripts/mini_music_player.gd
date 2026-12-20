@@ -104,7 +104,7 @@ func _build_ui() -> void:
 	_prev_btn.text = "" if _prev_tex != null else "<<"
 	_prev_btn.icon = _prev_tex
 	_prev_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prev_btn.focus_mode = Control.FOCUS_NONE
+	_prev_btn.focus_mode = Control.FOCUS_ALL
 	_prev_btn.custom_minimum_size = Vector2(32, 30)
 	_prev_btn.tooltip_text = "Previous Track"
 	_prev_btn.pressed.connect(func() -> void: MusicManager.prev_track())
@@ -114,7 +114,7 @@ func _build_ui() -> void:
 	_play_pause_btn.text = ""
 	_play_pause_btn.icon = _pause_tex
 	_play_pause_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_play_pause_btn.focus_mode = Control.FOCUS_NONE
+	_play_pause_btn.focus_mode = Control.FOCUS_ALL
 	_play_pause_btn.custom_minimum_size = Vector2(32, 30)
 	_play_pause_btn.tooltip_text = "Play / Pause"
 	_play_pause_btn.pressed.connect(func() -> void: MusicManager.toggle_playback())
@@ -124,11 +124,17 @@ func _build_ui() -> void:
 	_next_btn.text = "" if _next_tex != null else ">>"
 	_next_btn.icon = _next_tex
 	_next_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_next_btn.focus_mode = Control.FOCUS_NONE
+	_next_btn.focus_mode = Control.FOCUS_ALL
 	_next_btn.custom_minimum_size = Vector2(32, 30)
 	_next_btn.tooltip_text = "Next Track"
 	_next_btn.pressed.connect(func() -> void: MusicManager.skip_track())
 	hbox.add_child(_next_btn)
+
+	_prev_btn.focus_neighbor_right = _play_pause_btn.get_path()
+	_play_pause_btn.focus_neighbor_left = _prev_btn.get_path()
+	_play_pause_btn.focus_neighbor_right = _next_btn.get_path()
+	_next_btn.focus_neighbor_left = _play_pause_btn.get_path()
+	_next_btn.focus_neighbor_right = _next_btn.get_path()
 
 	# Track-change toast (top-right)
 	_toast_panel = PanelContainer.new()
@@ -152,6 +158,20 @@ func _build_ui() -> void:
 	_toast_label.add_theme_font_size_override("font_size", 13)
 	_toast_label.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	_toast_panel.add_child(_toast_label)
+
+
+func get_focus_target() -> Control:
+	return _prev_btn
+
+
+func set_return_focus(target: Control) -> void:
+	if target == null:
+		return
+	var tp: NodePath = target.get_path()
+	_prev_btn.focus_neighbor_left = tp
+	_prev_btn.focus_neighbor_bottom = tp
+	_play_pause_btn.focus_neighbor_bottom = tp
+	_next_btn.focus_neighbor_bottom = tp
 
 
 func _refresh_labels() -> void:

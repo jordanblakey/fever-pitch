@@ -24,6 +24,7 @@ var next_pair_id: int = 1
 var state: GameConstants.State = GameConstants.State.READY
 var level: int = 1
 var score: int = 0
+var level_start_score: int = 0
 var chain_count: int = 0
 var fever: float = 0.0 # 0.0 to 100.0
 var viruses_left: int = 0
@@ -154,11 +155,12 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
+func start_new_game(start_level: int = 1, keep_strains: bool = false, starting_score: int = 0) -> void:
 	debug_slow_fall = false
 	debug_spin_case = ""
 	level = clampi(start_level, 1, 20)
-	score = 0
+	level_start_score = maxi(0, starting_score)
+	score = level_start_score
 	fever = 0.0
 	chain_count = 0
 	particles.clear()
@@ -172,6 +174,7 @@ func start_new_game(start_level: int = 1, keep_strains: bool = false) -> void:
 func start_next_level() -> void:
 	debug_slow_fall = false
 	debug_spin_case = ""
+	level_start_score = score
 	level = mini(20, level + 1)
 	chain_count = 0
 	clearing_cells.clear()
@@ -265,6 +268,23 @@ func _generate_viruses(target_level: int) -> void:
 
 
 func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		# Prevent pre-matched or near-matched 4-connected clusters on spawn.
+		var visited: Dictionary = {Vector2i(c, r): true}
+		var queue: Array[Vector2i] = [Vector2i(c, r)]
+		var head: int = 0
+		while head < queue.size():
+			var cur: Vector2i = queue[head]
+			head += 1
+			for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nb: Vector2i = cur + dir
+				if _is_inside(nb.x, nb.y) and not visited.has(nb) and grid[nb.y][nb.x]["color"] == color:
+					visited[nb] = true
+					queue.append(nb)
+					if visited.size() >= run_len:
+						return true
+		return false
+
 	# Horizontal check
 	var count_h: int = 1
 	var cc: int = c - 1
@@ -867,6 +887,37 @@ func _check_matches_or_spawn() -> void:
 func _find_matches() -> Array[Vector2i]:
 	var marked: Dictionary = {}
 	var lines_found: int = 0
+
+	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
+		var visited: Dictionary = {}
+		for r in range(GameConstants.ROWS):
+			for c in range(GameConstants.COLS):
+				var start := Vector2i(c, r)
+				if visited.has(start):
+					continue
+				var color: int = grid[r][c]["color"]
+				if color < 0:
+					continue
+				visited[start] = true
+				var cluster: Array[Vector2i] = [start]
+				var head: int = 0
+				while head < cluster.size():
+					var cur: Vector2i = cluster[head]
+					head += 1
+					for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var nb: Vector2i = cur + dir
+						if _is_inside(nb.x, nb.y) and not visited.has(nb) and grid[nb.y][nb.x]["color"] == color:
+							visited[nb] = true
+							cluster.append(nb)
+				if cluster.size() >= 4:
+					lines_found += 1
+					for pos in cluster:
+						marked[pos] = true
+		last_match_lines = lines_found
+		var cluster_result: Array[Vector2i] = []
+		for pos in marked.keys():
+			cluster_result.append(pos)
+		return cluster_result
 
 	# Horizontal runs of 4+.
 	for r in range(GameConstants.ROWS):
