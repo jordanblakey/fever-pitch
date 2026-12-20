@@ -189,7 +189,20 @@ const MAX_LEVEL: int = 20
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
 static var pending_start_score: int = 0
+static var is_vs_cpu: bool = false
+enum CpuDifficulty { CHILL = 0, NORMAL = 1, AGGRESSIVE = 2 }
+static var cpu_difficulty: int = CpuDifficulty.NORMAL
 static var run_elapsed_sec: float = 0.0
+
+
+static func get_cpu_difficulty_name(diff: int) -> String:
+	match diff:
+		CpuDifficulty.CHILL:
+			return "Chill"
+		CpuDifficulty.AGGRESSIVE:
+			return "Hyper"
+		_:
+			return "Normal"
 static var cleared_game: bool = false
 static var cleared_modes_mask: int = 0
 static var played_modes_mask: int = 1
@@ -212,6 +225,8 @@ static var high_graphics: bool = true
 static var fullscreen: bool = false
 static var touch_detected: bool = false
 static var debug_force_mobile: bool = false
+static var debug_autopilot: bool = false
+static var debug_sim_speed: float = 1.0
 static var _mobile_web_checked: bool = false
 static var _mobile_web_cached: bool = false
 static var enabled_bgm_tracks: Array[bool] = [
@@ -272,6 +287,8 @@ static func load_save() -> Dictionary:
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
 	high_graphics = bool(cfg.get_value("settings", "high_graphics", not is_mobile_web()))
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
+	debug_autopilot = bool(cfg.get_value("settings", "debug_autopilot", false))
+	debug_sim_speed = float(cfg.get_value("settings", "debug_sim_speed", 1.0))
 	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
 	cleared_modes_mask = int(cfg.get_value("progress", "cleared_modes_mask", 0))
@@ -286,10 +303,15 @@ static func load_save() -> Dictionary:
 		unlocked_modes = RunMode.STRAIN_SWAP + 1
 	elif (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < RunMode.ANTIBODY_OVERDOSE + 1:
 		unlocked_modes = RunMode.ANTIBODY_OVERDOSE + 1
-	var fallback_mode: int = int(cfg.get_value("settings", "run_mode", RunMode.STANDARD))
+	var fallback_mode: int = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
 	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
 	if pending_start_level <= 0:
-		run_mode = saved_run_mode
+		var new_mode: int = -1
+		for m in range(unlocked_modes - 1, -1, -1):
+			if not is_mode_played(m) and not is_mode_cleared(m):
+				new_mode = m
+				break
+		run_mode = new_mode if new_mode >= 0 else fallback_mode
 	var saved_tracks: Variant = cfg.get_value("settings", "enabled_bgm_tracks", [])
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
@@ -334,6 +356,8 @@ static func save_progress(level: int, high_score: int, run_score: int = -1) -> v
 	cfg.set_value("progress", "cleared_game", cleared_game)
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.set_value("settings", "run_mode", run_mode)
+	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
+	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.save(SAVE_PATH)
 
 
@@ -370,6 +394,8 @@ static func mark_game_cleared() -> void:
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.set_value("progress", "saved_run_mode", saved_run_mode)
 	cfg.set_value("settings", "run_mode", run_mode)
+	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
+	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.save(SAVE_PATH)
 
 
@@ -437,6 +463,8 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "high_graphics", high_graphics)
 	cfg.set_value("settings", "fullscreen", fullscreen)
 	cfg.set_value("settings", "run_mode", run_mode)
+	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
+	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 
@@ -721,3 +749,40 @@ static func create_manual_overlay(parent: Control, on_close: Callable) -> Dictio
 	vbox.add_child(back_btn)
 
 	return {"overlay": scrim, "back_btn": back_btn}
+
+
+static func get_fever_color(value: float, time_sec: float) -> Color:
+	var t: float = clampf(value / 100.0, 0.0, 1.0)
+	var col: Color
+	if t < 0.33:
+		col = Color(0.24, 0.78, 0.96).lerp(Color(1.0, 0.80, 0.22), t / 0.33)
+	elif t < 0.66:
+		col = Color(1.0, 0.80, 0.22).lerp(Color(1.0, 0.48, 0.18), (t - 0.33) / 0.33)
+	else:
+		col = Color(1.0, 0.48, 0.18).lerp(Color(1.0, 0.22, 0.34), (t - 0.66) / 0.34)
+	if value >= 75.0:
+		var pulse: float = 0.5 + 0.5 * sin(time_sec * 9.0)
+		col = col.lerp(Color(1.0, 0.72, 0.55), pulse * 0.28)
+	return col
+
+
+static func setup_fever_bar_styles(bar: ProgressBar, corner_radius: int = 8, border_width: int = 2) -> Dictionary:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.03, 0.10, 1.0)
+	bg.set_border_width_all(border_width)
+	bg.set_corner_radius_all(corner_radius)
+	var fill := StyleBoxFlat.new()
+	fill.set_corner_radius_all(maxi(1, corner_radius - 1))
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	return {"bg": bg, "fill": fill}
+
+
+static func apply_fever_bar_visuals(bar: ProgressBar, value: float, time_sec: float, bg_style: StyleBoxFlat = null, fill_style: StyleBoxFlat = null) -> Color:
+	bar.value = value
+	var col: Color = get_fever_color(value, time_sec)
+	if fill_style != null:
+		fill_style.bg_color = col
+	if bg_style != null:
+		bg_style.border_color = col
+	return col

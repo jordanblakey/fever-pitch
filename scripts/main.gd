@@ -400,25 +400,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 
 
 func _apply_fever_visuals(value: float) -> void:
-	fever_bar.value = value
-	var t: float = clampf(value / 100.0, 0.0, 1.0)
-	var col: Color
-	if t < 0.33:
-		col = Color(0.24, 0.78, 0.96).lerp(Color(1.0, 0.80, 0.22), t / 0.33)
-	elif t < 0.66:
-		col = Color(1.0, 0.80, 0.22).lerp(Color(1.0, 0.48, 0.18), (t - 0.33) / 0.33)
-	else:
-		col = Color(1.0, 0.48, 0.18).lerp(Color(1.0, 0.22, 0.34), (t - 0.66) / 0.34)
-
-	# Subtle bright heat pulse when burning up!
-	if value >= 75.0:
-		var pulse: float = 0.5 + 0.5 * sin(ui_time * 9.0)
-		col = col.lerp(Color(1.0, 0.72, 0.55), pulse * 0.28)
-
-	if fever_fill_style != null:
-		fever_fill_style.bg_color = col
-	if fever_bg_style != null:
-		fever_bg_style.border_color = col
+	var col: Color = GameConstants.apply_fever_bar_visuals(fever_bar, value, ui_time, fever_bg_style, fever_fill_style)
 
 	if value >= 75.0:
 		fever_status.text = "BURNING UP! (2x Score)"

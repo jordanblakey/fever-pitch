@@ -154,6 +154,7 @@ func _ensure_gamepad_bindings() -> void:
 
 
 func _process(delta: float) -> void:
+	var real_delta: float = delta / maxf(Engine.time_scale, 0.001)
 	var focus_owner: Control = get_viewport().gui_get_focus_owner()
 	if focus_owner == null or not focus_owner.is_visible_in_tree():
 		_menu_v_dir = 0
@@ -184,7 +185,7 @@ func _process(delta: float) -> void:
 		_menu_v_dir = v_dir
 		_menu_v_timer = MENU_DAS
 	else:
-		_menu_v_timer -= delta
+		_menu_v_timer -= real_delta
 		if _menu_v_timer <= 0.0:
 			_menu_v_timer = MENU_ARR
 			_step_menu_focus(focus_owner, SIDE_BOTTOM if v_dir > 0 else SIDE_TOP)
@@ -211,7 +212,7 @@ func _process(delta: float) -> void:
 		_menu_h_dir = h_dir
 		_menu_h_timer = MENU_DAS
 	else:
-		_menu_h_timer -= delta
+		_menu_h_timer -= real_delta
 		if _menu_h_timer <= 0.0:
 			_menu_h_timer = MENU_ARR
 			_step_menu_focus(focus_owner, SIDE_RIGHT if h_dir > 0 else SIDE_LEFT)

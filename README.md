@@ -27,6 +27,7 @@ Match 4 or more capsules and viruses of the same color horizontally or verticall
 ## Features
 
 - **Per-Mode Progress & Best Scores** — Unlockable mode progression, `NEW` / `CLEARED` status badges, `Continue` card, and per-mode high-score tracking (`user://save.cfg`).
+- **vs CPU (Best of 5)** — Split-screen dual-bottle battles across escalating rounds (`Levels 5 / 8 / 11 / 14 / 17`) in any unlocked mode against `Chill`, `Normal`, or `Hyper` AI, with garbage-drop freefall attacks and Fever meter parity.
 
 - **Fever Meter & Antibody Orb** — Virus clears, chains, and multi-line combos heat the meter (`2×` score at `≥50%`, graduated drop speedup, level-scaled Fever gain). Hit `100%` to earn a single-cell Antibody Orb that clears every cell of the color it touches (target priority: `down → up → left → right`)—or whiffs on empty space.
 - **Eliminated-Color Purge** — Once all viruses of a color are eradicated, leftover pills of that color are cleared from the bottle and new capsules stop spawning that color so you never get stuck in an unsolvable board.
@@ -93,6 +94,9 @@ Pushes to `main` (ignoring `README.md` and `TODO.md`) trigger [`.github/workflow
 - `scenes/splash.tscn` & `scripts/splash.gd` — Title screen with rotating hero capsule and menu
 - `scripts/splash_viruses.gd` — Live parallax darkfield microscopy specimens on the title screen
 - `scenes/main.tscn` & `scripts/main.gd` — Main game layout, HUD, clipboard reparenting, separable frosted blur + focus breathing, pause/settings/tracklist/controls/debug overlays
+- `scenes/vs_cpu.tscn` & `scripts/vs_cpu.gd` — Split-screen Best-of-5 vs CPU match scene, dual HUDs, pause/debug overlays, and directional round/match results
+- `scripts/cpu_player.gd` — Heuristic CPU opponent AI (`Chill`, `Normal`, `Hyper` with 2-ply lookahead, Cluster Purge flood-fill, and Strain Swap color-cycle search)
+- `tools/sim_cpu.tscn`, `tools/sim_cpu.gd`, & `tools/cpu_benchmark.md` — Parallel headless CPU simulation runner and BO5/multi-mode baseline benchmarks
 - `scenes/victory.tscn` & `scripts/victory.gd` — Level 20 Lab Cleared celebration, run summary card, and mode unlock notice
 - `scripts/board.gd` — Core game loop, matching, cascades, eliminated-color purge, Fever Meter, Antibody Orb, pre-charged DAS/ARR, spin kicks, panic prediction, overflow fill, and per-level 48-frame virus flipbook baker
 - `scripts/game_constants.gd` — Grid dimensions, palette, timings, level curves, save persistence (`user://save.cfg`), and shared capsule rendering helpers

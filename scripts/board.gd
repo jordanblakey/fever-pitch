@@ -17,6 +17,17 @@ signal strain_resurrected(color_idx: int)
 signal next_antibody_changed(is_antibody: bool)
 ## Emitted whenever a level is initialized so the HUD can flash the level banner.
 signal level_started(level: int)
+## Emitted in VS mode when a 2+ combo/cascade/Antibody clear sends garbage to the opponent.
+signal attack_sent(amount: int)
+## Emitted when pending incoming garbage count changes.
+signal garbage_changed(pending: int)
+
+@export var accept_local_input: bool = true
+@export var is_versus_board: bool = false
+var pending_garbage: int = 0
+var _garbage_cascading: bool = false
+var _cpu_soft_drop: bool = false
+var capsule_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## Board grid indexed as grid[row][col].
 ## Each cell is a Dictionary: {kind, color, pair_id}.
@@ -167,6 +178,9 @@ func _ready() -> void:
 func start_new_game(start_level: int = 1, keep_strains: bool = false, starting_score: int = 0) -> void:
 	debug_slow_fall = false
 	debug_spin_case = ""
+	pending_garbage = 0
+	_garbage_cascading = false
+	_cpu_soft_drop = false
 	level = clampi(start_level, 1, 20)
 	level_start_score = maxi(0, starting_score)
 	score = level_start_score
@@ -178,6 +192,21 @@ func start_new_game(start_level: int = 1, keep_strains: bool = false, starting_s
 	action_lines.clear()
 	clearing_cells.clear()
 	_setup_level(level, keep_strains)
+
+
+func start_versus_round(target_level: int, match_seed: int, starting_score: int = 0) -> void:
+	is_versus_board = true
+	pending_garbage = 0
+	_garbage_cascading = false
+	_cpu_soft_drop = false
+	move_dir = 0
+	_stick_move_dir = 0
+	das_timer = 0.0
+	arr_timer = 0.0
+	rng.seed = match_seed
+	capsule_rng.seed = match_seed + 1013
+	garbage_changed.emit(0)
+	start_new_game(target_level, false, starting_score)
 
 
 func start_next_level() -> void:
@@ -229,7 +258,8 @@ func _setup_level(target_level: int, keep_strains: bool = false) -> void:
 	_roll_next_capsule()
 	_spawn_capsule()
 	_emit_stats()
-	MenuSfx.play_level_start()
+	if not is_versus_board or accept_local_input:
+		MenuSfx.play_level_start()
 	level_started.emit(target_level)
 	queue_redraw()
 
@@ -407,28 +437,30 @@ func _would_create_run(r: int, c: int, color: int, run_len: int) -> bool:
 	return count_v >= run_len
 
 
-func _pick_live_color() -> int:
+func _pick_live_color(use_rng: RandomNumberGenerator = null) -> int:
+	var r_src: RandomNumberGenerator = use_rng if use_rng != null else rng
 	var num_colors: int = GameConstants.get_active_color_count()
 	var live: Array[int] = []
 	for c in range(num_colors):
 		if c < eradicated_colors.size() and not eradicated_colors[c]:
 			live.append(c)
 	if live.is_empty():
-		return rng.randi_range(0, num_colors - 1)
-	return live[rng.randi_range(0, live.size() - 1)]
+		return r_src.randi_range(0, num_colors - 1)
+	return live[r_src.randi_range(0, live.size() - 1)]
 
 
 func _roll_next_capsule() -> void:
-	next_color_a = _pick_live_color()
-	next_color_b = _pick_live_color()
+	var r_src: RandomNumberGenerator = capsule_rng if is_versus_board else rng
+	next_color_a = _pick_live_color(r_src)
+	next_color_b = _pick_live_color(r_src)
 	if GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
-		if rng.randi_range(0, 1) == 0:
+		if r_src.randi_range(0, 1) == 0:
 			next_color_c = next_color_b
 		else:
 			next_color_c = next_color_b
 			next_color_b = next_color_a
 	else:
-		next_color_c = _pick_live_color()
+		next_color_c = _pick_live_color(r_src)
 	next_capsule_changed.emit(next_color_a, next_color_b, next_color_c)
 	next_antibody_changed.emit(next_is_antibody)
 
@@ -484,7 +516,60 @@ func _trigger_dividing_mitosis() -> void:
 	_emit_stats()
 
 
+func receive_garbage(amount: int) -> void:
+	if amount <= 0:
+		return
+	pending_garbage = mini(8, pending_garbage + amount)
+	garbage_changed.emit(pending_garbage)
+
+
+func _apply_pending_garbage() -> bool:
+	if pending_garbage <= 0:
+		return true
+	var drop_count: int = mini(pending_garbage, 4)
+	pending_garbage -= drop_count
+	garbage_changed.emit(pending_garbage)
+	var cols_order: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
+	for i in range(cols_order.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = cols_order[i]
+		cols_order[i] = cols_order[j]
+		cols_order[j] = tmp
+	var overflowed: bool = false
+	for i in range(drop_count):
+		var col: int = cols_order[i]
+		if grid[0][col]["kind"] != GameConstants.CellKind.EMPTY:
+			overflowed = true
+			continue
+		var g_col: int = _pick_live_color()
+		grid[0][col] = {
+			"kind": GameConstants.CellKind.SINGLE,
+			"color": g_col,
+			"pair_id": 0,
+		}
+	popups.append({
+		"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.16),
+		"text": "GARBAGE x%d!" % drop_count,
+		"life": 0.9,
+		"max_life": 0.9,
+		"color": Color(1.0, 0.45, 0.52),
+	})
+	_panic_dirty = true
+	if overflowed:
+		MenuSfx.play_lock()
+		shake_strength = maxf(shake_strength, 4.0)
+		_set_state(GameConstants.State.GAME_OVER)
+		return false
+	_garbage_cascading = true
+	state_timer = 0.0
+	_set_state(GameConstants.State.CASCADING)
+	return false
+
+
 func _spawn_capsule() -> void:
+	if is_versus_board and pending_garbage > 0:
+		if not _apply_pending_garbage():
+			return
 	if GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
 		if _rising_first_throw:
 			_rising_first_throw = false
@@ -628,7 +713,8 @@ func _process(delta: float) -> void:
 				_finish_clear()
 		GameConstants.State.CASCADING:
 			state_timer += delta
-			if state_timer >= GameConstants.CASCADE_INTERVAL:
+			var cascade_step: float = 0.045 if _garbage_cascading else GameConstants.CASCADE_INTERVAL
+			if state_timer >= cascade_step:
 				state_timer = 0.0
 				_step_cascade()
 
@@ -636,7 +722,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not accept_local_input:
+		return
 	if event.is_action_pressed("pause"):
+		if is_versus_board:
+			return
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
@@ -711,29 +801,30 @@ func _set_move_dir(dir: int) -> void:
 
 
 func _process_falling(delta: float) -> void:
-	# Sanity check against currently held input so a dropped release event (e.g. window
-	# focus loss or state transition) can never leave move_dir stuck at ARR speed.
-	if move_dir == -1 and not Input.is_action_pressed("move_left") and _stick_move_dir != -1:
-		move_dir = 0
-		das_timer = 0.0
-		arr_timer = 0.0
-	elif move_dir == 1 and not Input.is_action_pressed("move_right") and _stick_move_dir != 1:
-		move_dir = 0
-		das_timer = 0.0
-		arr_timer = 0.0
+	if accept_local_input:
+		# Sanity check against currently held input so a dropped release event (e.g. window
+		# focus loss or state transition) can never leave move_dir stuck at ARR speed.
+		if move_dir == -1 and not Input.is_action_pressed("move_left") and _stick_move_dir != -1:
+			move_dir = 0
+			das_timer = 0.0
+			arr_timer = 0.0
+		elif move_dir == 1 and not Input.is_action_pressed("move_right") and _stick_move_dir != 1:
+			move_dir = 0
+			das_timer = 0.0
+			arr_timer = 0.0
 
-	# Handle horizontal hold (DAS/ARR).
-	if move_dir != 0:
-		das_timer += delta
-		if das_timer >= GameConstants.DAS_DELAY:
-			arr_timer += delta
-			while arr_timer >= GameConstants.ARR_INTERVAL:
-				arr_timer -= GameConstants.ARR_INTERVAL
-				if not _try_move(move_dir, 0):
-					break
+		# Handle horizontal hold (DAS/ARR).
+		if move_dir != 0:
+			das_timer += delta
+			if das_timer >= GameConstants.DAS_DELAY:
+				arr_timer += delta
+				while arr_timer >= GameConstants.ARR_INTERVAL:
+					arr_timer -= GameConstants.ARR_INTERVAL
+					if not _try_move(move_dir, 0):
+						break
 
 	# Gravity / soft drop.
-	var soft: bool = Input.is_action_pressed("soft_drop")
+	var soft: bool = Input.is_action_pressed("soft_drop") if accept_local_input else _cpu_soft_drop
 	var interval: float = GameConstants.SOFT_DROP_INTERVAL if soft else (1.8 if debug_slow_fall else GameConstants.get_fall_interval(level))
 	# Graduated fever speedup: ramps smoothly from 1.0x at 0% up to ~1.92x speed at 100%!
 	if not soft and not debug_slow_fall and fever > 0.0:
@@ -1261,6 +1352,8 @@ func _finish_clear() -> void:
 		viruses_left = maxi(0, viruses_left - cleared_viruses)
 		MenuSfx.play_virus_pop()
 
+	var was_antibody_clear: bool = antibody_clearing
+	var attack_lines: int = last_match_lines
 	score += points
 	if antibody_clearing:
 		# Antibody clears never refill the Fever Meter — reset cleanly to 0!
@@ -1303,6 +1396,24 @@ func _finish_clear() -> void:
 					"max_life": 1.15,
 					"color": Color(1.0, 0.94, 0.52),
 				})
+
+	if is_versus_board and clearing_cells.size() > 0:
+		var attack: int = 0
+		if chain_count >= 2:
+			attack += chain_count
+		if attack_lines >= 2:
+			attack += attack_lines - 1
+		if was_antibody_clear:
+			attack += clampi(int(clearing_cells.size() / 4), 2, 4)
+		if attack > 0:
+			attack_sent.emit(attack)
+			popups.append({
+				"pos": _board_origin() + Vector2(GameConstants.COLS * GameConstants.CELL_SIZE * 0.5, GameConstants.ROWS * GameConstants.CELL_SIZE * 0.20),
+				"text": "ATTACK x%d!" % attack,
+				"life": 0.95,
+				"max_life": 0.95,
+				"color": Color(0.45, 0.95, 1.0),
+			})
 
 	_check_eradicated_strains()
 
@@ -1369,6 +1480,10 @@ func _step_cascade() -> void:
 					moved_any = true
 
 	if not moved_any:
+		if _garbage_cascading:
+			_garbage_cascading = false
+			MenuSfx.play_lock()
+			shake_strength = maxf(shake_strength, 4.0)
 		_check_matches_or_spawn()
 
 
@@ -1485,6 +1600,8 @@ func _set_state(new_state: GameConstants.State) -> void:
 
 
 func _sync_held_input_on_fall_start() -> void:
+	if not accept_local_input:
+		return
 	var held_dir: int = _stick_move_dir
 	if held_dir == 0:
 		var left: bool = Input.is_action_pressed("move_left")
@@ -2409,3 +2526,48 @@ func _draw_popups() -> void:
 		var draw_pos: Vector2 = pop["pos"] - Vector2(text_size.x * 0.5, 0.0)
 		draw_string(font, draw_pos + Vector2(1.5, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, 0.65 * t))
 		draw_string(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col)
+
+
+## Virtual input & read-only query API for CpuPlayer.
+func cpu_move_left() -> bool:
+	if state != GameConstants.State.FALLING:
+		return false
+	return _try_move(-1, 0)
+
+
+func cpu_move_right() -> bool:
+	if state != GameConstants.State.FALLING:
+		return false
+	return _try_move(1, 0)
+
+
+func cpu_rotate_cw() -> void:
+	if state == GameConstants.State.FALLING:
+		_try_rotate(1)
+
+
+func cpu_rotate_ccw() -> void:
+	if state == GameConstants.State.FALLING:
+		_try_rotate(-1)
+
+
+func cpu_set_soft_drop(enabled: bool) -> void:
+	_cpu_soft_drop = enabled
+
+
+func cpu_hard_drop() -> void:
+	if state == GameConstants.State.FALLING:
+		_cpu_soft_drop = false
+		_hard_drop()
+
+
+func can_place_at(col: int, row: int, rot: int) -> bool:
+	return _can_place(col, row, rot)
+
+
+func get_capsule_cells_for(col: int, row: int, rot: int) -> Array[Vector2i]:
+	return _get_capsule_cells(col, row, rot)
+
+
+func get_antibody_target_for(cells: Array[Vector2i]) -> int:
+	return _get_antibody_target_color(cells)

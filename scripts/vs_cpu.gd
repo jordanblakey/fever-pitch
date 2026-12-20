@@ -1,0 +1,734 @@
+extends Control
+
+const ROUND_LEVELS: Array[int] = [5, 8, 11, 14, 17]
+const WINS_NEEDED: int = 3
+const CpuPlayerScript = preload("res://scripts/cpu_player.gd")
+const MiniMusicPlayerScript = preload("res://scripts/mini_music_player.gd")
+
+var pattern_bg: Control
+var player_board: Board
+var cpu_board: Board
+var p1_ai: Node
+var cpu_ai: Node
+var _autopilot: bool = false
+var _mini_player: Control
+
+var p1_next: NextPreview
+var p1_fever_bar: ProgressBar
+var p1_fever_bg: StyleBoxFlat
+var p1_fever_fill: StyleBoxFlat
+var p1_target_fever: float = 0.0
+var p1_displayed_fever: float = 0.0
+var p1_virus_lbl: Label
+var p1_score_lbl: Label
+var p1_garbage_lbl: Label
+var p1_pips: Array[Control] = []
+
+var cpu_next: NextPreview
+var cpu_fever_bar: ProgressBar
+var cpu_fever_bg: StyleBoxFlat
+var cpu_fever_fill: StyleBoxFlat
+var cpu_target_fever: float = 0.0
+var cpu_displayed_fever: float = 0.0
+var cpu_virus_lbl: Label
+var cpu_score_lbl: Label
+var cpu_garbage_lbl: Label
+var cpu_pips: Array[Control] = []
+
+var round_lbl: Label
+var round_sub_lbl: Label
+
+var overlay: ColorRect
+var overlay_card_sb: StyleBoxFlat
+var overlay_left_arrow: Control
+var overlay_right_arrow: Control
+var overlay_title: Label
+var overlay_sub: Label
+var primary_btn: Button
+var secondary_btn: Button
+var menu_btn: Button
+var debug_btn: Button
+var pause_vbox: VBoxContainer
+var debug_vbox: VBoxContainer
+var debug_autopilot_btn: Button
+var debug_speed_btn: Button
+var _sim_speed: float = 1.0
+var debug_back_btn: Button
+
+var round_idx: int = 0
+var p1_wins: int = 0
+var cpu_wins: int = 0
+var round_active: bool = false
+var match_over: bool = false
+var paused: bool = false
+var current_state: GameConstants.State = GameConstants.State.FALLING
+var _anim_time: float = 0.0
+
+
+func _ready() -> void:
+	if GameConstants.run_mode >= GameConstants.unlocked_modes or GameConstants.run_mode < 0:
+		GameConstants.run_mode = GameConstants.RunMode.STANDARD
+	GameConstants.is_vs_cpu = true
+	if GameConstants.is_debug_menu_enabled():
+		_autopilot = GameConstants.debug_autopilot
+		_sim_speed = GameConstants.debug_sim_speed
+		Engine.time_scale = _sim_speed
+	_build_ui()
+	MenuSfx.hook_buttons(self)
+	MusicManager.play_gameplay_music()
+	_start_round(0)
+
+
+func _process(delta: float) -> void:
+	_anim_time += delta
+	for i in range(mini(p1_wins, p1_pips.size())):
+		p1_pips[i].queue_redraw()
+	for i in range(mini(cpu_wins, cpu_pips.size())):
+		cpu_pips[i].queue_redraw()
+
+	var p1_speed: float = 7.5 if p1_target_fever > p1_displayed_fever else 4.5
+	p1_displayed_fever = lerpf(p1_displayed_fever, p1_target_fever, clampf(delta * p1_speed, 0.0, 1.0))
+	if absf(p1_target_fever - p1_displayed_fever) < 0.05:
+		p1_displayed_fever = p1_target_fever
+	GameConstants.apply_fever_bar_visuals(p1_fever_bar, p1_displayed_fever, _anim_time, p1_fever_bg, p1_fever_fill)
+
+	var cpu_speed: float = 7.5 if cpu_target_fever > cpu_displayed_fever else 4.5
+	cpu_displayed_fever = lerpf(cpu_displayed_fever, cpu_target_fever, clampf(delta * cpu_speed, 0.0, 1.0))
+	if absf(cpu_target_fever - cpu_displayed_fever) < 0.05:
+		cpu_displayed_fever = cpu_target_fever
+	GameConstants.apply_fever_bar_visuals(cpu_fever_bar, cpu_displayed_fever, _anim_time, cpu_fever_bg, cpu_fever_fill)
+
+
+func _build_ui() -> void:
+	pattern_bg = Control.new()
+	pattern_bg.set_script(load("res://scripts/pattern_bg.gd"))
+	pattern_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pattern_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pattern_bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	add_child(margin)
+
+	var hbox := HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 14)
+	margin.add_child(hbox)
+
+	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
+
+	# Left HUD (Player)
+	var p1_panel := _make_side_hud("YOU", Color(0.28, 0.92, 0.88), bold_font, true)
+	hbox.add_child(p1_panel["card"])
+	p1_pips = p1_panel["pips"]
+	p1_next = p1_panel["next"]
+	p1_fever_bar = p1_panel["fever"]
+	p1_fever_bg = p1_panel["fever_bg"]
+	p1_fever_fill = p1_panel["fever_fill"]
+	p1_virus_lbl = p1_panel["viruses"]
+	p1_score_lbl = p1_panel["score"]
+	p1_garbage_lbl = p1_panel["garbage"]
+
+	# Player Bottle
+	var p1_wrap := Control.new()
+	p1_wrap.custom_minimum_size = Vector2(338, 656)
+	p1_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(p1_wrap)
+
+	player_board = Board.new()
+	player_board.accept_local_input = true
+	player_board.is_versus_board = true
+	player_board.scale = Vector2(0.94, 0.94)
+	p1_wrap.add_child(player_board)
+
+	# Center Match Banner
+	var center_col := VBoxContainer.new()
+	center_col.custom_minimum_size = Vector2(116, 0)
+	center_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_col.add_theme_constant_override("separation", 8)
+	hbox.add_child(center_col)
+
+	var vs_lbl := Label.new()
+	vs_lbl.text = "VS"
+	vs_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vs_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	if bold_font != null:
+		vs_lbl.add_theme_font_override("font", bold_font)
+	vs_lbl.add_theme_font_size_override("font_size", 32)
+	center_col.add_child(vs_lbl)
+
+	round_lbl = Label.new()
+	round_lbl.text = "ROUND 1"
+	round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if bold_font != null:
+		round_lbl.add_theme_font_override("font", bold_font)
+	round_lbl.add_theme_font_size_override("font_size", 16)
+	center_col.add_child(round_lbl)
+
+	round_sub_lbl = Label.new()
+	round_sub_lbl.text = "Best of 5\nLevel 5\nStandard"
+	round_sub_lbl.custom_minimum_size.x = 116
+	round_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	round_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_sub_lbl.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	round_sub_lbl.add_theme_font_size_override("font_size", 12)
+	center_col.add_child(round_sub_lbl)
+
+	# CPU Bottle
+	var cpu_wrap := Control.new()
+	cpu_wrap.custom_minimum_size = Vector2(338, 656)
+	cpu_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(cpu_wrap)
+
+	cpu_board = Board.new()
+	cpu_board.accept_local_input = false
+	cpu_board.is_versus_board = true
+	cpu_board.scale = Vector2(0.94, 0.94)
+	cpu_wrap.add_child(cpu_board)
+
+	cpu_ai = CpuPlayerScript.new()
+	cpu_ai.board = cpu_board
+	cpu_ai.difficulty = GameConstants.cpu_difficulty
+	add_child(cpu_ai)
+
+	p1_ai = CpuPlayerScript.new()
+	p1_ai.board = player_board
+	p1_ai.difficulty = GameConstants.cpu_difficulty
+	p1_ai.set_process(_autopilot)
+	add_child(p1_ai)
+	player_board.accept_local_input = not _autopilot
+
+	# Right HUD (CPU)
+	var cpu_title: String = "CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
+	var cpu_panel := _make_side_hud(cpu_title, Color(1.0, 0.48, 0.56), bold_font, false)
+	hbox.add_child(cpu_panel["card"])
+	cpu_pips = cpu_panel["pips"]
+	cpu_next = cpu_panel["next"]
+	cpu_fever_bar = cpu_panel["fever"]
+	cpu_fever_bg = cpu_panel["fever_bg"]
+	cpu_fever_fill = cpu_panel["fever_fill"]
+	cpu_virus_lbl = cpu_panel["viruses"]
+	cpu_score_lbl = cpu_panel["score"]
+	cpu_garbage_lbl = cpu_panel["garbage"]
+
+	# Wire board signals
+	player_board.stats_changed.connect(_on_p1_stats)
+	player_board.next_capsule_changed.connect(func(a: int, b: int, c: int) -> void: p1_next.set_capsule(a, b, c))
+	player_board.next_antibody_changed.connect(func(en: bool) -> void: p1_next.set_antibody(en))
+	player_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(p1_garbage_lbl, g))
+	player_board.attack_sent.connect(cpu_board.receive_garbage)
+	player_board.state_changed.connect(_on_p1_state)
+
+	cpu_board.stats_changed.connect(_on_cpu_stats)
+	cpu_board.next_capsule_changed.connect(func(a: int, b: int, c: int) -> void: cpu_next.set_capsule(a, b, c))
+	cpu_board.next_antibody_changed.connect(func(en: bool) -> void: cpu_next.set_antibody(en))
+	cpu_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(cpu_garbage_lbl, g))
+	cpu_board.attack_sent.connect(player_board.receive_garbage)
+	cpu_board.state_changed.connect(_on_cpu_state)
+
+	_build_overlay(bold_font)
+	_mini_player = MiniMusicPlayerScript.new()
+	add_child(_mini_player)
+
+
+func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: bool) -> Dictionary:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(186, 0)
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.08, 0.20, 0.90)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.45)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(18)
+	card.add_theme_stylebox_override("panel", sb)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 16)
+	m.add_theme_constant_override("margin_right", 16)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	m.add_child(v)
+
+	var title_lbl := Label.new()
+	title_lbl.text = title_text
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_color_override("font_color", accent)
+	if bold_font != null:
+		title_lbl.add_theme_font_override("font", bold_font)
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	v.add_child(title_lbl)
+
+	var pips_row := HBoxContainer.new()
+	pips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pips_row.add_theme_constant_override("separation", 6)
+	v.add_child(pips_row)
+
+	var pips_arr: Array[Control] = []
+	for pi in range(WINS_NEEDED):
+		var pip := Control.new()
+		pip.custom_minimum_size = Vector2(28, 28)
+		pip.draw.connect(_draw_antibody_pip.bind(pip, pi, is_p1))
+		pips_row.add_child(pip)
+		pips_arr.append(pip)
+
+	var next_lbl := Label.new()
+	next_lbl.text = "NEXT"
+	next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	next_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
+	next_lbl.add_theme_font_size_override("font_size", 12)
+	v.add_child(next_lbl)
+
+	var next_prev := NextPreview.new()
+	next_prev.custom_minimum_size = Vector2(0, 56)
+	v.add_child(next_prev)
+
+	var f_lbl := Label.new()
+	f_lbl.text = "FEVER"
+	f_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
+	f_lbl.add_theme_font_size_override("font_size", 12)
+	v.add_child(f_lbl)
+
+	var f_bar := ProgressBar.new()
+	f_bar.custom_minimum_size = Vector2(0, 18)
+	f_bar.show_percentage = false
+	var f_styles: Dictionary = GameConstants.setup_fever_bar_styles(f_bar, 8, 2)
+	GameConstants.apply_fever_bar_visuals(f_bar, 0.0, 0.0, f_styles["bg"], f_styles["fill"])
+	v.add_child(f_bar)
+
+	var v_cap := Label.new()
+	v_cap.text = "VIRUSES"
+	v_cap.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
+	v_cap.add_theme_font_size_override("font_size", 12)
+	v.add_child(v_cap)
+
+	var v_val := Label.new()
+	v_val.text = "0"
+	if bold_font != null:
+		v_val.add_theme_font_override("font", bold_font)
+	v_val.add_theme_font_size_override("font_size", 24)
+	v.add_child(v_val)
+
+	var s_cap := Label.new()
+	s_cap.text = "SCORE"
+	s_cap.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
+	s_cap.add_theme_font_size_override("font_size", 12)
+	v.add_child(s_cap)
+
+	var s_val := Label.new()
+	s_val.text = "0"
+	if bold_font != null:
+		s_val.add_theme_font_override("font", bold_font)
+	s_val.add_theme_font_size_override("font_size", 22)
+	v.add_child(s_val)
+
+	var g_lbl := Label.new()
+	g_lbl.text = ""
+	g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.52))
+	if bold_font != null:
+		g_lbl.add_theme_font_override("font", bold_font)
+	g_lbl.add_theme_font_size_override("font_size", 13)
+	v.add_child(g_lbl)
+
+	return {
+		"card": card,
+		"pips": pips_arr,
+		"next": next_prev,
+		"fever": f_bar,
+		"fever_bg": f_styles["bg"],
+		"fever_fill": f_styles["fill"],
+		"viruses": v_val,
+		"score": s_val,
+		"garbage": g_lbl,
+	}
+
+
+func _build_overlay(bold_font: Font) -> void:
+	overlay = ColorRect.new()
+	overlay.name = "Overlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.04, 0.03, 0.09, 0.78)
+	overlay.visible = false
+	add_child(overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(380, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.09, 0.22, 0.96)
+	sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(24)
+	card.add_theme_stylebox_override("panel", sb)
+	overlay_card_sb = sb
+	center.add_child(card)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 28)
+	m.add_theme_constant_override("margin_right", 28)
+	m.add_theme_constant_override("margin_top", 24)
+	m.add_theme_constant_override("margin_bottom", 24)
+	card.add_child(m)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	m.add_child(v)
+
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", 12)
+	v.add_child(title_row)
+
+	overlay_left_arrow = _make_dir_arrow(-1, Color(0.28, 0.92, 0.88))
+	overlay_left_arrow.visible = false
+	title_row.add_child(overlay_left_arrow)
+
+	overlay_title = Label.new()
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	if bold_font != null:
+		overlay_title.add_theme_font_override("font", bold_font)
+	overlay_title.add_theme_font_size_override("font_size", 28)
+	title_row.add_child(overlay_title)
+
+	overlay_right_arrow = _make_dir_arrow(1, Color(1.0, 0.45, 0.58))
+	overlay_right_arrow.visible = false
+	title_row.add_child(overlay_right_arrow)
+
+	overlay_sub = Label.new()
+	overlay_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_sub.add_theme_font_size_override("font_size", 15)
+	v.add_child(overlay_sub)
+
+	pause_vbox = VBoxContainer.new()
+	pause_vbox.add_theme_constant_override("separation", 10)
+	v.add_child(pause_vbox)
+
+	primary_btn = Button.new()
+	primary_btn.custom_minimum_size.y = 46
+	primary_btn.pressed.connect(_on_primary_pressed)
+	pause_vbox.add_child(primary_btn)
+
+	secondary_btn = Button.new()
+	secondary_btn.custom_minimum_size.y = 44
+	secondary_btn.pressed.connect(_on_secondary_pressed)
+	pause_vbox.add_child(secondary_btn)
+
+	debug_btn = Button.new()
+	debug_btn.text = "Debug"
+	debug_btn.custom_minimum_size.y = 44
+	debug_btn.visible = GameConstants.is_debug_menu_enabled()
+	debug_btn.pressed.connect(_open_debug_menu)
+	pause_vbox.add_child(debug_btn)
+
+	menu_btn = Button.new()
+	menu_btn.text = "Main Menu"
+	menu_btn.custom_minimum_size.y = 44
+	menu_btn.pressed.connect(_on_menu_pressed)
+	pause_vbox.add_child(menu_btn)
+
+	debug_vbox = VBoxContainer.new()
+	debug_vbox.add_theme_constant_override("separation", 8)
+	debug_vbox.visible = false
+	v.add_child(debug_vbox)
+
+	var make_dbg_btn := func(label: String, fn: Callable) -> Button:
+		var b := Button.new()
+		b.text = label
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 38
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(fn)
+		return b
+
+	var add_dbg_row := func(left_b: Button, right_b: Button) -> HBoxContainer:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(left_b)
+		row.add_child(right_b)
+		debug_vbox.add_child(row)
+		return row
+
+	var win_b: Button = make_dbg_btn.call("Win Round", func() -> void: _toggle_pause(); player_board.debug_clear_all_viruses())
+	var lose_b: Button = make_dbg_btn.call("Lose Round", func() -> void: _toggle_pause(); player_board.debug_trigger_game_over())
+	add_dbg_row.call(win_b, lose_b)
+
+	var g_cpu_b: Button = make_dbg_btn.call("Garbage x3 -> CPU", func() -> void: cpu_board.receive_garbage(3))
+	var g_you_b: Button = make_dbg_btn.call("Garbage x3 -> You", func() -> void: player_board.receive_garbage(3))
+	add_dbg_row.call(g_cpu_b, g_you_b)
+
+	var fever_b: Button = make_dbg_btn.call("Player Fever 100%", func() -> void: player_board.debug_set_fever(100.0))
+	debug_vbox.add_child(fever_b)
+
+	debug_autopilot_btn = make_dbg_btn.call("Autopilot: %s" % ("ON" if _autopilot else "OFF"), _on_toggle_autopilot)
+	debug_speed_btn = make_dbg_btn.call("Speed: %dx" % int(_sim_speed), _on_cycle_speed)
+	add_dbg_row.call(debug_autopilot_btn, debug_speed_btn)
+
+	debug_back_btn = Button.new()
+	debug_back_btn.text = "Back"
+	debug_back_btn.custom_minimum_size.y = 40
+	debug_back_btn.pressed.connect(_close_debug_menu)
+	debug_vbox.add_child(debug_back_btn)
+
+
+func _start_round(idx: int) -> void:
+	round_idx = idx
+	round_active = true
+	match_over = false
+	paused = false
+	current_state = GameConstants.State.FALLING
+	overlay.visible = false
+	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
+	var match_seed: int = int(Time.get_ticks_usec()) ^ (idx * 7919)
+	round_lbl.text = "ROUND %d" % (idx + 1)
+	round_sub_lbl.text = "Best of 5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
+	pattern_bg.set_level(lvl)
+	_refresh_pips()
+
+	var p1_score: int = player_board.score if idx > 0 else 0
+	var cpu_score: int = cpu_board.score if idx > 0 else 0
+	player_board.set_process(true)
+	cpu_board.set_process(true)
+	p1_ai.set_process(_autopilot)
+	cpu_ai.set_process(true)
+	p1_ai.reset_plan()
+	cpu_ai.reset_plan()
+	player_board.start_versus_round(lvl, match_seed, p1_score)
+	cpu_board.start_versus_round(lvl, match_seed, cpu_score)
+
+
+func _draw_antibody_pip(ctrl: Control, slot_idx: int, is_p1: bool) -> void:
+	var won: bool = (p1_wins if is_p1 else cpu_wins) > slot_idx
+	var c: Vector2 = ctrl.size * 0.5
+	var r: float = 8.5
+	if won:
+		GameConstants.draw_antibody_orb(ctrl, c, r, 1.0, _anim_time)
+	else:
+		var e_col := Color(0.32, 0.38, 0.52, 1.0)
+		ctrl.draw_arc(c, r * 0.92, 0.0, TAU, 24, e_col, 1.6, true)
+		var ey_col := Color(0.28, 0.33, 0.46, 1.0)
+		ctrl.draw_line(c + Vector2(0.0, 3.6), c, ey_col, 1.4, true)
+		ctrl.draw_line(c, c + Vector2(-3.0, -3.0), ey_col, 1.4, true)
+		ctrl.draw_line(c, c + Vector2(3.0, -3.0), ey_col, 1.4, true)
+
+
+func _refresh_pips() -> void:
+	for pip in p1_pips:
+		pip.queue_redraw()
+	for pip in cpu_pips:
+		pip.queue_redraw()
+
+
+func _update_garbage_lbl(lbl: Label, g: int) -> void:
+	lbl.text = ("INCOMING x%d" % g) if g > 0 else ""
+
+
+func _on_p1_stats(s: int, _l: int, v: int, f: float, _c: int) -> void:
+	p1_score_lbl.text = "%d" % s
+	p1_virus_lbl.text = "%d" % v
+	p1_target_fever = clampf(f, 0.0, 100.0)
+
+
+func _on_cpu_stats(s: int, _l: int, v: int, f: float, _c: int) -> void:
+	cpu_score_lbl.text = "%d" % s
+	cpu_virus_lbl.text = "%d" % v
+	cpu_target_fever = clampf(f, 0.0, 100.0)
+
+
+func _on_p1_state(new_state: GameConstants.State) -> void:
+	if not round_active:
+		return
+	if new_state == GameConstants.State.STAGE_CLEAR:
+		_finish_round(true, "You cleared the bottle first!")
+	elif new_state == GameConstants.State.GAME_OVER:
+		_finish_round(false, "Your bottle overflowed!")
+
+
+func _on_cpu_state(new_state: GameConstants.State) -> void:
+	if not round_active:
+		return
+	if new_state == GameConstants.State.STAGE_CLEAR:
+		_finish_round(false, "CPU cleared the bottle first!")
+	elif new_state == GameConstants.State.GAME_OVER:
+		_finish_round(true, "CPU bottle overflowed!")
+
+
+func _finish_round(player_won: bool, reason: String) -> void:
+	round_active = false
+	current_state = GameConstants.State.STAGE_CLEAR if player_won else GameConstants.State.GAME_OVER
+	player_board.set_process(false)
+	cpu_board.set_process(false)
+	if player_won:
+		p1_wins += 1
+		MenuSfx.play_stage_clear()
+	else:
+		cpu_wins += 1
+		MenuSfx.play_game_over()
+	_refresh_pips()
+
+	match_over = (p1_wins >= WINS_NEEDED or cpu_wins >= WINS_NEEDED)
+	pause_vbox.visible = true
+	debug_vbox.visible = false
+	debug_btn.visible = false
+	overlay.visible = true
+	var p1_accent := Color(0.28, 0.92, 0.88)
+	var cpu_accent := Color(1.0, 0.45, 0.58)
+	var win_col: Color = p1_accent if player_won else cpu_accent
+	overlay_left_arrow.visible = player_won
+	overlay_right_arrow.visible = not player_won
+	overlay_title.add_theme_color_override("font_color", win_col)
+	if overlay_card_sb != null:
+		overlay_card_sb.border_color = Color(win_col.r, win_col.g, win_col.b, 0.85)
+	overlay_sub.text = reason
+	if match_over:
+		overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
+		primary_btn.text = "Rematch"
+		secondary_btn.visible = false
+	else:
+		overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
+		primary_btn.text = "Next Round (LVL %d)" % ROUND_LEVELS[mini(round_idx + 1, ROUND_LEVELS.size() - 1)]
+		secondary_btn.text = "Restart Match"
+		secondary_btn.visible = true
+	primary_btn.grab_focus()
+
+
+func _make_dir_arrow(dir: int, col: Color) -> Control:
+	var arrow := Control.new()
+	arrow.custom_minimum_size = Vector2(26, 26)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow.draw.connect(func() -> void:
+		var cy: float = arrow.size.y * 0.5
+		var tip_x: float = 4.0 if dir < 0 else arrow.size.x - 4.0
+		var tail_x: float = arrow.size.x - 3.0 if dir < 0 else 3.0
+		var neck_x: float = tip_x - float(dir) * 10.0
+		arrow.draw_line(Vector2(tail_x, cy), Vector2(neck_x, cy), col, 3.5, true)
+		arrow.draw_colored_polygon(PackedVector2Array([
+			Vector2(tip_x, cy),
+			Vector2(neck_x, cy - 7.5),
+			Vector2(neck_x, cy + 7.5),
+		]), col)
+	)
+	return arrow
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and round_active:
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_pause() -> void:
+	paused = not paused
+	current_state = GameConstants.State.PAUSED if paused else GameConstants.State.FALLING
+	player_board.set_process(not paused)
+	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
+	p1_ai.set_process(_autopilot and (not paused))
+	cpu_board.set_process(not paused)
+	cpu_ai.set_process(not paused)
+	overlay.visible = paused
+	if paused:
+		pause_vbox.visible = true
+		debug_vbox.visible = false
+		debug_btn.visible = GameConstants.is_debug_menu_enabled()
+		overlay_left_arrow.visible = false
+		overlay_right_arrow.visible = false
+		overlay_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+		if overlay_card_sb != null:
+			overlay_card_sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
+		overlay_title.text = "PAUSED"
+		overlay_sub.text = "Round %d" % (round_idx + 1)
+		primary_btn.text = "Resume"
+		secondary_btn.text = "Restart Match"
+		secondary_btn.visible = true
+		if _mini_player != null:
+			var mp_target: NodePath = _mini_player.get_focus_target().get_path()
+			for pbtn in [primary_btn, secondary_btn, debug_btn, menu_btn]:
+				pbtn.focus_neighbor_right = mp_target
+			_mini_player.set_return_focus(primary_btn)
+		primary_btn.grab_focus()
+
+
+func _on_toggle_autopilot() -> void:
+	_autopilot = not _autopilot
+	GameConstants.debug_autopilot = _autopilot
+	GameConstants.save_settings()
+	player_board.accept_local_input = not _autopilot
+	if _autopilot:
+		p1_ai.reset_plan()
+	else:
+		player_board.cpu_set_soft_drop(false)
+	p1_ai.set_process(_autopilot and (not paused))
+	debug_autopilot_btn.text = "Autopilot: %s" % ("ON" if _autopilot else "OFF")
+
+
+func _open_debug_menu() -> void:
+	pause_vbox.visible = false
+	debug_vbox.visible = true
+	overlay_title.text = "DEBUG"
+	overlay_sub.text = "Vs CPU QA tools"
+	if debug_vbox.get_child_count() > 0:
+		var first_row: Node = debug_vbox.get_child(0)
+		if first_row is HBoxContainer and first_row.get_child_count() > 0:
+			(first_row.get_child(0) as Control).grab_focus()
+		elif first_row is Control:
+			(first_row as Control).grab_focus()
+
+
+func _close_debug_menu() -> void:
+	debug_vbox.visible = false
+	pause_vbox.visible = true
+	overlay_title.text = "PAUSED"
+	overlay_sub.text = "Round %d" % (round_idx + 1)
+	debug_btn.grab_focus()
+
+
+func _on_primary_pressed() -> void:
+	if paused:
+		_toggle_pause()
+	elif match_over:
+		p1_wins = 0
+		cpu_wins = 0
+		_start_round(0)
+	else:
+		_start_round(round_idx + 1)
+
+
+func _on_secondary_pressed() -> void:
+	p1_wins = 0
+	cpu_wins = 0
+	_start_round(0)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+func _on_cycle_speed() -> void:
+	if is_equal_approx(_sim_speed, 1.0):
+		_sim_speed = 3.0
+	elif is_equal_approx(_sim_speed, 3.0):
+		_sim_speed = 10.0
+	else:
+		_sim_speed = 1.0
+	GameConstants.debug_sim_speed = _sim_speed
+	GameConstants.save_settings()
+	Engine.time_scale = _sim_speed
+	debug_speed_btn.text = "Speed: %dx" % int(_sim_speed)
+
+
+func _on_menu_pressed() -> void:
+	Engine.time_scale = 1.0
+	GameConstants.is_vs_cpu = false
+	get_tree().change_scene_to_file("res://scenes/splash.tscn")

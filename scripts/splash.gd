@@ -1,6 +1,7 @@
 extends Control
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
+const VS_CPU_SCENE_PATH: String = "res://scenes/vs_cpu.tscn"
 const FADE_IN_TIME: float = 0.35
 const HERO_ENTRY_DELAY: float = 0.95
 const HERO_ENTRY_TIME: float = 1.0
@@ -54,6 +55,9 @@ var _sparkle_tex: Texture2D = null
 var _new_game_card_styles: Array[Dictionary] = []
 var _new_game_halo_style: StyleBoxFlat = null
 var _is_mode_unplayed: bool = false
+var _vs_cpu_btn: Button = null
+var _vs_prev_btn: Button = null
+var _vs_next_btn: Button = null
 
 
 func _ready() -> void:
@@ -92,9 +96,68 @@ func _ready() -> void:
 	_setup_hero_trail()
 	hero_tex.visible = false
 	_build_confirm_overlay()
+	_setup_vs_cpu_menu()
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
 	MusicManager.play_title_theme()
+
+
+func _setup_vs_cpu_menu() -> void:
+	var menu_box: VBoxContainer = $Center/Content/MenuButtons as VBoxContainer
+	if menu_box == null:
+		return
+	var is_mobile: bool = GameConstants.should_show_touch_controls()
+	var btn_h: float = 56.0 if is_mobile else 46.0
+	var font_sz: int = 20 if is_mobile else 18
+
+	_vs_cpu_btn = Button.new()
+	_vs_cpu_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vs_cpu_btn.custom_minimum_size.y = btn_h
+	_vs_cpu_btn.add_theme_font_size_override("font_size", font_sz)
+	_vs_cpu_btn.pressed.connect(_on_vs_cpu_pressed)
+	menu_box.add_child(_vs_cpu_btn)
+	menu_box.move_child(_vs_cpu_btn, exit_btn.get_index())
+
+	_vs_prev_btn = Button.new()
+	_vs_prev_btn.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_vs_prev_btn.offset_right = 48.0
+	_vs_prev_btn.focus_mode = Control.FOCUS_NONE
+	_vs_prev_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vs_prev_btn.icon = _make_svg_texture(TRI_LEFT_SVG)
+	_style_edge_arrow_btn(_vs_prev_btn, true)
+	_vs_prev_btn.pressed.connect(_on_cycle_cpu_diff.bind(-1))
+	_vs_cpu_btn.add_child(_vs_prev_btn)
+
+	_vs_next_btn = Button.new()
+	_vs_next_btn.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_vs_next_btn.offset_left = -48.0
+	_vs_next_btn.focus_mode = Control.FOCUS_NONE
+	_vs_next_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vs_next_btn.icon = _make_svg_texture(TRI_RIGHT_SVG)
+	_style_edge_arrow_btn(_vs_next_btn, false)
+	_vs_next_btn.pressed.connect(_on_cycle_cpu_diff.bind(1))
+	_vs_cpu_btn.add_child(_vs_next_btn)
+
+	_refresh_vs_diff_btn()
+
+
+func _refresh_vs_diff_btn() -> void:
+	if _vs_cpu_btn != null:
+		_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
+
+
+func _on_cycle_cpu_diff(delta: int = 1) -> void:
+	GameConstants.cpu_difficulty = (GameConstants.cpu_difficulty + delta + 3) % 3
+	_refresh_vs_diff_btn()
+
+
+func _on_vs_cpu_pressed() -> void:
+	if GameConstants.run_mode >= GameConstants.unlocked_modes:
+		GameConstants.run_mode = GameConstants.RunMode.STANDARD
+	GameConstants.save_settings()
+	GameConstants.is_vs_cpu = true
+	MenuSfx.stop_fire_ambience()
+	get_tree().change_scene_to_file(VS_CPU_SCENE_PATH)
 
 
 func _make_svg_texture(svg: String) -> Texture2D:
@@ -178,23 +241,7 @@ func _apply_menu_button_sizing() -> void:
 		continue_btn.add_theme_font_size_override("font_size", font_sz)
 	for side_i in range(2):
 		var abtn: Button = mode_prev_btn if side_i == 0 else mode_next_btn
-		var edge_normal := StyleBoxFlat.new()
-		edge_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-		edge_normal.set_content_margin_all(0)
-		if side_i == 0:
-			edge_normal.corner_radius_top_left = 22
-			edge_normal.corner_radius_bottom_left = 22
-		else:
-			edge_normal.corner_radius_top_right = 22
-			edge_normal.corner_radius_bottom_right = 22
-		var edge_hover := edge_normal.duplicate() as StyleBoxFlat
-		edge_hover.bg_color = Color(0.24, 0.82, 0.88, 0.16)
-		var edge_pressed := edge_normal.duplicate() as StyleBoxFlat
-		edge_pressed.bg_color = Color(0.24, 0.82, 0.88, 0.28)
-		abtn.add_theme_stylebox_override("normal", edge_normal)
-		abtn.add_theme_stylebox_override("hover", edge_hover)
-		abtn.add_theme_stylebox_override("pressed", edge_pressed)
-		abtn.add_theme_stylebox_override("focus", edge_normal)
+		_style_edge_arrow_btn(abtn, side_i == 0)
 
 	# Give the fat New Game card a rounded-rect radius so it holds 3 lines cleanly.
 	_new_game_card_styles.clear()
@@ -424,6 +471,8 @@ func _on_cycle_mode(step: int) -> void:
 	if GameConstants.TOTAL_MODES <= 1:
 		return
 	GameConstants.run_mode = posmod(GameConstants.run_mode + step, GameConstants.TOTAL_MODES)
+	if GameConstants.run_mode < GameConstants.unlocked_modes:
+		GameConstants.save_settings()
 	_refresh_mode_ui()
 
 
@@ -431,11 +480,13 @@ func _on_new_game_pressed() -> void:
 	if GameConstants.run_mode >= GameConstants.unlocked_modes:
 		MenuSfx.play_back()
 		return
-	if not continue_btn.disabled and (save_level > 1 or save_score > 0) and _confirm_overlay != null:
+	if not continue_btn.disabled and _confirm_overlay != null:
 		if save_level > 1:
 			_confirm_body_lbl.text = "Starting a new game will overwrite your saved Level %d run." % save_level
-		else:
+		elif save_score > 0:
 			_confirm_body_lbl.text = "Starting a new game will overwrite your current run (Score: %d)." % save_score
+		else:
+			_confirm_body_lbl.text = "Starting a new game will overwrite your current Level 1 run."
 		_confirm_overlay.visible = true
 		_confirm_cancel_btn.grab_focus()
 		return
@@ -555,6 +606,35 @@ func _input(event: InputEvent) -> void:
 			MenuSfx.play_move()
 			_on_cycle_mode(1)
 			get_viewport().set_input_as_handled()
+	elif get_viewport().gui_get_focus_owner() == _vs_cpu_btn:
+		if event.is_action_pressed("ui_left"):
+			MenuSfx.play_move()
+			_on_cycle_cpu_diff(-1)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_right"):
+			MenuSfx.play_move()
+			_on_cycle_cpu_diff(1)
+			get_viewport().set_input_as_handled()
+
+
+func _style_edge_arrow_btn(abtn: Button, is_left: bool) -> void:
+	var edge_normal := StyleBoxFlat.new()
+	edge_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	edge_normal.set_content_margin_all(0)
+	if is_left:
+		edge_normal.corner_radius_top_left = 22
+		edge_normal.corner_radius_bottom_left = 22
+	else:
+		edge_normal.corner_radius_top_right = 22
+		edge_normal.corner_radius_bottom_right = 22
+	var edge_hover := edge_normal.duplicate() as StyleBoxFlat
+	edge_hover.bg_color = Color(0.24, 0.82, 0.88, 0.16)
+	var edge_pressed := edge_normal.duplicate() as StyleBoxFlat
+	edge_pressed.bg_color = Color(0.24, 0.82, 0.88, 0.28)
+	abtn.add_theme_stylebox_override("normal", edge_normal)
+	abtn.add_theme_stylebox_override("hover", edge_hover)
+	abtn.add_theme_stylebox_override("pressed", edge_pressed)
+	abtn.add_theme_stylebox_override("focus", edge_normal)
 
 
 func _draw_badge_antibody(ctrl: Control, phase: float = 0.0) -> void:

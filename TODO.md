@@ -12,12 +12,6 @@
 
 ## P1 — High
 
-- [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU**
-  - `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
-  - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
-  - Refactor `Board` / `scenes/main.tscn` to support two side-by-side bottles (shared RNG seed for identical capsule queues, dual Fever/Score/Viruses HUD, and garbage-drop attacks on 2+ combos/cascades/Antibody clears).
-  - Build heuristic **CPU Opponent AI** (`scripts/cpu_player.gd`) scoring `(col, rot)` landings (virus clears, height safety, color adjacency, Fever chains) and driving a `Board` via virtual inputs.
-  - Add **Local Vs CPU** mode + difficulty selector for immediate single-machine playtesting.
 - [ ] **Phase 2 — P2P WebRTC Networking & Free-Tier Signaling**
   - `todo: [type:feature | joy:3 | impact:P1 | energy:L | time:1d]`
   - Integrate `WebRTCMultiplayerPeer` / `WebRTCPeerConnection` (WebGL + Desktop) with public STUN (`stun:stun.l.google.com:19302`) and a free-tier signaling broker (e.g. Supabase Realtime / Cloudflare Worker / Firebase) for P2P introductions.
@@ -48,6 +42,8 @@
 
 ## Done
 
+- [x] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU (Best of 5)** — implemented `scenes/vs_cpu.tscn`, `scripts/vs_cpu.gd`, and `scripts/cpu_player.gd` with shared-seed dual bottles (`Levels 5/8/11/14/17`), animated garbage freefall (`scripts/board.gd`), consistent Fever meter color ramping (`scripts/game_constants.gd`), `vs CPU` difficulty carousel (`Chill` / `Normal` / `Hyper`), all-mode support (including Cluster Purge flood-fill & Strain Swap color-cycle search), Autopilot + 3x/10x debug tools, and parallel headless benchmark (`tools/sim_cpu.gd`, `tools/cpu_benchmark.md`).
+  - `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
 - [x] **Unlockable Mode 3: Antibody Resistance (Final Mastery)** — implemented `RunMode.ANTIBODY_RESISTANCE` (`IMPLEMENTED_MODES = 7`, unlocked after clearing Strain Swap) assigning `ARMORED` (survives first clear/Antibody hit to crack armor), `DIVIDING` (mitosis into adjacent empty cells every 7 drops), and `RESISTANT` (Antibody-immune) across the 3 active strains with matching bottle rings/popups and Petri Dish status badges (`scripts/board.gd`, `scripts/petri_dish.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
   - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
 - [x] **Unlockable Mode: Strain Swap (Volatile Halves)** — implemented `RunMode.STRAIN_SWAP` (`IMPLEMENTED_MODES = 6`, unlocked after clearing Antibody Overdose) where rotating a capsule cycles both halves' colors forward (CW) or backward (CCW) through live non-eradicated strains and updates panic prediction (`scripts/board.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
