@@ -9,9 +9,10 @@ var _time: float = 0.0
 
 
 func set_capsule(a: int, b: int, c: int = 0) -> void:
-	color_a = clampi(a, 0, 2)
-	color_b = clampi(b, 0, 2)
-	color_c = clampi(c, 0, 2)
+	var max_idx: int = GameConstants.COLORS.size() - 1
+	color_a = clampi(a, 0, max_idx)
+	color_b = clampi(b, 0, max_idx)
+	color_c = clampi(c, 0, max_idx)
 	queue_redraw()
 
 

@@ -4,6 +4,7 @@
 
 *(All triage items slotted into P0–P3 below!)*
 
+---
 
 ## P0 — Critical
 
@@ -11,15 +12,6 @@
 
 ## P1 — High
 
-- [ ] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)**
-  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
-  - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
-- [ ] **Unlockable Mode: Strain Swap (Volatile Halves)**
-  - `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
-  - Rotating a capsule also **cycles/swaps its colors** (or every 5th drop is a **Wild/Mutagen** half that matches any adjacent color), changing how you plan setups and avoid dead colors.
-- [ ] **Unlockable Mode 3: Antibody Resistance (Final Mastery)**
-  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
-  - Unlocked after clearing Mode 2; resistant pathogens carry visible **status effects** (e.g. `ARMORED` / `DIVIDING` / `RESISTANT`) shown both on the bottle viruses and as status badges/rings in the **Petri Dish**; they survive their first clear (stripping armor on hit 1, clearing on hit 2 — or resisting Antibody purges) and periodically **multiply** into adjacent empty cells if not eradicated quickly.
 - [ ] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU**
   - `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
   - Match format: **Best of 3 rounds**, escalating in difficulty each round (**Round 1 = Level 5**, **Round 2 = Level 10**, **Round 3 = Level 15** equivalents).
@@ -38,12 +30,13 @@
 
 ## P2 — Medium
 
-- [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
-  - `todo: [type:feature | joy:3 | impact:P2 | energy:S | time:2h]`
-  - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
+*(No P2 items)*
 
 ## P3 — Low
 
+- [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
+  - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
 - [ ] **Steam Demo Mode (Levels 1–5 cap)** — (Before Steam Demo)
   - `todo: [type:chore | joy:2 | impact:P3 | energy:S | time:2h]`
   - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
@@ -55,12 +48,17 @@
 
 ## Done
 
+- [x] **Unlockable Mode 3: Antibody Resistance (Final Mastery)** — implemented `RunMode.ANTIBODY_RESISTANCE` (`IMPLEMENTED_MODES = 7`, unlocked after clearing Strain Swap) assigning `ARMORED` (survives first clear/Antibody hit to crack armor), `DIVIDING` (mitosis into adjacent empty cells every 7 drops), and `RESISTANT` (Antibody-immune) across the 3 active strains with matching bottle rings/popups and Petri Dish status badges (`scripts/board.gd`, `scripts/petri_dish.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+- [x] **Unlockable Mode: Strain Swap (Volatile Halves)** — implemented `RunMode.STRAIN_SWAP` (`IMPLEMENTED_MODES = 6`, unlocked after clearing Antibody Overdose) where rotating a capsule cycles both halves' colors forward (CW) or backward (CCW) through live non-eradicated strains and updates panic prediction (`scripts/board.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
+  - `todo: [type:feature | joy:4 | impact:P1 | energy:M | time:4h]`
+- [x] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)**
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
+  - Swap standard 2-cell pills for **3-cell L-shaped capsules** (or mix 1x1 droplets with L-capsules) — same match-4 rules, completely different packing, overhang, and cascade geometry.
 - [x] **Unlockable Mode 2: Antibody Overdose (Surgical Purge)** — implemented `RunMode.ANTIBODY_OVERDOSE` (`IMPLEMENTED_MODES = 5`, sequential unlock after clearing Tri-Capsules) with 6 strain colors (`COLORS`/`COLORS_DARK`/`COLORS_LIGHT`/`COLOR_NAMES` in `scripts/game_constants.gd`), denser bottles (`mini(76, 12 + (level - 1) * 3)`), 2x faster Antibody Orb charging including pill-only match charge (`scripts/board.gd`), 6-strain `Strains.roll_roster` (`scripts/strains.gd`), compact 6-strain `PetriDish` orbit (`scripts/petri_dish.gd`), dynamic 6-row `VirusFlipbookDrawer` atlas (`scripts/board.gd`), and mode HUD/overlay copy (`scripts/main.gd`).
   - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
-
 - [x] **Unlockable Mode: Tri-Capsules (3-Cell L-Shapes)** — implemented `RunMode.TRI_CAPSULES` (`IMPLEMENTED_MODES = 4`) in `scripts/game_constants.gd` (`draw_tri_capsule`), `scripts/board.gd` (3-cell L-offsets, 2x2 center rotation, 3-cell lock/cascade/panic simulation/throw/ghost/locked drawing), `scripts/next_preview.gd`, and `scripts/main.gd`.
   - `todo: [type:feature | joy:5 | impact:P1 | energy:L | time:1d]`
-
 - [x] **Unlockable Mode: Rising Culture (Bottom-Up Tide)** — implemented `RunMode.RISING_CULTURE` (`IMPLEMENTED_MODES = 3`) in `scripts/game_constants.gd`, `scripts/board.gd` (pushes a fresh pathogen row with 2-3 gaps up from the bottom every 6 drops, floor surge warning bar, top-row overflow check, `"TIDE RISES!"` popup), and `scripts/main.gd` (live `Tide in N` / `SURGE NEXT!` HUD countdown).
   - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
 - [x] **Unlockable Mode 1: Cluster Purge (2x2 / Blob Clears + Mode Selector)** — added `RunMode` persistence (`run_mode`, `unlocked_modes = 2`) in `scripts/game_constants.gd`, Main Menu `ModeButton` + `ModeDescLabel` cycle selector in `scenes/splash.tscn` / `scripts/splash.gd`, 4-connected cluster clearing + denser spawn-safe bottles in `scripts/board.gd`, and `unlocked_modes`-scaled orbiting Golden Antibody Orbs in `scripts/victory.gd`.

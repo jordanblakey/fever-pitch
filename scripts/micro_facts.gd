@@ -67,6 +67,33 @@ const TIPS: Array[String] = [
 	"You can spin vertical into the neck - just clear a match or lose!",
 ]
 
+const MODE_TIPS: Dictionary = {
+	1: [ # CLUSTER_PURGE
+		"Stage groups of 3 first, then bridge them together in one big clear!",
+		"Bent L and T shapes count too - weave around blocked viruses.",
+	],
+	2: [ # RISING_CULTURE
+		"Play near the top in late levels - don't let the side columns overflow!",
+		"Watch the Tide counter so a bottom surge doesn't push you into the neck.",
+	],
+	3: [ # TRI_CAPSULES
+		"Think in columns and clear underneath to let awkward L-pieces drop!",
+		"Stay patient with messy stacks - horizontal clears set up surprise chains.",
+	],
+	4: [ # ANTIBODY_OVERDOSE
+		"Each Antibody wipe erases an entire color - the bottle gets cleaner fast!",
+		"Even pill-only 4-matches charge Fever here, so keep clearing to survive.",
+	],
+	5: [ # STRAIN_SWAP
+		"Play what you're dealt when it fits; save rotation rerolls for dead drops!",
+		"Horizontal placements are faster to read under pressure than vertical ones.",
+	],
+	6: [ # ANTIBODY_RESISTANCE
+		"Eradicate DIVIDING strains first before mitosis floods the bottle!",
+		"ARMORED viruses take two hits; IMMUNE strains ignore Antibody Orbs.",
+	],
+}
+
 
 static func get_note_for_level(level: int) -> Dictionary:
 	var idx: int = maxi(0, level - 1) % NOTES.size()
@@ -78,7 +105,14 @@ static func get_science_for_level(level: int) -> String:
 	return SCIENCE_NOTES[idx]
 
 
-static func get_tip_for_level(level: int) -> String:
+static func get_tip_for_level(level: int, run_mode: int = 0) -> String:
+	if MODE_TIPS.has(run_mode):
+		var m_tips: Array = MODE_TIPS[run_mode]
+		if not m_tips.is_empty():
+			if level <= m_tips.size():
+				return String(m_tips[level - 1])
+			if level % 2 == 1:
+				return String(m_tips[int((level - 1) / 2) % m_tips.size()])
 	var idx: int = maxi(0, level - 1) % TIPS.size()
 	return TIPS[idx]
 

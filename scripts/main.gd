@@ -392,7 +392,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain_color])
 		note_body.text = String(note["fact"])
 		note_science.text = MicroFacts.get_science_for_level(level)
-		note_tip.text = MicroFacts.get_tip_for_level(level)
+		note_tip.text = MicroFacts.get_tip_for_level(level, GameConstants.run_mode)
 	virus_value.text = "%d" % viruses_left
 	target_fever = clampf(fever, 0.0, 100.0)
 	MusicManager.set_fever_intensity(target_fever / 100.0)
@@ -593,14 +593,57 @@ func _flash_level_banner(lvl: int) -> void:
 		_blink_mode_hud_label()
 
 
-func _blink_mode_hud_label() -> void:
-	var sub: Label = get_node_or_null("MainLayout/LeftPanel/SubTitle") as Label
+func _ensure_mode_hud_row() -> Dictionary:
+	var left: Node = get_node_or_null("MainLayout/LeftPanel")
+	if left == null:
+		return {}
+	var existing_row: PanelContainer = left.get_node_or_null("SubTitleRow") as PanelContainer
+	if existing_row != null:
+		return {
+			"row": existing_row,
+			"icon": existing_row.get_node_or_null("HBox/ModeIcon") as TextureRect,
+			"label": existing_row.get_node_or_null("HBox/SubTitle") as Label,
+		}
+	var sub: Label = left.get_node_or_null("SubTitle") as Label
 	if sub == null:
+		return {}
+	var idx: int = sub.get_index()
+	var row := PanelContainer.new()
+	row.name = "SubTitleRow"
+	var empty_sb := StyleBoxFlat.new()
+	empty_sb.set_content_margin_all(0.0)
+	empty_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	empty_sb.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	row.add_theme_stylebox_override("panel", empty_sb)
+	left.add_child(row)
+	left.move_child(row, idx)
+
+	var hbox := HBoxContainer.new()
+	hbox.name = "HBox"
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 6)
+	row.add_child(hbox)
+
+	var icon := TextureRect.new()
+	icon.name = "ModeIcon"
+	icon.custom_minimum_size = Vector2(15, 15)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(icon)
+
+	sub.reparent(hbox)
+	return {"row": row, "icon": icon, "label": sub}
+
+
+func _blink_mode_hud_label() -> void:
+	var parts: Dictionary = _ensure_mode_hud_row()
+	var row: PanelContainer = parts.get("row") as PanelContainer
+	if row == null:
 		return
 	if _mode_blink_tween != null and _mode_blink_tween.is_valid():
 		_mode_blink_tween.kill()
-	sub.modulate = Color.WHITE
-	sub.scale = Vector2.ONE
+	row.modulate = Color.WHITE
 	var pill_style := StyleBoxFlat.new()
 	pill_style.set_corner_radius_all(999)
 	pill_style.set_border_width_all(2)
@@ -609,19 +652,25 @@ func _blink_mode_hud_label() -> void:
 	pill_style.expand_margin_bottom = 5.0
 	pill_style.bg_color = Color(0.95, 0.78, 0.22, 0.0)
 	pill_style.border_color = Color(0.98, 0.86, 0.35, 0.0)
-	sub.add_theme_stylebox_override("normal", pill_style)
+	row.add_theme_stylebox_override("panel", pill_style)
 	_mode_blink_tween = create_tween()
 	_mode_blink_tween.tween_interval(1.8)
 	for _i in range(6):
-		_mode_blink_tween.tween_property(sub, "modulate", Color(1.30, 1.22, 0.85, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_mode_blink_tween.tween_property(row, "modulate", Color(1.30, 1.22, 0.85, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.16), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.92), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_mode_blink_tween.tween_property(sub, "modulate", Color.WHITE, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_mode_blink_tween.tween_property(row, "modulate", Color.WHITE, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		_mode_blink_tween.parallel().tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.03), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.15), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_mode_blink_tween.tween_property(pill_style, "bg_color", Color(0.95, 0.78, 0.22, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
 	_mode_blink_tween.parallel().tween_property(pill_style, "border_color", Color(0.98, 0.86, 0.35, 0.0), 0.35).set_trans(Tween.TRANS_SINE)
-	_mode_blink_tween.tween_callback(func() -> void: sub.remove_theme_stylebox_override("normal"))
+	_mode_blink_tween.tween_callback(func() -> void:
+		var rest := StyleBoxFlat.new()
+		rest.set_content_margin_all(0.0)
+		rest.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		rest.border_color = Color(0.0, 0.0, 0.0, 0.0)
+		row.add_theme_stylebox_override("panel", rest)
+	)
 
 
 func _open_manual() -> void:
@@ -724,6 +773,10 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				overlay_subtitle.text = "Pack 3-cell L-capsules to clear 4+ in a row!"
 			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
 				overlay_subtitle.text = "6 strains & denser bottles; charge Antibody Orbs 2x faster!"
+			elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+				overlay_subtitle.text = "Rotating a capsule also cycles its colors!"
+			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+				overlay_subtitle.text = "Armored, dividing & Antibody-immune strains!"
 			else:
 				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
 			level_row.visible = false
@@ -742,8 +795,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
 			if beat_game:
 				GameConstants.last_victory_mode = GameConstants.run_mode
-				GameConstants.mark_game_cleared()
 				GameConstants.clear_active_run(high_score)
+				GameConstants.mark_game_cleared()
 				GameConstants.last_victory_score = board.score
 				GameConstants.last_victory_best = high_score
 				get_tree().change_scene_to_file("res://scenes/victory.tscn")
@@ -878,17 +931,22 @@ func _on_debug_win_mode() -> void:
 		return
 	board.level = GameConstants.MAX_LEVEL
 	GameConstants.last_victory_mode = GameConstants.run_mode
-	GameConstants.mark_game_cleared()
 	GameConstants.clear_active_run(high_score)
+	GameConstants.mark_game_cleared()
 	GameConstants.last_victory_score = board.score
 	GameConstants.last_victory_best = high_score
 	get_tree().change_scene_to_file("res://scenes/victory.tscn")
 
 
 func _apply_mode_hud_label() -> void:
-	var sub: Label = get_node_or_null("MainLayout/LeftPanel/SubTitle") as Label
+	var parts: Dictionary = _ensure_mode_hud_row()
+	var sub: Label = parts.get("label") as Label
 	if sub == null:
 		return
+	var icon: TextureRect = parts.get("icon") as TextureRect
+	if icon != null:
+		icon.texture = GameConstants.get_mode_icon_texture(GameConstants.run_mode)
+		icon.visible = (icon.texture != null)
 	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
 		sub.text = "Cluster Purge: Any 4+ cluster clears"
 		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
@@ -906,6 +964,12 @@ func _apply_mode_hud_label() -> void:
 	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
 		sub.text = "Antibody Overdose: 6 strains, 2x Antibody"
 		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
+	elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
+		sub.text = "Strain Swap: Rotating cycles colors"
+		sub.add_theme_color_override("font_color", Color(0.78, 0.64, 1.0, 0.95))
+	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
+		sub.text = "Antibody Resistance: Armor, Divide, Immune"
+		sub.add_theme_color_override("font_color", Color(1.0, 0.55, 0.40, 0.95))
 	else:
 		sub.text = "Standard: Clear 4+ in a row"
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))

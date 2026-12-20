@@ -134,6 +134,8 @@ func _draw() -> void:
 		# Subtle agar glow pad beneath each specimen.
 		draw_circle(anchors[i], 20.0 if compact else 29.0, Color(col.r, col.g, col.b, 0.11))
 
+		var status: int = int(s.get("status", 0))
+
 		Strains.draw_shape(
 			self,
 			pos,
@@ -149,6 +151,9 @@ func _draw() -> void:
 			int(s.get("variant", 0))
 		)
 
+		if status > 0:
+			GameConstants.draw_status_ring(self, pos, r + 1.5, status, color_idx, _time, float(i))
+
 		# Adorable color-coded name badge pill underneath each strain.
 		var text_size: Vector2 = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 		var pad_x: float = 5.0 if compact else 7.0
@@ -162,6 +167,17 @@ func _draw() -> void:
 
 		var text_pos := Vector2(badge_rect.position.x + pad_x, badge_rect.position.y + (10.5 if compact else 12.0))
 		draw_string(font, text_pos, badge, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, light)
+
+		if status > 0:
+			var st_label: String = "ARMOR" if status == 1 else ("DIVIDE" if status == 2 else "IMMUNE")
+			var st_sz: Vector2 = font.get_string_size(st_label, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
+			var icon_r: float = 4.5
+			var gap: float = 4.0
+			var total_w: float = icon_r * 2.0 + gap + st_sz.x
+			var start_x: float = anchors[i].x - total_w * 0.5
+			var row_y: float = anchors[i].y - (23.0 if compact else 29.0)
+			GameConstants.draw_status_ring(self, Vector2(start_x + icon_r, row_y - 3.0), 1.5, status, color_idx, _time, float(i))
+			draw_string(font, Vector2(start_x + icon_r * 2.0 + gap, row_y), st_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(light.r, light.g, light.b, 0.90))
 
 	# Big celebratory soap-bubble burst right out of the dish when a strain is wiped out!
 	for fx in _pop_fx:

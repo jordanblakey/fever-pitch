@@ -10,22 +10,6 @@ const TRI_LEFT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 1
 const TRI_RIGHT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="5,2 12,8 5,14" fill="#9EF0EB"/></svg>'
 const LOCK_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="#9AA8C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
 const NEW_SPARKLE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="#FFE05C"><path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2Z"/></svg>'
-const MODE_ICON_SVGS := [
-	# 0 Standard: 2-cell pill
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="1.5" y="5" width="6.5" height="6" rx="3" fill="#FF5A6E"/><rect x="8" y="5" width="6.5" height="6" rx="3" fill="#35D6C8"/></svg>',
-	# 1 Cluster Purge: 2x2 cluster
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="5" cy="5" r="2.6" fill="#FFD66B"/><circle cx="11" cy="5" r="2.6" fill="#FFD66B"/><circle cx="5" cy="11" r="2.6" fill="#FFD66B"/><circle cx="11" cy="11" r="2.6" fill="#FFD66B"/></svg>',
-	# 2 Rising Culture: rising tide chevrons
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF6E7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/><polyline points="3,14 8,9 13,14"/></svg>',
-	# 3 Tri-Capsules: 3-cell L-shape
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.6" fill="#35D6C8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.6" fill="#FFD66B"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.6" fill="#FF5A6E"/></svg>',
-	# 4 Strain Swap: swap arrows
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#C8A2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l-2.5-2.5"/><path d="M13 11H4l2.5 2.5"/></svg>',
-	# 5 Antibody Overdose: antibody Y
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FFD66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><polyline points="3.5,3 8,8 12.5,3"/></svg>',
-	# 6 Antibody Resistance: shield
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF8C66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2v3.6c0 3.2 2.1 5.4 5 6.2 2.9-.8 5-3 5-6.2V4.2L8 2z"/></svg>',
-]
 
 @onready var content: HBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/BrandCol/Emblem
@@ -151,8 +135,8 @@ func _apply_menu_button_sizing() -> void:
 	_sparkle_tex = _make_svg_texture(NEW_SPARKLE_SVG)
 	mode_lock_icon.texture = _lock_tex
 	_mode_icon_textures.clear()
-	for svg in MODE_ICON_SVGS:
-		_mode_icon_textures.append(_make_svg_texture(svg))
+	for m_i in range(GameConstants.TOTAL_MODES):
+		_mode_icon_textures.append(GameConstants.get_mode_icon_texture(m_i))
 
 	if not continue_btn.disabled:
 		continue_btn.custom_minimum_size.y = 84.0 if is_mobile else 74.0
