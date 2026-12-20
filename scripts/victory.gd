@@ -242,7 +242,6 @@ func _draw_stage() -> void:
 
 	# Bottom NES-style pathogen parade (mini strains marching and popping into gold stars).
 	var ground_y: float = s.y - 54.0
-	stage.draw_line(Vector2(0.0, ground_y + 22.0), Vector2(s.x, ground_y + 22.0), Color(0.20, 0.86, 0.80, 0.25), 2.0)
 	for item in parade:
 		var px: float = float(item["x"])
 		if px < -40.0 or px > s.x + 40.0:

@@ -138,7 +138,7 @@ func _build_ui() -> void:
 	_toast_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var toast_style := StyleBoxFlat.new()
 	toast_style.bg_color = Color(0.08, 0.06, 0.14, 0.92)
-	toast_style.border_color = Color(0.32, 0.85, 0.95, 0.7)
+	toast_style.border_color = Color(0.32, 0.85, 0.95, 0.35)
 	toast_style.set_border_width_all(2)
 	toast_style.set_corner_radius_all(12)
 	toast_style.content_margin_left = 12

@@ -205,6 +205,16 @@ func skip_track() -> void:
 		_play_next_enabled()
 
 
+func play_track(track_idx: int) -> void:
+	if track_idx < 0 or track_idx >= TRACKS.size():
+		return
+	_in_title_mode = false
+	_in_clear_mode = false
+	_in_gameover_mode = false
+	_playing_gameplay = true
+	_play_track(track_idx)
+
+
 func prev_track() -> void:
 	if not _playing_gameplay:
 		return

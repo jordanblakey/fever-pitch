@@ -120,6 +120,7 @@ var _toggle_off_tex: Texture2D
 var _blur_elapsed: float = 0.0
 var _blur_base_radius: float = 9.0
 var _track_toggles: Array[CheckButton] = []
+var _track_title_labels: Array[Label] = []
 var _level_flash_label: Label
 var _leaderboard_ui: Dictionary = {}
 var _lb_submit_box: VBoxContainer = null
@@ -208,6 +209,8 @@ func _ready() -> void:
 	tracklist_all_off_btn.pressed.connect(func() -> void: _set_all_tracks(false))
 	tracklist_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SETTINGS))
 	_build_tracklist_ui()
+	if MusicManager.has_signal("track_changed"):
+		MusicManager.track_changed.connect(func(_track_name: String) -> void: _refresh_tracklist_highlight())
 	sfx_toggle.toggled.connect(_on_sfx_toggled)
 	graphics_toggle.toggled.connect(_on_graphics_toggled)
 	fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
@@ -853,6 +856,7 @@ func _show_pause_view(view: PauseView) -> void:
 	debug_box.visible = (view == PauseView.DEBUG and GameConstants.is_debug_menu_enabled())
 	spin_lab_box.visible = (view == PauseView.SPIN_LAB and GameConstants.is_debug_menu_enabled())
 
+	overlay_subtitle.visible = (view != PauseView.TRACKLIST)
 	match view:
 		PauseView.MENU:
 			overlay_title.text = "PAUSED"
@@ -864,8 +868,7 @@ func _show_pause_view(view: PauseView) -> void:
 			music_toggle.grab_focus()
 		PauseView.TRACKLIST:
 			overlay_title.text = "TRACKLIST"
-			var cur_track: String = MusicManager.get_current_track_name()
-			overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+			_refresh_tracklist_highlight()
 			if tracklist_scroll != null:
 				tracklist_scroll.scroll_vertical = 0
 			if not _track_toggles.is_empty():
@@ -1071,16 +1074,17 @@ func _build_tracklist_ui() -> void:
 	for child in tracklist_items.get_children():
 		child.queue_free()
 	_track_toggles.clear()
+	_track_title_labels.clear()
 	var scroll: ScrollContainer = tracklist_scroll
 	if scroll != null:
-		scroll.custom_minimum_size = Vector2(430, 260)
+		scroll.custom_minimum_size = Vector2(440, 274)
 		scroll.follow_focus = true
 		_style_tracklist_scroll(scroll)
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
 		var track_desc: String = String(MusicManager.TRACKS[i].get("desc", ""))
 		var btn := CheckButton.new()
-		btn.custom_minimum_size = Vector2(0, 56 if not track_desc.is_empty() else 44)
+		btn.custom_minimum_size = Vector2(0, 64 if not track_desc.is_empty() else 46)
 		btn.tooltip_text = track_desc
 		var is_on: bool = GameConstants.enabled_bgm_tracks[i]
 		btn.set_pressed_no_signal(is_on)
@@ -1089,19 +1093,41 @@ func _build_tracklist_ui() -> void:
 		if scroll != null:
 			btn.focus_entered.connect(func() -> void: scroll.ensure_control_visible.call_deferred(btn))
 
+		var play_area := Button.new()
+		play_area.flat = true
+		play_area.focus_mode = Control.FOCUS_NONE
+		play_area.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		play_area.tooltip_text = track_desc
+		play_area.set_anchors_preset(Control.PRESET_FULL_RECT)
+		play_area.offset_right = -78.0
+		var pa_normal := StyleBoxFlat.new()
+		pa_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		pa_normal.set_corner_radius_all(12)
+		var pa_hover := StyleBoxFlat.new()
+		pa_hover.bg_color = Color(0.24, 0.28, 0.44, 0.30)
+		pa_hover.set_corner_radius_all(12)
+		var pa_pressed := StyleBoxFlat.new()
+		pa_pressed.bg_color = Color(0.20, 0.82, 0.78, 0.20)
+		pa_pressed.set_corner_radius_all(12)
+		play_area.add_theme_stylebox_override("normal", pa_normal)
+		play_area.add_theme_stylebox_override("hover", pa_hover)
+		play_area.add_theme_stylebox_override("pressed", pa_pressed)
+		play_area.pressed.connect(func() -> void: MusicManager.play_track(i))
+		btn.add_child(play_area)
+
 		var row_pad := MarginContainer.new()
 		row_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-		row_pad.add_theme_constant_override("margin_left", 16)
-		row_pad.add_theme_constant_override("margin_right", 78)
-		row_pad.add_theme_constant_override("margin_top", 6)
-		row_pad.add_theme_constant_override("margin_bottom", 6)
+		row_pad.add_theme_constant_override("margin_left", 20)
+		row_pad.add_theme_constant_override("margin_right", 80)
+		row_pad.add_theme_constant_override("margin_top", 0)
+		row_pad.add_theme_constant_override("margin_bottom", 2)
 		btn.add_child(row_pad)
 
 		var text_vbox := VBoxContainer.new()
 		text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		text_vbox.add_theme_constant_override("separation", 1)
+		text_vbox.add_theme_constant_override("separation", 0)
 		row_pad.add_child(text_vbox)
 
 		var title_lbl := Label.new()
@@ -1110,6 +1136,7 @@ func _build_tracklist_ui() -> void:
 		title_lbl.add_theme_font_size_override("font_size", 15)
 		title_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 		text_vbox.add_child(title_lbl)
+		_track_title_labels.append(title_lbl)
 
 		if not track_desc.is_empty():
 			var desc_lbl := Label.new()
@@ -1146,7 +1173,7 @@ func _style_tracklist_scroll(scroll: ScrollContainer) -> void:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color(0.05, 0.04, 0.10, 0.55)
 	panel.border_color = Color(0.20, 0.72, 0.74, 0.32)
-	panel.set_border_width_all(1)
+	panel.set_border_width_all(2)
 	panel.set_corner_radius_all(16)
 	panel.set_content_margin_all(8)
 	scroll.add_theme_stylebox_override("panel", panel)
@@ -1183,17 +1210,30 @@ func _set_all_tracks(enabled: bool) -> void:
 		var btn: CheckButton = _track_toggles[i]
 		btn.set_pressed_no_signal(enabled)
 		_style_toggle(btn, "", enabled, true)
-	if pause_view == PauseView.TRACKLIST:
-		var cur_track: String = MusicManager.get_current_track_name()
-		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+	_refresh_tracklist_highlight()
 
 
 func _on_track_toggled(idx: int, btn: CheckButton, _track_name: String, enabled: bool) -> void:
 	MusicManager.on_track_toggled(idx, enabled)
 	_style_toggle(btn, "", enabled, true)
-	if pause_view == PauseView.TRACKLIST:
-		var cur_track: String = MusicManager.get_current_track_name()
-		overlay_subtitle.text = "Now Playing: %s" % (cur_track if cur_track != "" else "None")
+	_refresh_tracklist_highlight()
+
+
+func _refresh_tracklist_highlight() -> void:
+	var current_name: String = MusicManager.get_current_track_name()
+	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
+	for i in range(_track_title_labels.size()):
+		if i >= MusicManager.TRACKS.size():
+			break
+		var lbl: Label = _track_title_labels[i]
+		var is_current: bool = String(MusicManager.TRACKS[i]["name"]) == current_name and not current_name.is_empty()
+		if is_current:
+			lbl.add_theme_color_override("font_color", Color(0.28, 0.90, 0.56))
+			if bold_font != null:
+				lbl.add_theme_font_override("font", bold_font)
+		else:
+			lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+			lbl.remove_theme_font_override("font")
 
 
 func _on_graphics_toggled(enabled: bool) -> void:
