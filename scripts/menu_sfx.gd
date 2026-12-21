@@ -91,6 +91,7 @@ func _ensure_gamepad_bindings() -> void:
 		if not InputMap.has_action(action):
 			return
 		var ev := InputEventJoypadButton.new()
+		ev.device = -1
 		ev.button_index = btn_idx
 		if not InputMap.action_has_event(action, ev):
 			InputMap.action_add_event(action, ev)
@@ -99,6 +100,7 @@ func _ensure_gamepad_bindings() -> void:
 		if not InputMap.has_action(action):
 			return
 		var ev := InputEventJoypadMotion.new()
+		ev.device = -1
 		ev.axis = axis_idx
 		ev.axis_value = axis_val
 		if not InputMap.action_has_event(action, ev):

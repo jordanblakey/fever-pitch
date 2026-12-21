@@ -145,11 +145,22 @@ func _setup_vs_cpu_menu() -> void:
 
 func _refresh_vs_diff_btn() -> void:
 	if _vs_cpu_btn != null:
-		_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
+		if GameConstants.vs_human:
+			_vs_cpu_btn.text = "vs Player"
+		else:
+			_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
 
 
 func _on_cycle_cpu_diff(delta: int = 1) -> void:
-	GameConstants.cpu_difficulty = (GameConstants.cpu_difficulty + delta + 3) % 3
+	if GameConstants.vs_human:
+		GameConstants.vs_human = false
+		GameConstants.cpu_difficulty = 0 if delta > 0 else 2
+	else:
+		var nxt: int = GameConstants.cpu_difficulty + delta
+		if nxt < 0 or nxt >= 3:
+			GameConstants.vs_human = true
+		else:
+			GameConstants.cpu_difficulty = nxt
 	_refresh_vs_diff_btn()
 
 
@@ -157,7 +168,7 @@ func _on_vs_cpu_pressed() -> void:
 	if GameConstants.run_mode >= GameConstants.unlocked_modes:
 		GameConstants.run_mode = GameConstants.RunMode.STANDARD
 	GameConstants.save_settings()
-	GameConstants.is_vs_cpu = true
+	GameConstants.is_vs_cpu = not GameConstants.vs_human
 	MenuSfx.stop_fire_ambience()
 	get_tree().change_scene_to_file(VS_CPU_SCENE_PATH)
 

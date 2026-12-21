@@ -11,6 +11,7 @@ var cpu_board: Board
 var p1_ai: Node
 var cpu_ai: Node
 var _autopilot: bool = false
+var _is_vs_human: bool = false
 var _mini_player: Control
 
 var p1_next: NextPreview
@@ -73,7 +74,8 @@ var _cpu_atk_sent: int = 0
 func _ready() -> void:
 	if GameConstants.run_mode >= GameConstants.unlocked_modes or GameConstants.run_mode < 0:
 		GameConstants.run_mode = GameConstants.RunMode.STANDARD
-	GameConstants.is_vs_cpu = true
+	_is_vs_human = GameConstants.vs_human
+	GameConstants.is_vs_cpu = not _is_vs_human
 	if GameConstants.is_debug_menu_enabled():
 		_autopilot = GameConstants.debug_autopilot
 		_sim_speed = GameConstants.debug_sim_speed
@@ -128,8 +130,9 @@ func _build_ui() -> void:
 
 	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
 
-	# Left HUD (Player)
-	var p1_panel := _make_side_hud("YOU", Color(0.28, 0.92, 0.88), bold_font, true)
+	# Left HUD (Player / Player 1)
+	var p1_title: String = "Player 1" if _is_vs_human else "YOU"
+	var p1_panel := _make_side_hud(p1_title, Color(0.28, 0.92, 0.88), bold_font, true)
 	hbox.add_child(p1_panel["card"])
 	p1_pips = p1_panel["pips"]
 	p1_next = p1_panel["next"]
@@ -149,6 +152,7 @@ func _build_ui() -> void:
 	player_board = Board.new()
 	player_board.accept_local_input = true
 	player_board.is_versus_board = true
+	player_board.input_player_id = 1 if _is_vs_human else 0
 	player_board.scale = Vector2(0.94, 0.94)
 	p1_wrap.add_child(player_board)
 
@@ -192,25 +196,27 @@ func _build_ui() -> void:
 	hbox.add_child(cpu_wrap)
 
 	cpu_board = Board.new()
-	cpu_board.accept_local_input = false
+	cpu_board.accept_local_input = _is_vs_human
 	cpu_board.is_versus_board = true
+	cpu_board.input_player_id = 2 if _is_vs_human else 0
 	cpu_board.scale = Vector2(0.94, 0.94)
 	cpu_wrap.add_child(cpu_board)
 
 	cpu_ai = CpuPlayerScript.new()
 	cpu_ai.board = cpu_board
 	cpu_ai.difficulty = GameConstants.cpu_difficulty
+	cpu_ai.set_process(not _is_vs_human)
 	add_child(cpu_ai)
 
 	p1_ai = CpuPlayerScript.new()
 	p1_ai.board = player_board
-	p1_ai.difficulty = GameConstants.cpu_difficulty
+	p1_ai.difficulty = GameConstants.CpuDifficulty.CHILL if _is_vs_human else GameConstants.cpu_difficulty
 	p1_ai.set_process(_autopilot)
 	add_child(p1_ai)
 	player_board.accept_local_input = not _autopilot
 
-	# Right HUD (CPU)
-	var cpu_title: String = "CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
+	# Right HUD (CPU / Player 2)
+	var cpu_title: String = "Player 2" if _is_vs_human else ("CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty))
 	var cpu_panel := _make_side_hud(cpu_title, Color(1.0, 0.48, 0.56), bold_font, false)
 	hbox.add_child(cpu_panel["card"])
 	cpu_pips = cpu_panel["pips"]
@@ -515,8 +521,10 @@ func _start_round(idx: int) -> void:
 	var cpu_score: int = cpu_board.score if idx > 0 else 0
 	player_board.set_process(true)
 	cpu_board.set_process(true)
+	player_board.set_process_unhandled_input(not _autopilot)
+	cpu_board.set_process_unhandled_input(_is_vs_human)
 	p1_ai.set_process(_autopilot)
-	cpu_ai.set_process(true)
+	cpu_ai.set_process(not _is_vs_human)
 	p1_ai.reset_plan()
 	cpu_ai.reset_plan()
 	player_board.start_versus_round(lvl, match_seed, p1_score)
@@ -567,9 +575,9 @@ func _on_p1_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_p1_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		_finish_round(true, "You cleared the bottle first!")
+		_finish_round(true, "Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
 	elif new_state == GameConstants.State.GAME_OVER:
-		_finish_round(false, "Your bottle overflowed!")
+		_finish_round(false, "Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
 
 
 func _on_cpu_state(new_state: GameConstants.State) -> void:
@@ -578,9 +586,9 @@ func _on_cpu_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_cpu_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		_finish_round(false, "CPU cleared the bottle first!")
+		_finish_round(false, "Player 2 cleared the bottle first!" if _is_vs_human else "CPU cleared the bottle first!")
 	elif new_state == GameConstants.State.GAME_OVER:
-		_finish_round(true, "CPU bottle overflowed!")
+		_finish_round(true, "Player 2 bottle overflowed!" if _is_vs_human else "CPU bottle overflowed!")
 
 
 func _finish_round(player_won: bool, reason: String) -> void:
@@ -612,11 +620,17 @@ func _finish_round(player_won: bool, reason: String) -> void:
 		overlay_card_sb.border_color = Color(win_col.r, win_col.g, win_col.b, 0.85)
 	overlay_sub.text = reason
 	if match_over:
-		overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
+		if _is_vs_human:
+			overlay_title.text = "PLAYER 1 WINS!" if p1_wins > cpu_wins else "PLAYER 2 WINS!"
+		else:
+			overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
 		primary_btn.text = "Rematch"
 		secondary_btn.visible = false
 	else:
-		overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
+		if _is_vs_human:
+			overlay_title.text = ("ROUND %d: PLAYER 1" if player_won else "ROUND %d: PLAYER 2") % (round_idx + 1)
+		else:
+			overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
 		primary_btn.text = "Next Round (LVL %d)" % ROUND_LEVELS[mini(round_idx + 1, ROUND_LEVELS.size() - 1)]
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
@@ -683,7 +697,8 @@ func _make_dir_arrow(dir: int, col: Color) -> Control:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and round_active:
+	var is_pad_start: bool = (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START)
+	if (event.is_action_pressed("pause") or is_pad_start) and round_active:
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
 
@@ -695,7 +710,8 @@ func _toggle_pause() -> void:
 	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
 	p1_ai.set_process(_autopilot and (not paused))
 	cpu_board.set_process(not paused)
-	cpu_ai.set_process(not paused)
+	cpu_board.set_process_unhandled_input(_is_vs_human and (not paused))
+	cpu_ai.set_process((not _is_vs_human) and (not paused))
 	overlay.visible = paused
 	if paused:
 		pause_vbox.visible = true
@@ -724,6 +740,7 @@ func _on_toggle_autopilot() -> void:
 	GameConstants.debug_autopilot = _autopilot
 	GameConstants.save_settings()
 	player_board.accept_local_input = not _autopilot
+	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
 	if _autopilot:
 		p1_ai.reset_plan()
 	else:

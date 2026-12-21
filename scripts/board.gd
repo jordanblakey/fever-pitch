@@ -24,6 +24,7 @@ signal garbage_changed(pending: int)
 
 @export var accept_local_input: bool = true
 @export var is_versus_board: bool = false
+@export var input_player_id: int = 0 # 0 = default (SP/vs CPU), 1 = P1 (local 2P), 2 = P2 (local 2P)
 var pending_garbage: int = 0
 var _garbage_cascading: bool = false
 var _cpu_soft_drop: bool = false
@@ -735,6 +736,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# key/stick released during THROWING/CLEARING/CASCADING/PAUSED never gets stuck.
 	if event is InputEventJoypadMotion:
 		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if input_player_id != 0 and jm.device != _get_player_joypad_id():
+			return
 		if jm.axis == JOY_AXIS_LEFT_X:
 			var ax: float = jm.axis_value
 			var next_stick: int = _stick_move_dir
@@ -762,33 +765,116 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	if event.is_action_released("move_left") and move_dir == -1:
-		move_dir = _stick_move_dir if _stick_move_dir != 0 else (1 if Input.is_action_pressed("move_right") else 0)
+	if _is_player_event(event, "move_left", false) and move_dir == -1:
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (1 if _is_player_action_held("move_right") else 0)
 		das_timer = 0.0
 		arr_timer = 0.0
-	elif event.is_action_released("move_right") and move_dir == 1:
-		move_dir = _stick_move_dir if _stick_move_dir != 0 else (-1 if Input.is_action_pressed("move_left") else 0)
+	elif _is_player_event(event, "move_right", false) and move_dir == 1:
+		move_dir = _stick_move_dir if _stick_move_dir != 0 else (-1 if _is_player_action_held("move_left") else 0)
 		das_timer = 0.0
 		arr_timer = 0.0
 
 	if state != GameConstants.State.FALLING:
 		return
 
-	if event.is_action_pressed("move_left") and not event.is_echo():
+	if _is_player_event(event, "move_left", true) and not event.is_echo():
 		_set_move_dir(-1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_right") and not event.is_echo():
+	elif _is_player_event(event, "move_right", true) and not event.is_echo():
 		_set_move_dir(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("rotate_cw"):
+	elif _is_player_event(event, "rotate_cw", true):
 		_try_rotate(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("rotate_ccw"):
+	elif _is_player_event(event, "rotate_ccw", true):
 		_try_rotate(-1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("hard_drop"):
+	elif _is_player_event(event, "hard_drop", true):
 		_hard_drop()
 		get_viewport().set_input_as_handled()
+
+
+func _get_player_joypad_id() -> int:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if input_player_id == 1:
+		return pads[0] if pads.size() >= 1 else -1
+	elif input_player_id == 2:
+		return pads[1] if pads.size() >= 2 else -1
+	return -1
+
+
+func _player_keys_for(action: String) -> Array[int]:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if input_player_id == 1:
+		if pads.size() == 1:
+			return []
+		match action:
+			"move_left": return [KEY_A]
+			"move_right": return [KEY_D]
+			"soft_drop": return [KEY_S]
+			"rotate_cw": return [KEY_W, KEY_E]
+			"rotate_ccw": return [KEY_Q]
+			"hard_drop": return [KEY_SPACE, KEY_F]
+	elif input_player_id == 2:
+		if pads.size() == 1:
+			match action:
+				"move_left": return [KEY_A, KEY_LEFT]
+				"move_right": return [KEY_D, KEY_RIGHT]
+				"soft_drop": return [KEY_S, KEY_DOWN]
+				"rotate_cw": return [KEY_W, KEY_E, KEY_UP, KEY_X]
+				"rotate_ccw": return [KEY_Q, KEY_Z, KEY_SLASH, KEY_SHIFT]
+				"hard_drop": return [KEY_SPACE, KEY_F, KEY_ENTER, KEY_KP_ENTER]
+		match action:
+			"move_left": return [KEY_LEFT]
+			"move_right": return [KEY_RIGHT]
+			"soft_drop": return [KEY_DOWN]
+			"rotate_cw": return [KEY_UP]
+			"rotate_ccw": return [KEY_SLASH, KEY_SHIFT]
+			"hard_drop": return [KEY_ENTER, KEY_KP_ENTER]
+	return []
+
+
+func _player_joy_buttons_for(action: String) -> Array[int]:
+	match action:
+		"move_left": return [JOY_BUTTON_DPAD_LEFT]
+		"move_right": return [JOY_BUTTON_DPAD_RIGHT]
+		"soft_drop": return [JOY_BUTTON_DPAD_DOWN]
+		"hard_drop": return [JOY_BUTTON_DPAD_UP, JOY_BUTTON_Y]
+		"rotate_cw": return [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER]
+		"rotate_ccw": return [JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_LEFT_SHOULDER]
+	return []
+
+
+func _is_player_action_held(action: String) -> bool:
+	if input_player_id == 0:
+		return Input.is_action_pressed(action)
+	for k in _player_keys_for(action):
+		if Input.is_key_pressed(k):
+			return true
+	var pad_id: int = _get_player_joypad_id()
+	if pad_id >= 0:
+		for jb in _player_joy_buttons_for(action):
+			if Input.is_joy_button_pressed(pad_id, jb):
+				return true
+		if action == "soft_drop" and Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_Y) > 0.55:
+			return true
+	return false
+
+
+func _is_player_event(event: InputEvent, action: String, want_pressed: bool) -> bool:
+	if input_player_id == 0:
+		return event.is_action_pressed(action) if want_pressed else event.is_action_released(action)
+	if event is InputEventKey:
+		var ek: InputEventKey = event as InputEventKey
+		if ek.pressed != want_pressed:
+			return false
+		return ek.keycode in _player_keys_for(action)
+	if event is InputEventJoypadButton:
+		var ej: InputEventJoypadButton = event as InputEventJoypadButton
+		if ej.pressed != want_pressed or ej.device != _get_player_joypad_id():
+			return false
+		return ej.button_index in _player_joy_buttons_for(action)
+	return false
 
 
 func _set_move_dir(dir: int) -> void:
@@ -804,11 +890,11 @@ func _process_falling(delta: float) -> void:
 	if accept_local_input:
 		# Sanity check against currently held input so a dropped release event (e.g. window
 		# focus loss or state transition) can never leave move_dir stuck at ARR speed.
-		if move_dir == -1 and not Input.is_action_pressed("move_left") and _stick_move_dir != -1:
+		if move_dir == -1 and not _is_player_action_held("move_left") and _stick_move_dir != -1:
 			move_dir = 0
 			das_timer = 0.0
 			arr_timer = 0.0
-		elif move_dir == 1 and not Input.is_action_pressed("move_right") and _stick_move_dir != 1:
+		elif move_dir == 1 and not _is_player_action_held("move_right") and _stick_move_dir != 1:
 			move_dir = 0
 			das_timer = 0.0
 			arr_timer = 0.0
@@ -824,7 +910,7 @@ func _process_falling(delta: float) -> void:
 						break
 
 	# Gravity / soft drop.
-	var soft: bool = Input.is_action_pressed("soft_drop") if accept_local_input else _cpu_soft_drop
+	var soft: bool = _is_player_action_held("soft_drop") if accept_local_input else _cpu_soft_drop
 	var interval: float = GameConstants.SOFT_DROP_INTERVAL if soft else (1.8 if debug_slow_fall else GameConstants.get_fall_interval(level))
 	# Graduated fever speedup: ramps smoothly from 1.0x at 0% up to ~1.92x speed at 100%!
 	if not soft and not debug_slow_fall and fever > 0.0:
@@ -1604,8 +1690,8 @@ func _sync_held_input_on_fall_start() -> void:
 		return
 	var held_dir: int = _stick_move_dir
 	if held_dir == 0:
-		var left: bool = Input.is_action_pressed("move_left")
-		var right: bool = Input.is_action_pressed("move_right")
+		var left: bool = _is_player_action_held("move_left")
+		var right: bool = _is_player_action_held("move_right")
 		if left and not right:
 			held_dir = -1
 		elif right and not left:
@@ -1616,7 +1702,7 @@ func _sync_held_input_on_fall_start() -> void:
 		# player skips the initial tap delay and can reach the far wall before row 1.
 		das_timer = GameConstants.DAS_DELAY
 		arr_timer = 0.0
-	if Input.is_action_pressed("soft_drop"):
+	if _is_player_action_held("soft_drop"):
 		fall_timer = GameConstants.SOFT_DROP_INTERVAL
 
 

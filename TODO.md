@@ -12,19 +12,7 @@
 
 ## P1 — High
 
-- [ ] **Phase 1.5 — Local Multiplayer vs Human (2 Input Devices)**
-  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
-  - Reuse the Best-of-5 split-screen layout (`scenes/vs_cpu.tscn` / `Board`) for 2-player local versus on one machine.
-  - Route independent input devices to P1 and P2 boards (e.g., Keyboard vs Gamepad, or Gamepad 1 vs Gamepad 2, plus optional split-keyboard bindings).
-  - Add `vs Player` option to the main menu and update HUD/result overlays for `P1` vs `P2`.
-- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(Requires Steamworks AppID & SDK setup)*
-  - `todo: [type:feature | joy:3 | impact:P1 | energy:L | time:1d]`
-  - Integrate `GodotSteam` (`Steam Lobbies` + `SteamNetworkingSockets` / SDR) for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
-  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P.
-  - Add **Online** UI on Desktop (hidden on mobile/touch WebGL builds alongside `vs CPU`), with optional CPU stand-in fallback if no human joins.
-- [ ] **Phase 3 — 2-Instance Headful Online Matchmaking Test** — *(After Phase 2)*
-  - `todo: [type:chore | joy:4 | impact:P1 | energy:M | time:4h]`
-  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side over a local loopback transport (or 2 Steam test accounts) to verify full end-to-end online match sync.
+*(No P1 items)*
 
 ## P2 — Medium
 
@@ -32,6 +20,14 @@
 
 ## P3 — Low
 
+- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(Requires Steamworks AppID & SDK setup)*
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:L | time:1d]`
+  - Integrate `GodotSteam` (`Steam Lobbies` + `SteamNetworkingSockets` / SDR) for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
+  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P.
+  - Add **Online** UI on Desktop (hidden on mobile/touch WebGL builds alongside `vs CPU`), with optional CPU stand-in fallback if no human joins.
+- [ ] **Phase 3 — 2-Instance Headful Online Matchmaking Test** — *(After Phase 2)*
+  - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
+  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side over a local loopback transport (or 2 Steam test accounts) to verify full end-to-end online match sync.
 - [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
   - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
@@ -46,6 +42,8 @@
 
 ## Done
 
+- [x] **Phase 1.5 — Local Multiplayer vs Human (2 Input Devices)** — added `input_player_id` per-player input routing in `scripts/board.gd` (auto-supporting Keyboard vs Gamepad, Gamepad 1 vs Gamepad 2, and Split-Keyboard `WASD` vs `Arrows`), `vs Player` option in the main menu carousel (`scripts/splash.gd`), and `P1`/`P2` HUD & round/match overlays in `scripts/vs_cpu.gd`.
+  - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
 - [x] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU (Best of 5)** — implemented `scenes/vs_cpu.tscn`, `scripts/vs_cpu.gd`, and `scripts/cpu_player.gd` with shared-seed dual bottles (`Levels 5/8/11/14/17`), animated garbage freefall (`scripts/board.gd`), consistent Fever meter color ramping (`scripts/game_constants.gd`), `vs CPU` difficulty carousel (`Chill` / `Normal` / `Hyper`), all-mode support (including Cluster Purge flood-fill & Strain Swap color-cycle search), Autopilot + 3x/10x debug tools, and parallel headless benchmark (`tools/sim_cpu.gd`, `tools/cpu_benchmark.md`).
   - `todo: [type:refactor | joy:5 | impact:P1 | energy:L | time:1d]`
 - [x] **Unlockable Mode 3: Antibody Resistance (Final Mastery)** — implemented `RunMode.ANTIBODY_RESISTANCE` (`IMPLEMENTED_MODES = 7`, unlocked after clearing Strain Swap) assigning `ARMORED` (survives first clear/Antibody hit to crack armor), `DIVIDING` (mitosis into adjacent empty cells every 7 drops), and `RESISTANT` (Antibody-immune) across the 3 active strains with matching bottle rings/popups and Petri Dish status badges (`scripts/board.gd`, `scripts/petri_dish.gd`, `scripts/game_constants.gd`, `scripts/main.gd`).
