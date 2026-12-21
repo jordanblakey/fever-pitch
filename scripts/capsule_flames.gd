@@ -8,48 +8,48 @@ extends Control
 @export var col_outer := Color(0.94, 0.28, 0.11, 1.0)
 @export var col_mid := Color(1.00, 0.55, 0.12, 1.0)
 @export var col_core := Color(1.00, 0.87, 0.26, 1.0)
-@export_range(0.2, 1.0, 0.01) var mid_scale: float = 0.80
-@export_range(0.1, 1.0, 0.01) var core_scale: float = 0.60
+@export_range(0.2, 1.0, 0.01) var mid_scale: float = 0.74
+@export_range(0.1, 1.0, 0.01) var core_scale: float = 0.52
 @export_range(1.0, 2.0, 0.01) var sheath_outer: float = 1.33
-@export_range(1.0, 2.0, 0.01) var sheath_mid: float = 1.22
-@export_range(1.0, 2.0, 0.01) var sheath_core: float = 1.12
+@export_range(1.0, 2.0, 0.01) var sheath_mid: float = 1.21
+@export_range(1.0, 2.0, 0.01) var sheath_core: float = 1.11
 
 @export_group("Geometry & Stream")
 @export var spine_a := Vector2(0.261, 0.802)
 @export var spine_b := Vector2(0.526, 0.421)
 @export_range(0.05, 0.4, 0.002) var capsule_r_norm: float = 0.156
 @export var stream_dir := Vector2(0.58, -0.81)
-@export_range(10.0, 300.0, 1.0) var tongue_rate: float = 185.0
-@export_range(0.0, 80.0, 1.0) var shard_rate: float = 28.0
-@export_range(0.0, 1.0, 0.02) var crown_ratio: float = 0.48
-@export_range(0.1, 2.0, 0.05) var crown_arc_rad: float = 0.95
-@export_range(-0.5, 0.5, 0.02) var crown_tilt_factor: float = 0.04
-@export_range(0.0, 1.0, 0.02) var flank_min_t: float = 0.04
-@export_range(0.0, 1.0, 0.02) var flank_max_t: float = 0.94
-@export_range(-0.5, 0.5, 0.02) var flank_tilt: float = -0.04
+@export_range(10.0, 300.0, 1.0) var tongue_rate: float = 300.0
+@export_range(0.0, 80.0, 1.0) var shard_rate: float = 80.0
+@export_range(0.0, 1.0, 0.02) var crown_ratio: float = 0.34
+@export_range(0.1, 2.0, 0.05) var crown_arc_rad: float = 2.0
+@export_range(-0.5, 0.5, 0.02) var crown_tilt_factor: float = 0.0
+@export_range(0.0, 1.0, 0.02) var flank_min_t: float = 1.0
+@export_range(0.0, 1.0, 0.02) var flank_max_t: float = 1.0
+@export_range(-0.5, 0.5, 0.02) var flank_tilt: float = -0.08
 
 @export_group("Crown Tongues")
-@export var crown_speed_min: float = 95.0
-@export var crown_speed_max: float = 175.0
-@export var crown_life_min: float = 0.28
-@export var crown_life_max: float = 0.52
-@export var crown_width_min: float = 0.58
-@export var crown_width_max: float = 1.05
-@export var crown_len_min: float = 1.35
-@export var crown_len_max: float = 2.35
+@export var crown_speed_min: float = 150.0
+@export var crown_speed_max: float = 200.0
+@export var crown_life_min: float = 0.3
+@export var crown_life_max: float = 0.7
+@export var crown_width_min: float = 0.35
+@export var crown_width_max: float = 0.5
+@export var crown_len_min: float = 1.0
+@export var crown_len_max: float = 2.0
 
 @export_group("Flank Tongues")
-@export var flank_speed_min: float = 75.0
-@export var flank_speed_max: float = 135.0
-@export var flank_life_min: float = 0.22
-@export var flank_life_max: float = 0.38
-@export var flank_width_min: float = 0.42
-@export var flank_width_max: float = 0.72
-@export var flank_len_min: float = 1.05
-@export var flank_len_max: float = 1.85
+@export var flank_speed_min: float = 60.0
+@export var flank_speed_max: float = 110.0
+@export var flank_life_min: float = 0.3
+@export var flank_life_max: float = 0.6
+@export var flank_width_min: float = 0.25
+@export var flank_width_max: float = 0.5
+@export var flank_len_min: float = 1.0
+@export var flank_len_max: float = 2.0
 
 @export_group("Motion & Flutter")
-@export_range(0.0, 0.8, 0.02) var spread_rad: float = 0.18
+@export_range(0.0, 0.8, 0.02) var spread_rad: float = 0.0
 @export var flutter_min: float = 10.0
 @export var flutter_max: float = 24.0
 @export_range(0.0, 0.5, 0.01) var vel_boost_scale: float = 0.18

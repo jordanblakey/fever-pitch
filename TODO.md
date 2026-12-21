@@ -16,7 +16,36 @@
 
 ## P2 — Medium
 
-*(No P2 items)*
+- [ ] **Buy Steam Direct AppID & configure Steamworks app/depots**
+  - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:1h]`
+  - Purchase Steam Direct AppID, set base app name/genre, create Windows depot + Demo AppID, and add `steam_appid.txt` (gitignored or dev-only).
+- [ ] **Export Steam store capsule art & thumbnail variants**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
+  - Export required Steam capsule sizes (`231x87` small capsule readable at thumbnail size, header, library) from `marketing/` assets.
+- [ ] **Record 20–30s Steam Gameplay Trailer**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:M | time:2h]`
+  - Capture 60 FPS gameplay (no slow studio intro): open straight into a multi-chain cascade -> 100% Fever Meter -> Antibody Orb wipe -> *"SO CLEAN!"* pop, followed by a fast montage of the 7 modes, live microscopy/Petri dish, and Best-of-5 `vs CPU`.
+- [ ] **Cut 2–3 standalone 10–15s mechanic hook clips/GIFs**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
+  - Clip diegetic virus panic prediction, `Antibody Resistance` armor/mitosis, and `vs CPU` garbage freefall for Reddit, itch, and creator emails.
+- [ ] **Write & publish Steam Coming Soon store page**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:M | time:2h]`
+  - Upload capsules, `marketing/shot_*.png` screenshots, and trailer; write store copy and tune Steam tags (`Puzzle`, `Arcade`, `Tile-Matching`, `Score Attack`, `2D`, `Singleplayer`, `Local Multiplayer`).
+- [ ] **Add Wishlist-on-Steam funnel to itch.io page & Demo CTA**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:30m]`
+  - Add a prominent **Wishlist on Steam** banner/link on `jordanblakey.itch.io/fever-pitch` and in the `DEMO_MODE` completion screen.
+- [ ] **Integrate `GodotSteam` SDK into Desktop builds**
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
+  - Install `GodotSteam` GDExtension (`addons/godotsteam/`), initialize Steamworks safely on Desktop (`OS.has_feature("pc")` / fallback cleanly on WebGL), and verify overlay + ownership check.
+- [ ] **Set up SteamPipe upload scripts & publish Steam Demo**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
+  - Configure SteamPipe `app_build` / `depot_build` scripts (or GitHub Action), upload the `DEMO_MODE` build to the Demo AppID, and publish the Demo alongside Coming Soon.
+- [ ] **Register Fever Pitch Demo for June 2027 Steam Next Fest**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:30m]`
+  - Enroll the Demo in the June 14–21, 2027 Steam Next Fest for organic discovery-queue traffic.
+- [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
+  - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
 
 ## P3 — Low
 
