@@ -103,6 +103,8 @@ func _ready() -> void:
 
 
 func _setup_vs_cpu_menu() -> void:
+	if GameConstants.should_show_touch_controls():
+		return
 	var menu_box: VBoxContainer = $Center/Content/MenuButtons as VBoxContainer
 	if menu_box == null:
 		return
@@ -606,7 +608,7 @@ func _input(event: InputEvent) -> void:
 			MenuSfx.play_move()
 			_on_cycle_mode(1)
 			get_viewport().set_input_as_handled()
-	elif get_viewport().gui_get_focus_owner() == _vs_cpu_btn:
+	elif _vs_cpu_btn != null and get_viewport().gui_get_focus_owner() == _vs_cpu_btn:
 		if event.is_action_pressed("ui_left"):
 			MenuSfx.play_move()
 			_on_cycle_cpu_diff(-1)

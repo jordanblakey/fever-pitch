@@ -17,14 +17,14 @@
   - Reuse the Best-of-5 split-screen layout (`scenes/vs_cpu.tscn` / `Board`) for 2-player local versus on one machine.
   - Route independent input devices to P1 and P2 boards (e.g., Keyboard vs Gamepad, or Gamepad 1 vs Gamepad 2, plus optional split-keyboard bindings).
   - Add `vs Player` option to the main menu and update HUD/result overlays for `P1` vs `P2`.
-- [ ] **Phase 2 — P2P WebRTC Networking & Free-Tier Signaling**
+- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(Requires Steamworks AppID & SDK setup)*
   - `todo: [type:feature | joy:3 | impact:P1 | energy:L | time:1d]`
-  - Integrate `WebRTCMultiplayerPeer` / `WebRTCPeerConnection` (WebGL + Desktop) with public STUN (`stun:stun.l.google.com:19302`) and a free-tier signaling broker (e.g. Supabase Realtime / Cloudflare Worker / Firebase) for P2P introductions.
-  - Sync match seed, deterministic capsule rolls, board/state snapshots or input frames, garbage attacks, and rematch handshake.
-  - Add **Online Matchmaking** UI with seamless CPU stand-in fallback when no human peer joins within timeout.
-- [ ] **Phase 3 — 2-Instance Headful P2P Matchmaking Test**
+  - Integrate `GodotSteam` (`Steam Lobbies` + `SteamNetworkingSockets` / SDR) for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
+  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P.
+  - Add **Online** UI on Desktop (hidden on mobile/touch WebGL builds alongside `vs CPU`), with optional CPU stand-in fallback if no human joins.
+- [ ] **Phase 3 — 2-Instance Headful Online Matchmaking Test** — *(After Phase 2)*
   - `todo: [type:chore | joy:4 | impact:P1 | energy:M | time:4h]`
-  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side, has both CPU players matchmake via the Phase 2 signaling service, and plays a full P2P match end-to-end.
+  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side over a local loopback transport (or 2 Steam test accounts) to verify full end-to-end online match sync.
 
 ## P2 — Medium
 
