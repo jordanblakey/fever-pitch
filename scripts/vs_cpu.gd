@@ -485,7 +485,15 @@ func _build_overlay(bold_font: Font) -> void:
 	add_dbg_row.call(g_cpu_b, g_you_b)
 
 	var fever_b: Button = make_dbg_btn.call("Player Fever 100%", func() -> void: player_board.debug_set_fever(100.0))
-	debug_vbox.add_child(fever_b)
+	var fps_b: Array[Button] = []
+	var fps_btn: Button = make_dbg_btn.call("FPS: %s" % ("ON" if GameConstants.show_fps else "OFF"), func() -> void:
+		GameConstants.show_fps = not GameConstants.show_fps
+		GameConstants.save_settings()
+		DebugFps.set_enabled(GameConstants.show_fps)
+		fps_b[0].text = "FPS: %s" % ("ON" if GameConstants.show_fps else "OFF")
+	)
+	fps_b.append(fps_btn)
+	add_dbg_row.call(fever_b, fps_btn)
 
 	debug_autopilot_btn = make_dbg_btn.call("Autopilot: %s" % ("ON" if _autopilot else "OFF"), _on_toggle_autopilot)
 	debug_speed_btn = make_dbg_btn.call("Speed: %dx" % int(_sim_speed), _on_cycle_speed)

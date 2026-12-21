@@ -257,6 +257,18 @@ func _ready() -> void:
 		force_mobile_toggle.set_pressed_no_signal(GameConstants.debug_force_mobile)
 		_style_toggle(force_mobile_toggle, "Force Mobile Controls", GameConstants.debug_force_mobile)
 		force_mobile_toggle.toggled.connect(_on_force_mobile_toggled)
+		var fps_toggle := CheckButton.new()
+		fps_toggle.custom_minimum_size.y = 40.0
+		fps_toggle.set_pressed_no_signal(GameConstants.show_fps)
+		_style_toggle(fps_toggle, "Show FPS Meter", GameConstants.show_fps)
+		fps_toggle.toggled.connect(func(pressed: bool) -> void:
+			GameConstants.show_fps = pressed
+			GameConstants.save_settings()
+			DebugFps.set_enabled(pressed)
+			_style_toggle(fps_toggle, "Show FPS Meter", pressed)
+		)
+		debug_box.add_child(fps_toggle)
+		debug_box.move_child(fps_toggle, debug_back_btn.get_index())
 		debug_back_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.MENU))
 	else:
 		debug_btn.visible = false

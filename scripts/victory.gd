@@ -58,7 +58,6 @@ func _ready() -> void:
 	_init_parade()
 	_puff_rng.seed = 4242
 	MenuSfx.hook_buttons(self)
-	MenuSfx.start_fire_ambience()
 	MusicManager.play_title_theme()
 
 

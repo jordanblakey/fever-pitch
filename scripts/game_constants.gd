@@ -228,6 +228,7 @@ static var touch_detected: bool = false
 static var debug_force_mobile: bool = false
 static var debug_autopilot: bool = false
 static var debug_sim_speed: float = 1.0
+static var show_fps: bool = false
 static var _mobile_web_checked: bool = false
 static var _mobile_web_cached: bool = false
 static var enabled_bgm_tracks: Array[bool] = [
@@ -290,6 +291,7 @@ static func load_save() -> Dictionary:
 	fullscreen = bool(cfg.get_value("settings", "fullscreen", false))
 	debug_autopilot = bool(cfg.get_value("settings", "debug_autopilot", false))
 	debug_sim_speed = float(cfg.get_value("settings", "debug_sim_speed", 1.0))
+	show_fps = bool(cfg.get_value("settings", "show_fps", false))
 	apply_fullscreen()
 	cleared_game = bool(cfg.get_value("progress", "cleared_game", false))
 	cleared_modes_mask = int(cfg.get_value("progress", "cleared_modes_mask", 0))
@@ -359,6 +361,7 @@ static func save_progress(level: int, high_score: int, run_score: int = -1) -> v
 	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
+	cfg.set_value("settings", "show_fps", show_fps)
 	cfg.save(SAVE_PATH)
 
 
@@ -397,6 +400,7 @@ static func mark_game_cleared() -> void:
 	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
+	cfg.set_value("settings", "show_fps", show_fps)
 	cfg.save(SAVE_PATH)
 
 
@@ -466,6 +470,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "run_mode", run_mode)
 	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
+	cfg.set_value("settings", "show_fps", show_fps)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
 	cfg.save(SAVE_PATH)
 

@@ -88,6 +88,14 @@ func _ready() -> void:
 
 	panel.add_child(hbox)
 	add_child(panel)
+	GameConstants.load_save()
+	set_enabled(GameConstants.show_fps)
+
+
+func set_enabled(en: bool) -> void:
+	var active: bool = en and GameConstants.is_debug_menu_enabled()
+	visible = active
+	set_process(active)
 
 
 func _process(delta: float) -> void:
