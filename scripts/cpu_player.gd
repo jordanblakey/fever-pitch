@@ -110,14 +110,14 @@ func _finish_drop() -> void:
 func _get_think_delay() -> float:
 	var swap_extra: float = 0.0
 	if GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
-		swap_extra = 0.06 if difficulty == GameConstants.CpuDifficulty.CHILL else (0.04 if difficulty == GameConstants.CpuDifficulty.NORMAL else 0.025)
+		swap_extra = 0.10 if difficulty == GameConstants.CpuDifficulty.CHILL else (0.05 if difficulty == GameConstants.CpuDifficulty.NORMAL else 0.04)
 	match difficulty:
 		GameConstants.CpuDifficulty.CHILL:
-			return 0.28 + swap_extra
+			return 0.45 + swap_extra
 		GameConstants.CpuDifficulty.AGGRESSIVE:
-			return 0.015 + swap_extra
+			return 0.12 + swap_extra
 		_:
-			return 0.09 + swap_extra
+			return 0.16 + swap_extra
 
 
 func _get_action_interval() -> float:
@@ -125,9 +125,9 @@ func _get_action_interval() -> float:
 		GameConstants.CpuDifficulty.CHILL:
 			return 0.11
 		GameConstants.CpuDifficulty.AGGRESSIVE:
-			return 0.022
+			return 0.045
 		_:
-			return 0.05
+			return 0.055
 
 
 func _get_live_strains() -> Array[int]:
@@ -236,7 +236,7 @@ func _plan_best_move() -> void:
 	_target_rot = int(candidates[pick_idx]["rot"])
 	_rot_steps_remaining = int(candidates[pick_idx].get("rot_steps", 0))
 
-	var hd_p: float = 0.15 if difficulty == GameConstants.CpuDifficulty.CHILL else (0.80 if difficulty == GameConstants.CpuDifficulty.NORMAL else 1.0)
+	var hd_p: float = 0.05 if difficulty == GameConstants.CpuDifficulty.CHILL else (0.50 if difficulty == GameConstants.CpuDifficulty.NORMAL else 0.55)
 	_use_hard_drop = (rng.randf() < hd_p)
 
 

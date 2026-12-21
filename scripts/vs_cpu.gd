@@ -63,6 +63,11 @@ var match_over: bool = false
 var paused: bool = false
 var current_state: GameConstants.State = GameConstants.State.FALLING
 var _anim_time: float = 0.0
+var _round_elapsed: float = 0.0
+var _p1_drops: int = 0
+var _cpu_drops: int = 0
+var _p1_atk_sent: int = 0
+var _cpu_atk_sent: int = 0
 
 
 func _ready() -> void:
@@ -81,6 +86,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
+	if round_active and not paused:
+		_round_elapsed += delta
 	for i in range(mini(p1_wins, p1_pips.size())):
 		p1_pips[i].queue_redraw()
 	for i in range(mini(cpu_wins, cpu_pips.size())):
@@ -221,6 +228,7 @@ func _build_ui() -> void:
 	player_board.next_antibody_changed.connect(func(en: bool) -> void: p1_next.set_antibody(en))
 	player_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(p1_garbage_lbl, g))
 	player_board.attack_sent.connect(cpu_board.receive_garbage)
+	player_board.attack_sent.connect(func(amt: int) -> void: _p1_atk_sent += amt)
 	player_board.state_changed.connect(_on_p1_state)
 
 	cpu_board.stats_changed.connect(_on_cpu_stats)
@@ -228,6 +236,7 @@ func _build_ui() -> void:
 	cpu_board.next_antibody_changed.connect(func(en: bool) -> void: cpu_next.set_antibody(en))
 	cpu_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(cpu_garbage_lbl, g))
 	cpu_board.attack_sent.connect(player_board.receive_garbage)
+	cpu_board.attack_sent.connect(func(amt: int) -> void: _cpu_atk_sent += amt)
 	cpu_board.state_changed.connect(_on_cpu_state)
 
 	_build_overlay(bold_font)
@@ -488,6 +497,11 @@ func _start_round(idx: int) -> void:
 	round_active = true
 	match_over = false
 	paused = false
+	_round_elapsed = 0.0
+	_p1_drops = 0
+	_cpu_drops = 0
+	_p1_atk_sent = 0
+	_cpu_atk_sent = 0
 	current_state = GameConstants.State.FALLING
 	overlay.visible = false
 	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
@@ -550,7 +564,9 @@ func _on_cpu_stats(s: int, _l: int, v: int, f: float, _c: int) -> void:
 func _on_p1_state(new_state: GameConstants.State) -> void:
 	if not round_active:
 		return
-	if new_state == GameConstants.State.STAGE_CLEAR:
+	if new_state == GameConstants.State.THROWING:
+		_p1_drops += 1
+	elif new_state == GameConstants.State.STAGE_CLEAR:
 		_finish_round(true, "You cleared the bottle first!")
 	elif new_state == GameConstants.State.GAME_OVER:
 		_finish_round(false, "Your bottle overflowed!")
@@ -559,7 +575,9 @@ func _on_p1_state(new_state: GameConstants.State) -> void:
 func _on_cpu_state(new_state: GameConstants.State) -> void:
 	if not round_active:
 		return
-	if new_state == GameConstants.State.STAGE_CLEAR:
+	if new_state == GameConstants.State.THROWING:
+		_cpu_drops += 1
+	elif new_state == GameConstants.State.STAGE_CLEAR:
 		_finish_round(false, "CPU cleared the bottle first!")
 	elif new_state == GameConstants.State.GAME_OVER:
 		_finish_round(true, "CPU bottle overflowed!")
@@ -567,6 +585,7 @@ func _on_cpu_state(new_state: GameConstants.State) -> void:
 
 func _finish_round(player_won: bool, reason: String) -> void:
 	round_active = false
+	_record_round_telemetry(player_won, reason)
 	current_state = GameConstants.State.STAGE_CLEAR if player_won else GameConstants.State.GAME_OVER
 	player_board.set_process(false)
 	cpu_board.set_process(false)
@@ -602,6 +621,46 @@ func _finish_round(player_won: bool, reason: String) -> void:
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
 	primary_btn.grab_focus()
+
+
+func _record_round_telemetry(player_won: bool, reason: String) -> void:
+	var lvl: int = ROUND_LEVELS[clampi(round_idx, 0, ROUND_LEVELS.size() - 1)]
+	var p1_spd: float = snappedf(_round_elapsed / maxf(1.0, float(_p1_drops)), 0.01)
+	var cpu_spd: float = snappedf(_round_elapsed / maxf(1.0, float(_cpu_drops)), 0.01)
+	var rec := {
+		"ts": Time.get_datetime_string_from_system(false, true),
+		"mode": GameConstants.get_mode_name(GameConstants.run_mode),
+		"round": round_idx + 1,
+		"level": lvl,
+		"cpu_diff": GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty),
+		"winner": "YOU" if player_won else "CPU",
+		"reason": reason,
+		"duration_sec": snappedf(_round_elapsed, 0.1),
+		"autopilot": _autopilot,
+		"sim_speed": _sim_speed,
+		"p1": {
+			"drops": _p1_drops,
+			"sec_per_drop": p1_spd,
+			"viruses_left": player_board.viruses_left,
+			"atk_sent": _p1_atk_sent,
+			"score": player_board.score,
+		},
+		"cpu": {
+			"drops": _cpu_drops,
+			"sec_per_drop": cpu_spd,
+			"viruses_left": cpu_board.viruses_left,
+			"atk_sent": _cpu_atk_sent,
+			"score": cpu_board.score,
+		},
+	}
+	var line: String = JSON.stringify(rec)
+	print("VS_TELEMETRY ", line)
+	var path: String = "user://vs_telemetry.jsonl"
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ_WRITE) if FileAccess.file_exists(path) else FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line(line)
+		f.close()
 
 
 func _make_dir_arrow(dir: int, col: Color) -> Control:
