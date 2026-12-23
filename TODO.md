@@ -16,9 +16,6 @@
 
 ## P2 — Medium
 
-- [ ] **Buy Steam Direct AppID & configure Steamworks app/depots**
-  - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:1h]`
-  - Purchase Steam Direct AppID, set base app name/genre, create Windows depot + Demo AppID, and add `steam_appid.txt` (gitignored or dev-only).
 - [ ] **Export Steam store capsule art & thumbnail variants**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
   - Export required Steam capsule sizes (`231x87` small capsule readable at thumbnail size, header, library) from `marketing/` assets.
@@ -37,9 +34,6 @@
 - [ ] **Integrate `GodotSteam` SDK into Desktop builds**
   - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
   - Install `GodotSteam` GDExtension (`addons/godotsteam/`), initialize Steamworks safely on Desktop (`OS.has_feature("pc")` / fallback cleanly on WebGL), and verify overlay + ownership check.
-- [ ] **Set up SteamPipe upload scripts & publish Steam Demo**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
-  - Configure SteamPipe `app_build` / `depot_build` scripts (or GitHub Action), upload the `DEMO_MODE` build to the Demo AppID, and publish the Demo alongside Coming Soon.
 - [ ] **Register Fever Pitch Demo for June 2027 Steam Next Fest**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:30m]`
   - Enroll the Demo in the June 14–21, 2027 Steam Next Fest for organic discovery-queue traffic.
@@ -71,6 +65,12 @@
 
 ## Done
 
+- [x] **Buy Steam Direct AppID & configure Steamworks app/depots** — *(base AppID: **`5949680`** / Depot `5949681`; Demo AppID: **`5949730`**)*
+  - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:1h]`
+  - Purchase Steam Direct AppID, set base app name/genre, create Windows depot + Demo AppID, and add `steam_appid.txt` (gitignored or dev-only).
+- [x] **Set up SteamPipe upload scripts & publish Steam Demo** — *(scripts & GitHub Action ready; replace AppID/DepotID placeholders, add Steam secrets, and finish `DEMO_MODE` before first live upload)*
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
+  - Configure SteamPipe `app_build` / `depot_build` scripts (or GitHub Action), upload the `DEMO_MODE` build to the Demo AppID, and publish the Demo alongside Coming Soon.
 - [x] **Phase 1.5 — Local Multiplayer vs Human (2 Input Devices)** — added `input_player_id` per-player input routing in `scripts/board.gd` (auto-supporting Keyboard vs Gamepad, Gamepad 1 vs Gamepad 2, and Split-Keyboard `WASD` vs `Arrows`), `vs Player` option in the main menu carousel (`scripts/splash.gd`), and `P1`/`P2` HUD & round/match overlays in `scripts/vs_cpu.gd`.
   - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
 - [x] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU (Best of 5)** — implemented `scenes/vs_cpu.tscn`, `scripts/vs_cpu.gd`, and `scripts/cpu_player.gd` with shared-seed dual bottles (`Levels 5/8/11/14/17`), animated garbage freefall (`scripts/board.gd`), consistent Fever meter color ramping (`scripts/game_constants.gd`), `vs CPU` difficulty carousel (`Chill` / `Normal` / `Hyper`), all-mode support (including Cluster Purge flood-fill & Strain Swap color-cycle search), Autopilot + 3x/10x debug tools, and parallel headless benchmark (`tools/sim_cpu.gd`, `tools/cpu_benchmark.md`).

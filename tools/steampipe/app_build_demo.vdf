@@ -1,0 +1,17 @@
+"AppBuild"
+{
+	"AppID" "5949730"
+	"Desc" "Fever Pitch Demo build"
+
+	"ContentRoot" "..\..\builds\windows"
+	"BuildOutput" "..\..\builds\steampipe"
+
+	// Optional: auto-publish to a Steamworks branch (e.g. "default" or "beta").
+	"SetLive" ""
+	"Preview" "0"
+
+	"Depots"
+	{
+		"5949731" "depot_build_demo_win.vdf"
+	}
+}
