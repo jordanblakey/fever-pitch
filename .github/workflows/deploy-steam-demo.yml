@@ -1,18 +1,23 @@
-name: Deploy Steam Demo
+name: Deploy to Steam
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "TODO.md"
   workflow_dispatch:
     inputs:
       set_live_branch:
         description: "Steamworks branch to set live (leave blank for manual publish)"
         required: false
         default: ""
-  push:
-    tags:
-      - "demo-v*"
+  tags:
+    - "demo-v*"
+    - "v*"
 
 concurrency:
-  group: deploy-steam-demo-${{ github.ref }}
+  group: deploy-steam-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -21,7 +26,7 @@ env:
   GODOT_TEMPLATES_DIR: "4.8.stable"
 
 jobs:
-  build-and-upload-demo:
+  build-and-upload-steam:
     runs-on: ubuntu-latest
 
     steps:
@@ -33,17 +38,11 @@ jobs:
         env:
           STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
           STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
-          STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
         run: |
-          if grep -q "REPLACE_WITH_DEMO_" tools/steampipe/app_build_demo.vdf; then
+          if [ -z "${STEAM_USERNAME}" ] || [ -z "${STEAM_CONFIG_VDF}" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "SteamPipe Demo AppID/DepotID placeholders have not been replaced yet; build-only mode."
-          elif [ -z "${STEAM_USERNAME}" ] || { [ -z "${STEAM_CONFIG_VDF}" ] && [ -z "${STEAM_PASSWORD}" ]; }; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Steamworks secrets (STEAM_USERNAME + STEAM_CONFIG_VDF or STEAM_PASSWORD) are not configured yet; build-only mode."
+            echo "STEAM_USERNAME or STEAM_CONFIG_VDF secret missing; build-only mode."
           else
-            APP_ID=$(grep -m1 '"AppID"' tools/steampipe/app_build_demo.vdf | sed -E 's/.*"AppID"[[:space:]]*"([0-9]+)".*/\1/')
-            echo "app_id=${APP_ID}" >> "$GITHUB_OUTPUT"
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -72,7 +71,7 @@ jobs:
 
           rm -rf /tmp/godot.zip /tmp/godot /tmp/templates.zip /tmp/tpl
 
-      - name: Export Windows Desktop Demo build
+      - name: Export Windows Desktop build
         run: |
           mkdir -p builds/windows builds/steampipe
           touch builds/.gdignore
@@ -80,15 +79,79 @@ jobs:
           ~/.local/bin/godot --headless --path . --quit
           ~/.local/bin/godot --headless --export-release "Windows Desktop"
 
-      - name: Upload to SteamPipe with steamcmd
+      - name: Upload Base & Demo builds via steamcmd
         if: steps.check-cfg.outputs.ready == 'true'
-        uses: game-ci/steam-deploy@v3
-        with:
-          username: ${{ secrets.STEAM_USERNAME }}
-          password: ${{ secrets.STEAM_PASSWORD }}
-          configVdf: ${{ secrets.STEAM_CONFIG_VDF }}
-          appId: ${{ steps.check-cfg.outputs.app_id }}
-          rootPath: builds/windows
-          buildDescription: "Fever Pitch Demo (${{ github.sha }})"
-          depot1Path: .
-          releaseBranch: ${{ github.event.inputs.set_live_branch }}
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+          SET_LIVE: ${{ github.event.inputs.set_live_branch || '' }}
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lib32gcc-s1 curl ca-certificates
+
+          mkdir -p "$RUNNER_TEMP/steamcmd" "$HOME/.local/share/Steam/config" "$HOME/Steam/config"
+          curl -fL "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" | tar -xz -C "$RUNNER_TEMP/steamcmd"
+
+          echo "${STEAM_CONFIG_VDF}" | base64 -d > "$HOME/.local/share/Steam/config/config.vdf"
+          cp "$HOME/.local/share/Steam/config/config.vdf" "$HOME/Steam/config/config.vdf"
+          mkdir -p "$RUNNER_TEMP/steamcmd/config"
+          cp "$HOME/.local/share/Steam/config/config.vdf" "$RUNNER_TEMP/steamcmd/config/config.vdf"
+
+          cat > "$RUNNER_TEMP/app_build_base.vdf" <<EOF
+          "AppBuild"
+          {
+            "AppID" "5949680"
+            "Desc" "Fever Pitch (${GITHUB_SHA::7})"
+            "ContentRoot" "${GITHUB_WORKSPACE}/builds/windows"
+            "BuildOutput" "${GITHUB_WORKSPACE}/builds/steampipe"
+            "SetLive" "${SET_LIVE}"
+            "Preview" "0"
+            "Depots"
+            {
+              "5949681"
+              {
+                "FileMapping"
+                {
+                  "LocalPath" "*"
+                  "DepotPath" "."
+                  "Recursive" "1"
+                }
+                "FileExclusion" "*.pdb"
+                "FileExclusion" "steam_appid.txt"
+              }
+            }
+          }
+          EOF
+
+          cat > "$RUNNER_TEMP/app_build_demo.vdf" <<EOF
+          "AppBuild"
+          {
+            "AppID" "5949730"
+            "Desc" "Fever Pitch Demo (${GITHUB_SHA::7})"
+            "ContentRoot" "${GITHUB_WORKSPACE}/builds/windows"
+            "BuildOutput" "${GITHUB_WORKSPACE}/builds/steampipe"
+            "SetLive" "${SET_LIVE}"
+            "Preview" "0"
+            "Depots"
+            {
+              "5949731"
+              {
+                "FileMapping"
+                {
+                  "LocalPath" "*"
+                  "DepotPath" "."
+                  "Recursive" "1"
+                }
+                "FileExclusion" "*.pdb"
+                "FileExclusion" "steam_appid.txt"
+              }
+            }
+          }
+          EOF
+
+          "$RUNNER_TEMP/steamcmd/steamcmd.sh" \
+            +login "${STEAM_USERNAME}" \
+            +run_app_build "$RUNNER_TEMP/app_build_base.vdf" \
+            +run_app_build "$RUNNER_TEMP/app_build_demo.vdf" \
+            +quit
