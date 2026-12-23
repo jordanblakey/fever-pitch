@@ -110,12 +110,14 @@ func _process(delta: float) -> void:
 	_last_global_pos = cur_pos
 	_has_last_pos = true
 
-	_spawn_accum += delta * tongue_rate
+	var low_fx: bool = (not Engine.is_editor_hint()) and (GameConstants.is_mobile_web() or not GameConstants.high_graphics)
+	var rate_mult: float = 0.45 if low_fx else 1.0
+	_spawn_accum += delta * tongue_rate * rate_mult
 	while _spawn_accum >= 1.0:
 		_spawn_accum -= 1.0
-		_spawn_tongue(0.0)
+		_spawn_tongue(0.0, 1.15 if low_fx else 1.0)
 
-	_shard_accum += delta * shard_rate
+	_shard_accum += delta * shard_rate * rate_mult
 	while _shard_accum >= 1.0:
 		_shard_accum -= 1.0
 		_spawn_shard(0.0)
@@ -143,7 +145,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _spawn_tongue(pre_age: float) -> void:
+func _spawn_tongue(pre_age: float, width_mult: float = 1.0) -> void:
 	var sz: Vector2 = size
 	if sz.x <= 1.0 or sz.y <= 1.0:
 		return
@@ -178,7 +180,7 @@ func _spawn_tongue(pre_age: float) -> void:
 		"vel": vel,
 		"age": pre_age,
 		"life": life,
-		"w": _rng.randf_range(cap_r * crown_width_min, cap_r * crown_width_max) if is_crown else _rng.randf_range(cap_r * flank_width_min, cap_r * flank_width_max),
+		"w": (_rng.randf_range(cap_r * crown_width_min, cap_r * crown_width_max) if is_crown else _rng.randf_range(cap_r * flank_width_min, cap_r * flank_width_max)) * width_mult,
 		"len": _rng.randf_range(cap_r * crown_len_min, cap_r * crown_len_max) if is_crown else _rng.randf_range(cap_r * flank_len_min, cap_r * flank_len_max),
 		"phase": _rng.randf_range(0.0, TAU),
 		"freq": _rng.randf_range(16.0, 28.0),
@@ -214,6 +216,21 @@ func _spawn_shard(pre_age: float) -> void:
 	})
 
 
+# Precomputed unit semicircle offsets (angle PI/2 .. 3*PI/2) for rounded tongue bases.
+const ARC_OFFSETS: Array[Vector2] = [
+	Vector2(0.0, 1.0),
+	Vector2(-0.587785, 0.809017),
+	Vector2(-0.951057, 0.309017),
+	Vector2(-0.951057, -0.309017),
+	Vector2(-0.587785, -0.809017),
+	Vector2(0.0, -1.0),
+]
+
+var _pts := PackedVector2Array()
+var _cols := PackedColorArray()
+var _idx := PackedInt32Array()
+
+
 func _draw() -> void:
 	var sz: Vector2 = size
 	if sz.x <= 1.0 or sz.y <= 1.0:
@@ -222,30 +239,44 @@ func _draw() -> void:
 	var b: Vector2 = Vector2(spine_b.x * sz.x, spine_b.y * sz.y)
 	var cap_r: float = capsule_r_norm * minf(sz.x, sz.y)
 	var fallback_dir: Vector2 = stream_dir.normalized()
+	var axis: Vector2 = (b - a).normalized()
+	var axis_perp := Vector2(-axis.y, axis.x)
 
-	# 3-pass cel-shaded rendering: outer red-orange, mid orange, inner yellow core.
-	var passes: Array[Dictionary] = [
-		{"col": col_outer, "scale": 1.00, "sheath": sheath_outer},
-		{"col": col_mid,   "scale": mid_scale, "sheath": sheath_mid},
-		{"col": col_core,  "scale": core_scale, "sheath": sheath_core},
-	]
-	for pass_cfg in passes:
-		var col: Color = pass_cfg["col"]
-		var sc: float = float(pass_cfg["scale"])
-		var sheath_r: float = cap_r * float(pass_cfg["sheath"])
-		# Crisp solid sheath hugging the capsule base & sides.
-		_draw_capsule_sheath(a, b, sheath_r, col)
-		for p in _tongues:
-			var t: float = clampf(float(p["age"]) / float(p["life"]), 0.0, 1.0)
-			var taper: float = sin(t * PI) * (1.0 - t * 0.35)
-			if taper <= 0.04:
-				continue
-			var pos: Vector2 = p["pos"]
-			var vel: Vector2 = p["vel"]
-			var dir: Vector2 = vel.normalized() if vel.length_squared() > 1.0 else fallback_dir
-			var w: float = float(p["w"]) * sc * taper
-			var ln: float = float(p["len"]) * sc * (0.65 + 0.55 * taper) * float(p["tip_bias"])
-			_draw_flame_tongue(pos, dir, w, ln, col)
+	# Precompute active tongue geometry once instead of 3x inside the pass loop.
+	var active_n: int = 0
+	var t_pos: Array[Vector2] = []
+	var t_dir: Array[Vector2] = []
+	var t_w: Array[float] = []
+	var t_ln: Array[float] = []
+	for p in _tongues:
+		var t: float = clampf(float(p["age"]) / float(p["life"]), 0.0, 1.0)
+		var taper: float = sin(t * PI) * (1.0 - t * 0.35)
+		if taper <= 0.04:
+			continue
+		var vel: Vector2 = p["vel"]
+		var d: Vector2 = vel.normalized() if vel.length_squared() > 1.0 else fallback_dir
+		t_pos.append(p["pos"])
+		t_dir.append(d)
+		t_w.append(float(p["w"]) * taper)
+		t_ln.append(float(p["len"]) * (0.65 + 0.55 * taper) * float(p["tip_bias"]))
+		active_n += 1
+
+	_pts.clear()
+	_cols.clear()
+	_idx.clear()
+
+	# 3-pass cel-shaded rendering batched into one triangle array.
+	var pass_cols: Array[Color] = [col_outer, col_mid, col_core]
+	var pass_scales: Array[float] = [1.00, mid_scale, core_scale]
+	var pass_sheaths: Array[float] = [sheath_outer, sheath_mid, sheath_core]
+
+	for pi in range(3):
+		var col: Color = pass_cols[pi]
+		var sc: float = pass_scales[pi]
+		var sheath_r: float = cap_r * pass_sheaths[pi]
+		_batch_capsule_sheath(a, b, axis_perp * sheath_r, sheath_r, col)
+		for ti in range(active_n):
+			_batch_flame_tongue(t_pos[ti], t_dir[ti], t_w[ti] * sc, t_ln[ti] * sc, col)
 
 	# Detached comic flame shards.
 	for s in _shards:
@@ -259,38 +290,67 @@ func _draw() -> void:
 		var p: Vector2 = s["pos"]
 		var hl: float = float(s["len"]) * 0.5 * sc
 		var hw: float = float(s["w"]) * 0.5 * sc
-		draw_colored_polygon(PackedVector2Array([
-			p + dir * hl,
-			p + perp * hw,
-			p - dir * hl,
-			p - perp * hw,
-		]), col)
+		var base_v: int = _pts.size()
+		_pts.append(p + dir * hl)
+		_pts.append(p + perp * hw)
+		_pts.append(p - dir * hl)
+		_pts.append(p - perp * hw)
+		_cols.append(col); _cols.append(col); _cols.append(col); _cols.append(col)
+		_idx.append(base_v); _idx.append(base_v + 1); _idx.append(base_v + 2)
+		_idx.append(base_v); _idx.append(base_v + 2); _idx.append(base_v + 3)
+
+	if not _idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _idx, _pts, _cols)
 
 
-func _draw_capsule_sheath(a: Vector2, b: Vector2, r: float, col: Color) -> void:
-	var axis: Vector2 = (b - a).normalized()
-	var perp := Vector2(-axis.y, axis.x) * r
-	draw_circle(a, r, col)
-	draw_circle(b, r, col)
-	draw_colored_polygon(PackedVector2Array([
-		a - perp,
-		b - perp,
-		b + perp,
-		a + perp,
-	]), col)
+func _batch_circle(center: Vector2, r: float, col: Color, segs: int = 40) -> void:
+	var base_v: int = _pts.size()
+	_pts.append(center)
+	_cols.append(col)
+	var step: float = TAU / float(segs)
+	for i in range(segs):
+		var ang: float = float(i) * step
+		_pts.append(center + Vector2(cos(ang), sin(ang)) * r)
+		_cols.append(col)
+		var nxt: int = 1 if i == segs - 1 else i + 2
+		_idx.append(base_v)
+		_idx.append(base_v + i + 1)
+		_idx.append(base_v + nxt)
 
 
-func _draw_flame_tongue(base: Vector2, dir: Vector2, half_w: float, length: float, col: Color) -> void:
+func _batch_capsule_sheath(a: Vector2, b: Vector2, perp: Vector2, r: float, col: Color) -> void:
+	_batch_circle(a, r, col)
+	_batch_circle(b, r, col)
+	var base_v: int = _pts.size()
+	_pts.append(a - perp)
+	_pts.append(b - perp)
+	_pts.append(b + perp)
+	_pts.append(a + perp)
+	_cols.append(col); _cols.append(col); _cols.append(col); _cols.append(col)
+	_idx.append(base_v); _idx.append(base_v + 1); _idx.append(base_v + 2)
+	_idx.append(base_v); _idx.append(base_v + 2); _idx.append(base_v + 3)
+
+
+func _batch_flame_tongue(base: Vector2, dir: Vector2, half_w: float, length: float, col: Color) -> void:
 	var perp := Vector2(-dir.y, dir.x)
 	var r: float = half_w * 0.85
 	var tip: Vector2 = base + dir * length
 	var mid: Vector2 = base + dir * (length * 0.35)
-	var pts := PackedVector2Array()
-	# Smooth rounded front/base semicircle.
-	for i in range(6):
-		var ang: float = lerpf(PI * 0.5, PI * 1.5, float(i) / 5.0)
-		pts.append(base + dir * (cos(ang) * r) + perp * (sin(ang) * r))
-	pts.append(mid - perp * (half_w * 0.65))
-	pts.append(tip)
-	pts.append(mid + perp * (half_w * 0.65))
-	draw_colored_polygon(pts, col)
+	var base_v: int = _pts.size()
+	_pts.append(base)
+	_cols.append(col)
+	for off in ARC_OFFSETS:
+		_pts.append(base + dir * (off.x * r) + perp * (off.y * r))
+		_cols.append(col)
+	_pts.append(mid - perp * (half_w * 0.65))
+	_pts.append(tip)
+	_pts.append(mid + perp * (half_w * 0.65))
+	_cols.append(col); _cols.append(col); _cols.append(col)
+	# 9 perimeter vertices (1..9) fanned around center (0).
+	for i in range(1, 9):
+		_idx.append(base_v)
+		_idx.append(base_v + i)
+		_idx.append(base_v + i + 1)
+	_idx.append(base_v)
+	_idx.append(base_v + 9)
+	_idx.append(base_v + 1)
