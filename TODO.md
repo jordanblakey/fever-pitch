@@ -16,9 +16,15 @@
 
 ## P2 — Medium
 
-- [ ] **Export Steam store capsule art & thumbnail variants**
+- [ ] **Export Steam store capsule art, library assets & thumbnail variants**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
-  - Export required Steam capsule sizes (`231x87` small capsule readable at thumbnail size, header, library) from `marketing/` assets.
+  - Export required Steam capsule sizes (`231x87` small capsule readable at thumbnail size, header, vertical/main capsules) and **Library Assets** from `marketing/` assets, and upload to **both Base (`5949680`) and Demo (`5949730`)**.
+- [ ] **Set Planned Release Date on Base (`5949680`) & Demo (`5949730`)**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
+  - Set a Planned Release Date on both `5949680` and `5949730` (currently `Unset`; required on both Store Presence checklists).
+- [ ] **Set & publish pricing for Base package (`Fever Pitch - 2043102`)**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
+  - Submit and publish pricing for package `2043102` on `5949680` (Demo package `2043199` is already `Free`).
 - [ ] **Record 20–30s Steam Gameplay Trailer**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:M | time:2h]`
   - Capture 60 FPS gameplay (no slow studio intro): open straight into a multi-chain cascade -> 100% Fever Meter -> Antibody Orb wipe -> *"SO CLEAN!"* pop, followed by a fast montage of the 7 modes, live microscopy/Petri dish, and Best-of-5 `vs CPU`.
@@ -27,7 +33,7 @@
   - Clip diegetic virus panic prediction, `Antibody Resistance` armor/mitosis, and `vs CPU` garbage freefall for Reddit, itch, and creator emails.
 - [ ] **Write & publish Steam Coming Soon store page**
   - `todo: [type:chore | joy:2 | impact:P2 | energy:M | time:2h]`
-  - Upload capsules, `marketing/shot_*.png` screenshots, and trailer; write store copy and tune Steam tags (`Puzzle`, `Arcade`, `Tile-Matching`, `Score Attack`, `2D`, `Singleplayer`, `Local Multiplayer`).
+  - Upload capsules, **5+ `marketing/shot_*.png` screenshots** (categorized as **Gameplay** and marked **Suitable For All Ages**), and trailer (visible on store); write store copy and tune Steam tags (`Puzzle`, `Arcade`, `Tile-Matching`, `Score Attack`, `2D`, `Singleplayer`, `Local Multiplayer`).
 - [ ] **Add Wishlist-on-Steam funnel to itch.io page & Demo CTA**
   - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:30m]`
   - Add a prominent **Wishlist on Steam** banner/link on `jordanblakey.itch.io/fever-pitch` and in the `DEMO_MODE` completion screen.
@@ -54,6 +60,15 @@
 - [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
   - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
+- [ ] **Configure Steam Cloud Saves (Auto-Cloud for `save.cfg`)**
+  - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:30m]`
+  - Configure Steamworks Auto-Cloud on `5949680` pointing to Godot's `user://save.cfg` path so progress syncs across PCs.
+- [ ] **Complete Steamworks Accessibility Features survey**
+  - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:15m]`
+  - Fill out the optional Accessibility Features metadata checklist on `5949680` Store Presence.
+- [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
+  - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
 - [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
   - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
@@ -63,15 +78,14 @@
 ## Done
 
 - [x] **Steam Demo Mode (Levels 1–5 cap)**
-  - `todo: [type:chore | joy:3 | impact:P3 | energy:M | time:~4h]`
-  - `todo: [type:chore | joy:2 | impact:P3 | energy:S | time:2h]`
-  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
+  - `todo: [type:chore | joy:3 | impact:P3 | energy:M | time:4h]`
+  - Added `DEMO_MODE` feature flag (`OS.has_feature("demo")`) capping play to Levels 1–5, unlocking Modes 2–3 (`Cluster Purge`, `Rising Culture`) up to Level 5 after clearing Standard Lvl 5, locking Modes 4–7 as `FULL GAME`, and showing a `"DEMO COMPLETE!"` Steam wishlist epilogue on Victory.
 - [x] **Buy Steam Direct AppID & configure Steamworks app/depots** — *(base AppID: **`5949680`** / Depot `5949681`; Demo AppID: **`5949730`**)*
   - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:1h]`
   - Purchase Steam Direct AppID, set base app name/genre, create Windows depot + Demo AppID, and add `steam_appid.txt` (gitignored or dev-only).
-- [x] **Set up SteamPipe upload scripts & publish Steam Demo** — *(scripts & GitHub Action ready; replace AppID/DepotID placeholders, add Steam secrets, and finish `DEMO_MODE` before first live upload)*
+- [x] **Set up SteamPipe upload scripts & publish Steam Demo** — *(Base `5949680` & Demo `5949730` live in Steam via GitHub Actions, `v0.1.12` / `v0.1.12 Demo`)*
   - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
-  - Configure SteamPipe `app_build` / `depot_build` scripts (or GitHub Action), upload the `DEMO_MODE` build to the Demo AppID, and publish the Demo alongside Coming Soon.
+  - Configured SteamPipe `app_build` / `depot_build` scripts and `.github/workflows/deploy-steam-demo.yml` to build & upload both Windows Base and Demo builds on push to `main` with `BuildInfo` run-number versioning.
 - [x] **Phase 1.5 — Local Multiplayer vs Human (2 Input Devices)** — added `input_player_id` per-player input routing in `scripts/board.gd` (auto-supporting Keyboard vs Gamepad, Gamepad 1 vs Gamepad 2, and Split-Keyboard `WASD` vs `Arrows`), `vs Player` option in the main menu carousel (`scripts/splash.gd`), and `P1`/`P2` HUD & round/match overlays in `scripts/vs_cpu.gd`.
   - `todo: [type:feature | joy:5 | impact:P1 | energy:M | time:4h]`
 - [x] **Phase 1 — Dual-Bottle Split-Screen View & Local Vs CPU (Best of 5)** — implemented `scenes/vs_cpu.tscn`, `scripts/vs_cpu.gd`, and `scripts/cpu_player.gd` with shared-seed dual bottles (`Levels 5/8/11/14/17`), animated garbage freefall (`scripts/board.gd`), consistent Fever meter color ramping (`scripts/game_constants.gd`), `vs CPU` difficulty carousel (`Chill` / `Normal` / `Hyper`), all-mode support (including Cluster Purge flood-fill & Strain Swap color-cycle search), Autopilot + 3x/10x debug tools, and parallel headless benchmark (`tools/sim_cpu.gd`, `tools/cpu_benchmark.md`).

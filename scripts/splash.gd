@@ -106,10 +106,10 @@ func _ready() -> void:
 	ver_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	ver_lbl.offset_right = -14.0
-	ver_lbl.offset_bottom = -10.0
-	ver_lbl.add_theme_font_size_override("font_size", 12)
-	ver_lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.92, 0.45))
+	ver_lbl.offset_right = -12.0
+	ver_lbl.offset_bottom = -8.0
+	ver_lbl.add_theme_font_size_override("font_size", 11)
+	ver_lbl.add_theme_color_override("font_color", Color(0.85, 0.82, 0.90, 0.24))
 	add_child(ver_lbl)
 	MusicManager.play_title_theme()
 
