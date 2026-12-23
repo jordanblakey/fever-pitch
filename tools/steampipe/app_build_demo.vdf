@@ -7,7 +7,7 @@
 	"BuildOutput" "..\..\builds\steampipe"
 
 	// Optional: auto-publish to a Steamworks branch (e.g. "default" or "beta").
-	"SetLive" "default"
+	"SetLive" ""
 	"Preview" "0"
 
 	"Depots"

@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       set_live_branch:
-        description: "Steamworks branch to set live (defaults to 'default' while unreleased)"
+        description: "Steamworks branch to set live (leave blank or use a beta branch; Valve blocks automated 'default')"
         required: false
-        default: "default"
+        default: ""
 
 concurrency:
   group: deploy-steam-${{ github.ref }}
@@ -81,7 +81,7 @@ jobs:
         env:
           STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
           STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
-          SET_LIVE: ${{ github.event.inputs.set_live_branch || 'default' }}
+          SET_LIVE: ${{ github.event.inputs.set_live_branch || '' }}
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
