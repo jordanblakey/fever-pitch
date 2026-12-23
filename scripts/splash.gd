@@ -100,7 +100,8 @@ func _ready() -> void:
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
 	var ver_lbl := Label.new()
-	ver_lbl.text = "%s Demo" % BuildInfo.VERSION if GameConstants.is_demo() else BuildInfo.VERSION
+	var build_ver: String = preload("res://scripts/build_info.gd").VERSION
+	ver_lbl.text = "%s Demo" % build_ver if GameConstants.is_demo() else build_ver
 	ver_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ver_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
