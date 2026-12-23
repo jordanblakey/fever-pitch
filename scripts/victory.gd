@@ -39,14 +39,22 @@ func _ready() -> void:
 	mode_icon.visible = (m_tex != null)
 	score_lbl.text = "%d" % GameConstants.last_victory_score
 	best_lbl.text = "%d" % GameConstants.last_victory_best
-	epilogue_lbl.text = "The fever has broken. Thanks for playing!"
+	var demo_epilogue: String = "Thanks for playing the demo! Wishlist on Steam for all 20 levels & 7 modes."
+	if GameConstants.is_demo():
+		title_lbl.text = "DEMO COMPLETE!"
+		epilogue_lbl.text = demo_epilogue
+	else:
+		epilogue_lbl.text = "The fever has broken. Thanks for playing!"
 	score_badge.modulate.a = 0.0
 	epilogue_lbl.modulate.a = 0.0
 	continue_prompt_lbl.modulate.a = 0.0
 	if GameConstants.just_unlocked_mode >= 0:
 		unlock_notice.visible = true
 		unlock_notice.modulate.a = 0.0
-		unlock_lbl.text = GameConstants.get_mode_name(GameConstants.just_unlocked_mode)
+		if GameConstants.is_demo():
+			unlock_lbl.text = "Cluster Purge & Rising Culture"
+		else:
+			unlock_lbl.text = GameConstants.get_mode_name(GameConstants.just_unlocked_mode)
 		unlock_icon.texture = GameConstants.get_mode_icon_texture(GameConstants.just_unlocked_mode)
 	else:
 		unlock_notice.visible = false
@@ -136,7 +144,7 @@ func _process(delta: float) -> void:
 	hand_right.rotation = sin(elapsed * 1.15 + 1.8) * -0.024
 
 	# Stepped epilogue reveal.
-	epilogue_lbl.text = "The fever has broken. Thanks for playing!"
+	epilogue_lbl.text = "Thanks for playing the demo! Wishlist on Steam for all 20 levels & 7 modes." if GameConstants.is_demo() else "The fever has broken. Thanks for playing!"
 
 	var summary_a: float = clampf((elapsed - 0.65) / 0.5, 0.0, 1.0)
 	epilogue_lbl.modulate.a = summary_a

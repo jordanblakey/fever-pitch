@@ -52,6 +52,15 @@ jobs:
 
           rm -rf /tmp/godot.zip /tmp/godot /tmp/templates.zip /tmp/tpl
 
+      - name: Stamp build version
+        run: |
+          cat > scripts/build_info.gd <<EOF
+          class_name BuildInfo
+          extends Object
+
+          const VERSION: String = "v0.1.${GITHUB_RUN_NUMBER}"
+          EOF
+
       - name: Import and export Web and Windows release builds
         run: |
           mkdir -p builds/web builds/windows

@@ -99,6 +99,17 @@ func _ready() -> void:
 	_setup_vs_cpu_menu()
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
+	var ver_lbl := Label.new()
+	ver_lbl.text = "%s Demo" % BuildInfo.VERSION if GameConstants.is_demo() else BuildInfo.VERSION
+	ver_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ver_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver_lbl.offset_right = -14.0
+	ver_lbl.offset_bottom = -10.0
+	ver_lbl.add_theme_font_size_override("font_size", 12)
+	ver_lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.92, 0.45))
+	add_child(ver_lbl)
 	MusicManager.play_title_theme()
 
 
@@ -431,8 +442,13 @@ func _refresh_mode_ui() -> void:
 		new_game_title_lbl.add_theme_color_override("font_color", Color(0.60, 0.66, 0.78, 0.85))
 		mode_value_lbl.add_theme_color_override("font_color", Color(0.64, 0.70, 0.82, 0.92))
 		var prev_name: String = GameConstants.get_mode_name(maxi(0, GameConstants.run_mode - 1))
-		if GameConstants.run_mode >= GameConstants.IMPLEMENTED_MODES:
+		var full_game_only: bool = GameConstants.is_demo() and GameConstants.run_mode >= GameConstants.DEMO_MAX_MODES
+		if full_game_only:
+			mode_desc_lbl.text = "Full Game Only  |  Wishlist on Steam"
+		elif GameConstants.run_mode >= GameConstants.IMPLEMENTED_MODES:
 			mode_desc_lbl.text = "Coming Soon  |  Clear %s" % prev_name
+		elif GameConstants.is_demo():
+			mode_desc_lbl.text = "Clear Standard Lvl %d to unlock" % GameConstants.DEMO_MAX_LEVEL
 		else:
 			mode_desc_lbl.text = "Clear %s to unlock" % prev_name
 		mode_status_chip.visible = true
@@ -441,7 +457,7 @@ func _refresh_mode_ui() -> void:
 		mode_lock_icon.visible = true
 		mode_cleared_orb.visible = false
 		mode_cleared_lbl.visible = true
-		mode_cleared_lbl.text = "LOCKED"
+		mode_cleared_lbl.text = "FULL GAME" if full_game_only else "LOCKED"
 		mode_cleared_lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.86, 0.95))
 		_style_status_chip(Color(0.16, 0.18, 0.28, 0.92))
 	else:

@@ -68,13 +68,23 @@ jobs:
 
           rm -rf /tmp/godot.zip /tmp/godot /tmp/templates.zip /tmp/tpl
 
-      - name: Export Windows Desktop build
+      - name: Stamp build version
         run: |
-          mkdir -p builds/windows builds/steampipe
+          cat > scripts/build_info.gd <<EOF
+          class_name BuildInfo
+          extends Object
+
+          const VERSION: String = "v0.1.${GITHUB_RUN_NUMBER}"
+          EOF
+
+      - name: Export Windows Desktop & Demo builds
+        run: |
+          mkdir -p builds/windows builds/windows-demo builds/steampipe
           touch builds/.gdignore
           ~/.local/bin/godot --headless --path . --import
           ~/.local/bin/godot --headless --path . --quit
           ~/.local/bin/godot --headless --export-release "Windows Desktop"
+          ~/.local/bin/godot --headless --export-release "Windows Demo"
 
       - name: Upload Base & Demo builds via steamcmd
         if: steps.check-cfg.outputs.ready == 'true'
@@ -126,7 +136,7 @@ jobs:
           {
             "AppID" "5949730"
             "Desc" "Fever Pitch Demo (${GITHUB_SHA::7})"
-            "ContentRoot" "${GITHUB_WORKSPACE}/builds/windows"
+            "ContentRoot" "${GITHUB_WORKSPACE}/builds/windows-demo"
             "BuildOutput" "${GITHUB_WORKSPACE}/builds/steampipe"
             "SetLive" "${SET_LIVE}"
             "Preview" "0"

@@ -54,9 +54,6 @@
 - [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
   - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
-- [ ] **Steam Demo Mode (Levels 1–5 cap)** — (Before Steam Demo)
-  - `todo: [type:chore | joy:2 | impact:P3 | energy:S | time:2h]`
-  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
 - [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
   - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
@@ -65,6 +62,10 @@
 
 ## Done
 
+- [x] **Steam Demo Mode (Levels 1–5 cap)**
+  - `todo: [type:chore | joy:3 | impact:P3 | energy:M | time:~4h]`
+  - `todo: [type:chore | joy:2 | impact:P3 | energy:S | time:2h]`
+  - Add a `DEMO_MODE` build/feature flag capping play to Mode 1 Levels 1–5 (locking Levels 6–20 and Modes 2–3) and showing a `"Demo Complete"` CTA screen on clearing Level 5.
 - [x] **Buy Steam Direct AppID & configure Steamworks app/depots** — *(base AppID: **`5949680`** / Depot `5949681`; Demo AppID: **`5949730`**)*
   - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:1h]`
   - Purchase Steam Direct AppID, set base app name/genre, create Windows depot + Demo AppID, and add `steam_appid.txt` (gitignored or dev-only).

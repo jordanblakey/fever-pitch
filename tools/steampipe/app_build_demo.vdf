@@ -3,7 +3,7 @@
 	"AppID" "5949730"
 	"Desc" "Fever Pitch Demo build"
 
-	"ContentRoot" "..\..\builds\windows"
+	"ContentRoot" "..\..\builds\windows-demo"
 	"BuildOutput" "..\..\builds\steampipe"
 
 	// Optional: auto-publish to a Steamworks branch (e.g. "default" or "beta").

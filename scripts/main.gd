@@ -786,7 +786,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			secondary_btn.visible = false
 			_show_pause_view(PauseView.MENU)
 		GameConstants.State.STAGE_CLEAR:
-			var beat_game: bool = (board.level >= GameConstants.MAX_LEVEL)
+			var beat_game: bool = (board.level >= GameConstants.get_max_level())
 			if beat_game:
 				GameConstants.last_victory_mode = GameConstants.run_mode
 				GameConstants.clear_active_run(high_score)
@@ -795,7 +795,7 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				GameConstants.last_victory_best = high_score
 				get_tree().change_scene_to_file("res://scenes/victory.tscn")
 			else:
-				GameConstants.save_progress(mini(GameConstants.MAX_LEVEL, board.level + 1), high_score, board.score)
+				GameConstants.save_progress(mini(GameConstants.get_max_level(), board.level + 1), high_score, board.score)
 				overlay.visible = true
 				overlay_title.remove_theme_color_override("font_color")
 				overlay_title.text = MicroFacts.get_clear_title(board.level)
@@ -923,7 +923,7 @@ func _on_debug_next_level() -> void:
 func _on_debug_win_mode() -> void:
 	if not GameConstants.is_debug_menu_enabled():
 		return
-	board.level = GameConstants.MAX_LEVEL
+	board.level = GameConstants.get_max_level()
 	GameConstants.last_victory_mode = GameConstants.run_mode
 	GameConstants.clear_active_run(high_score)
 	GameConstants.mark_game_cleared()
@@ -1324,7 +1324,7 @@ func _on_primary_pressed() -> void:
 		GameConstants.State.PAUSED:
 			board.toggle_pause()
 		GameConstants.State.STAGE_CLEAR:
-			if board.level >= GameConstants.MAX_LEVEL:
+			if board.level >= GameConstants.get_max_level():
 				board.start_new_game(1)
 			else:
 				board.start_next_level()
@@ -1340,7 +1340,7 @@ func _on_secondary_pressed() -> void:
 		GameConstants.State.GAME_OVER:
 			_on_main_menu_pressed()
 		GameConstants.State.STAGE_CLEAR:
-			if board.level >= GameConstants.MAX_LEVEL:
+			if board.level >= GameConstants.get_max_level():
 				get_tree().change_scene_to_file("res://scenes/splash.tscn")
 			else:
 				board.start_new_game(board.level, true, board.level_start_score)

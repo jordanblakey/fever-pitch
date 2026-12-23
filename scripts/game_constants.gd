@@ -186,6 +186,20 @@ static func get_mode_icon_texture(mode: int) -> Texture2D:
 
 ## Lightweight save state & scene-handoff flags.
 const MAX_LEVEL: int = 20
+const DEMO_MAX_LEVEL: int = 5
+const DEMO_MAX_MODES: int = 3 # Standard + Cluster Purge & Rising Culture unlocked after Lvl 5
+
+
+static func is_demo() -> bool:
+	return OS.has_feature("demo")
+
+
+static func get_max_level() -> int:
+	return DEMO_MAX_LEVEL if is_demo() else MAX_LEVEL
+
+
+static func get_max_modes() -> int:
+	return DEMO_MAX_MODES if is_demo() else IMPLEMENTED_MODES
 const SAVE_PATH: String = "user://save.cfg"
 static var pending_start_level: int = 0
 static var pending_start_score: int = 0
@@ -300,12 +314,15 @@ static func load_save() -> Dictionary:
 	cleared_game = (cleared_modes_mask != 0)
 	played_modes_mask = int(cfg.get_value("progress", "played_modes_mask", 1)) | cleared_modes_mask | 1
 	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 4)), 1, IMPLEMENTED_MODES)
-	if (cleared_modes_mask & (1 << RunMode.STRAIN_SWAP)) != 0 and unlocked_modes < IMPLEMENTED_MODES:
-		unlocked_modes = IMPLEMENTED_MODES
-	elif (cleared_modes_mask & (1 << RunMode.ANTIBODY_OVERDOSE)) != 0 and unlocked_modes < RunMode.STRAIN_SWAP + 1:
-		unlocked_modes = RunMode.STRAIN_SWAP + 1
-	elif (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < RunMode.ANTIBODY_OVERDOSE + 1:
-		unlocked_modes = RunMode.ANTIBODY_OVERDOSE + 1
+	if is_demo():
+		unlocked_modes = DEMO_MAX_MODES if (cleared_modes_mask & (1 << RunMode.STANDARD)) != 0 else 1
+	else:
+		if (cleared_modes_mask & (1 << RunMode.STRAIN_SWAP)) != 0 and unlocked_modes < IMPLEMENTED_MODES:
+			unlocked_modes = IMPLEMENTED_MODES
+		elif (cleared_modes_mask & (1 << RunMode.ANTIBODY_OVERDOSE)) != 0 and unlocked_modes < RunMode.STRAIN_SWAP + 1:
+			unlocked_modes = RunMode.STRAIN_SWAP + 1
+		elif (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < RunMode.ANTIBODY_OVERDOSE + 1:
+			unlocked_modes = RunMode.ANTIBODY_OVERDOSE + 1
 	var fallback_mode: int = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
 	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
 	if pending_start_level <= 0:
@@ -319,7 +336,7 @@ static func load_save() -> Dictionary:
 	if saved_tracks is Array and saved_tracks.size() == 5:
 		for i in range(5):
 			enabled_bgm_tracks[i] = bool(saved_tracks[i])
-	var lvl: int = maxi(1, int(cfg.get_value("progress", "level", 1)))
+	var lvl: int = clampi(int(cfg.get_value("progress", "level", 1)), 1, get_max_level())
 	var rscore: int = maxi(0, int(cfg.get_value("progress", "run_score", 0)))
 	var relapsed: float = maxf(0.0, float(cfg.get_value("progress", "run_elapsed_sec", 0.0)))
 	if pending_start_level <= 0:
@@ -385,7 +402,13 @@ static func mark_game_cleared() -> void:
 	played_modes_mask = played_modes_mask | (1 << run_mode)
 	cleared_game = true
 	just_unlocked_mode = -1
-	if run_mode + 1 >= unlocked_modes and unlocked_modes < IMPLEMENTED_MODES:
+	if is_demo():
+		if unlocked_modes < DEMO_MAX_MODES:
+			just_unlocked_mode = RunMode.CLUSTER_PURGE
+			unlocked_modes = DEMO_MAX_MODES
+			saved_run_mode = just_unlocked_mode
+			run_mode = just_unlocked_mode
+	elif run_mode + 1 >= unlocked_modes and unlocked_modes < IMPLEMENTED_MODES:
 		just_unlocked_mode = unlocked_modes
 		unlocked_modes = mini(IMPLEMENTED_MODES, run_mode + 2)
 		saved_run_mode = just_unlocked_mode
