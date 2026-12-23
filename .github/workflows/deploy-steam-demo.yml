@@ -90,7 +90,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/steamcmd" "$HOME/.local/share/Steam/config" "$HOME/Steam/config"
           curl -fL "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" | tar -xz -C "$RUNNER_TEMP/steamcmd"
 
-          echo "${STEAM_CONFIG_VDF}" | base64 -d > "$HOME/.local/share/Steam/config/config.vdf"
+          printf '%s' "${STEAM_CONFIG_VDF}" | tr -d '[:space:]' | base64 -d > "$HOME/.local/share/Steam/config/config.vdf"
           cp "$HOME/.local/share/Steam/config/config.vdf" "$HOME/Steam/config/config.vdf"
           mkdir -p "$RUNNER_TEMP/steamcmd/config"
           cp "$HOME/.local/share/Steam/config/config.vdf" "$RUNNER_TEMP/steamcmd/config/config.vdf"
