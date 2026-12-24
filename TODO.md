@@ -22,9 +22,12 @@
 - [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
   - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
   - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
-- [ ] **Post first Steam Regular Update announcement (after Coming Soon review approves OGG)**
+- [ ] **Post Steam Regular Update: Announce Free Demo Release** — *(after Coming Soon review approves OGG)*
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
-  - Once Valve approves `5949680` and provisions the Official Game Group, publish the **Steamworks & Per-Mode Leaderboards Are Live!** Regular Update using `marketing/steam_exports/event_cover_leaderboards_800x450.png` (and `event_cover_demo_800x450.png` / `event_header_1920x622.png`); cross-post a Demo announcement to Demo AppID `5949730` if appropriate.
+  - Once Valve approves `5949680` and provisions the Official Game Group, post the Free Demo announcement on `5949680` (and cross-post to Demo AppID `5949730` if appropriate) using `marketing/steam_exports/event_cover_demo_800x450.png` (`marketing/event_cover_demo_full.jpg` full-res).
+- [ ] **Post Steam Regular Update: Announce 7 Per-Mode Leaderboards** — *(after Coming Soon review approves OGG)*
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
+  - Post **Steamworks & Per-Mode Leaderboards Are Live!** on `5949680` using `marketing/steam_exports/event_cover_leaderboards_800x450.png` (`marketing/event_cover_leaderboards_full.jpg` full-res).
 
 ## P3 — Low
 
