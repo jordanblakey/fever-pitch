@@ -63,6 +63,8 @@ var _vs_next_btn: Button = null
 
 
 func _ready() -> void:
+	if SteamManager.is_ready and not GameConstants.vs_human:
+		GameConstants.vs_online = true
 	if SteamMP.pending_join_lobby_id != 0:
 		GameConstants.vs_online = true
 		GameConstants.vs_human = false
@@ -193,6 +195,32 @@ func _setup_vs_cpu_menu() -> void:
 	menu_box.add_child(_vs_cpu_btn)
 	menu_box.move_child(_vs_cpu_btn, exit_btn.get_index())
 
+	var online_row := HBoxContainer.new()
+	online_row.name = "OnlineRow"
+	online_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	online_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	online_row.add_theme_constant_override("separation", 8)
+	online_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var steam_rect := TextureRect.new()
+	steam_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	steam_rect.texture = _make_svg_texture(STEAM_ICON_SVG)
+	steam_rect.custom_minimum_size = Vector2(19, 19)
+	steam_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	steam_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	steam_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	online_row.add_child(steam_rect)
+	var online_lbl := Label.new()
+	online_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	online_lbl.text = "vs Friend"
+	online_lbl.add_theme_font_size_override("font_size", font_sz)
+	online_lbl.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
+	online_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var bold_f: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
+	if bold_f != null:
+		online_lbl.add_theme_font_override("font", bold_f)
+	online_row.add_child(online_lbl)
+	_vs_cpu_btn.add_child(online_row)
+
 	_vs_prev_btn = Button.new()
 	_vs_prev_btn.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	_vs_prev_btn.offset_right = 48.0
@@ -218,11 +246,19 @@ func _setup_vs_cpu_menu() -> void:
 
 func _refresh_vs_diff_btn() -> void:
 	if _vs_cpu_btn != null:
+		var online_row: Control = _vs_cpu_btn.get_node_or_null("OnlineRow") as Control
+		_vs_cpu_btn.icon = null
 		if GameConstants.vs_online:
-			_vs_cpu_btn.text = "vs Online (Steam)"
+			_vs_cpu_btn.text = ""
+			if online_row != null:
+				online_row.visible = true
 		elif GameConstants.vs_human:
+			if online_row != null:
+				online_row.visible = false
 			_vs_cpu_btn.text = "vs Player"
 		else:
+			if online_row != null:
+				online_row.visible = false
 			_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
 
 
@@ -231,25 +267,27 @@ func _on_cycle_cpu_diff(delta: int = 1) -> void:
 	if GameConstants.vs_online:
 		GameConstants.vs_online = false
 		if delta > 0:
-			GameConstants.vs_human = false
-			GameConstants.cpu_difficulty = 0
-		else:
 			GameConstants.vs_human = true
+		else:
+			GameConstants.vs_human = false
+			GameConstants.cpu_difficulty = 2
 	elif GameConstants.vs_human:
 		GameConstants.vs_human = false
-		if delta > 0 and has_online:
+		if delta > 0:
+			GameConstants.cpu_difficulty = 0
+		elif has_online:
 			GameConstants.vs_online = true
 		else:
-			GameConstants.cpu_difficulty = 0 if delta > 0 else 2
+			GameConstants.cpu_difficulty = 2
 	else:
 		var nxt: int = GameConstants.cpu_difficulty + delta
 		if nxt < 0:
+			GameConstants.vs_human = true
+		elif nxt >= 3:
 			if has_online:
 				GameConstants.vs_online = true
 			else:
 				GameConstants.vs_human = true
-		elif nxt >= 3:
-			GameConstants.vs_human = true
 		else:
 			GameConstants.cpu_difficulty = nxt
 	_refresh_vs_diff_btn()

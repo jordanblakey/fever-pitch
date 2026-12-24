@@ -18,6 +18,7 @@ signal next_antibody_changed(is_antibody: bool)
 ## Emitted whenever a level is initialized so the HUD can flash the level banner.
 signal level_started(level: int)
 ## Emitted in VS mode when a 2+ combo/cascade/Antibody clear sends garbage to the opponent.
+signal cells_cleared(items: Array, chain: int, viruses_hit: int)
 signal attack_sent(amount: int)
 ## Emitted when pending incoming garbage count changes.
 signal garbage_changed(pending: int)
@@ -691,6 +692,8 @@ func _process(delta: float) -> void:
 	_update_fx(delta)
 
 	if remote_view_only:
+		if state == GameConstants.State.GAME_OVER:
+			_process_overflow_fill(delta)
 		queue_redraw()
 		return
 
@@ -1394,6 +1397,7 @@ func _finish_clear() -> void:
 	)
 
 	var pop_idx: int = 0
+	var net_pops: Array = []
 	for pos in sorted_cells:
 		var cell: Dictionary = grid[pos.y][pos.x]
 		var color: int = cell["color"]
@@ -1429,6 +1433,7 @@ func _finish_clear() -> void:
 				"step": pop_idx,
 			})
 		pop_idx += 1
+		net_pops.append([pos.x, pos.y, color, 1 if is_virus else 0])
 		grid[pos.y][pos.x] = _make_empty_cell()
 
 	# Break surviving halves of cleared pairs into standalone singles.
@@ -1446,6 +1451,8 @@ func _finish_clear() -> void:
 		points += cleared_viruses * GameConstants.VIRUS_BASE_SCORE * chain_mult * fever_mult
 		viruses_left = maxi(0, viruses_left - cleared_viruses)
 		MenuSfx.play_virus_pop()
+	if not net_pops.is_empty():
+		cells_cleared.emit(net_pops, chain_count, cleared_viruses)
 
 	var was_antibody_clear: bool = antibody_clearing
 	var attack_lines: int = last_match_lines

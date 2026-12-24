@@ -16,8 +16,13 @@ var _is_online: bool = false
 var _online_waiting: bool = false
 var _countdown_active: bool = false
 var _countdown_timer: float = 0.0
+var _countdown_step_dur: float = 1.0
 var _countdown_last_step: int = -1
+var _countdown_banner: ColorRect = null
 var _countdown_lbl: Label = null
+var _pending_online_start: bool = false
+var _waiting_for_start: bool = false
+var _ready_ping_timer: float = 0.0
 var _net_state_timer: float = 0.0
 var _mini_player: Control
 
@@ -30,6 +35,9 @@ var p1_displayed_fever: float = 0.0
 var p1_virus_lbl: Label
 var p1_score_lbl: Label
 var p1_garbage_lbl: Label
+var p1_title_lbl: Label
+var p1_avatar_frame: PanelContainer
+var p1_avatar_rect: TextureRect
 var p1_pips: Array[Control] = []
 
 var cpu_next: NextPreview
@@ -41,17 +49,32 @@ var cpu_displayed_fever: float = 0.0
 var cpu_virus_lbl: Label
 var cpu_score_lbl: Label
 var cpu_garbage_lbl: Label
+var cpu_title_lbl: Label
+var cpu_avatar_frame: PanelContainer
+var cpu_avatar_rect: TextureRect
 var cpu_pips: Array[Control] = []
 
 var round_lbl: Label
 var round_sub_lbl: Label
 
 var overlay: ColorRect
+var _victory_sparkle: ClearSparkle = null
+var _loser_microscopy: PauseMicroscopy = null
+var overlay_card: PanelContainer
 var overlay_card_sb: StyleBoxFlat
+var overlay_winner_wrap: CenterContainer
+var overlay_winner_frame: PanelContainer
+var overlay_winner_rect: TextureRect
+var overlay_runnerup_row: HBoxContainer
+var overlay_runnerup_frame: PanelContainer
+var overlay_runnerup_rect: TextureRect
+var overlay_runnerup_lbl: Label
 var overlay_left_arrow: Control
 var overlay_right_arrow: Control
 var overlay_title: Label
 var overlay_sub: Label
+var _overlay_invite_opened: bool = false
+var _circle_shader: Shader = null
 var primary_btn: Button
 var secondary_btn: Button
 var menu_btn: Button
@@ -59,6 +82,7 @@ var debug_btn: Button
 var pause_vbox: VBoxContainer
 var debug_vbox: VBoxContainer
 var debug_autopilot_btn: Button
+var debug_autopilot_diff_btn: Button
 var debug_speed_btn: Button
 var _sim_speed: float = 1.0
 var debug_back_btn: Button
@@ -118,24 +142,34 @@ func _process(delta: float) -> void:
 		cpu_displayed_fever = cpu_target_fever
 	GameConstants.apply_fever_bar_visuals(cpu_fever_bar, cpu_displayed_fever, _anim_time, cpu_fever_bg, cpu_fever_fill)
 
+	if _is_online and _waiting_for_start and not SteamMP.is_host and SteamMP.has_peer():
+		_ready_ping_timer -= delta
+		if _ready_ping_timer <= 0.0:
+			_ready_ping_timer = 0.4
+			SteamMP.send_msg({"t": "ready"}, true)
+
 	if _is_online and _countdown_active and not paused:
 		_countdown_timer -= delta
-		var step: int = ceili(_countdown_timer / 0.65)
+		var step: int = ceili(_countdown_timer / _countdown_step_dur)
 		if step != _countdown_last_step:
 			_countdown_last_step = step
 			if _countdown_lbl != null:
 				if step > 0:
 					_countdown_lbl.text = str(step)
-					_countdown_lbl.visible = true
+					_countdown_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+					if _countdown_banner != null:
+						_countdown_banner.visible = true
 					MenuSfx.play_move()
 				else:
 					_countdown_lbl.text = "GO!"
-					_countdown_lbl.visible = true
+					_countdown_lbl.add_theme_color_override("font_color", Color(0.32, 0.98, 0.86))
+					if _countdown_banner != null:
+						_countdown_banner.visible = true
 					MenuSfx.play_stage_clear()
 		if _countdown_timer <= -0.35:
 			_countdown_active = false
-			if _countdown_lbl != null:
-				_countdown_lbl.visible = false
+			if _countdown_banner != null:
+				_countdown_banner.visible = false
 			player_board.set_process(true)
 			player_board.set_process_unhandled_input(not _autopilot)
 			p1_ai.set_process(_autopilot)
@@ -169,10 +203,13 @@ func _build_ui() -> void:
 
 	var bold_font: Font = ResourceLoader.load("res://assets/fonts/Poppins-Bold.ttf") as Font
 
-	# Left HUD (Player / Player 1)
-	var p1_title: String = "Player 1" if _is_vs_human else "YOU"
+	# Left HUD (Player / Player 1 / Local Steam Gamertag)
+	var p1_title: String = SteamMP.get_local_name() if _is_online else ("Player 1" if _is_vs_human else "YOU")
 	var p1_panel := _make_side_hud(p1_title, Color(0.28, 0.92, 0.88), bold_font, true)
 	hbox.add_child(p1_panel["card"])
+	p1_title_lbl = p1_panel["title"]
+	p1_avatar_frame = p1_panel["avatar_frame"]
+	p1_avatar_rect = p1_panel["avatar_rect"]
 	p1_pips = p1_panel["pips"]
 	p1_next = p1_panel["next"]
 	p1_fever_bar = p1_panel["fever"]
@@ -255,10 +292,13 @@ func _build_ui() -> void:
 	add_child(p1_ai)
 	player_board.accept_local_input = not _autopilot
 
-	# Right HUD (CPU / Player 2 / Online Opponent)
-	var cpu_title: String = "Opponent" if _is_online else ("Player 2" if _is_vs_human else ("CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)))
+	# Right HUD (CPU / Player 2 / Online Steam Gamertag)
+	var cpu_title: String = _peer_display_name() if _is_online else ("Player 2" if _is_vs_human else ("CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)))
 	var cpu_panel := _make_side_hud(cpu_title, Color(1.0, 0.48, 0.56), bold_font, false)
 	hbox.add_child(cpu_panel["card"])
+	cpu_title_lbl = cpu_panel["title"]
+	cpu_avatar_frame = cpu_panel["avatar_frame"]
+	cpu_avatar_rect = cpu_panel["avatar_rect"]
 	cpu_pips = cpu_panel["pips"]
 	cpu_next = cpu_panel["next"]
 	cpu_fever_bar = cpu_panel["fever"]
@@ -278,6 +318,9 @@ func _build_ui() -> void:
 		player_board.hard_dropped.connect(func(c: int, r: int, r0: int, r1: int, ca: int, cb: int, cc: int) -> void:
 			SteamMP.send_msg({"t": "hd", "c": c, "r": r, "r0": r0, "r1": r1, "ca": ca, "cb": cb, "cc": cc}, false)
 		)
+		player_board.cells_cleared.connect(func(items: Array, ch: int, v_hit: int) -> void:
+			SteamMP.send_msg({"t": "clr", "cells": items, "chain": ch, "v": v_hit}, true)
+		)
 	else:
 		player_board.attack_sent.connect(cpu_board.receive_garbage)
 	player_board.attack_sent.connect(func(amt: int) -> void: _p1_atk_sent += amt)
@@ -293,23 +336,50 @@ func _build_ui() -> void:
 	cpu_board.state_changed.connect(_on_cpu_state)
 
 	_build_overlay(bold_font)
+	_countdown_banner = ColorRect.new()
+	_countdown_banner.anchor_left = 0.0
+	_countdown_banner.anchor_right = 1.0
+	_countdown_banner.anchor_top = 0.5
+	_countdown_banner.anchor_bottom = 0.5
+	_countdown_banner.offset_top = -74.0
+	_countdown_banner.offset_bottom = 74.0
+	_countdown_banner.color = Color(0.05, 0.03, 0.12, 0.90)
+	_countdown_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_countdown_banner.visible = false
+	add_child(_countdown_banner)
+
+	var top_bar := ColorRect.new()
+	top_bar.anchor_left = 0.0
+	top_bar.anchor_right = 1.0
+	top_bar.anchor_top = 0.0
+	top_bar.anchor_bottom = 0.0
+	top_bar.offset_bottom = 4.0
+	top_bar.color = Color(1.0, 0.82, 0.28, 0.92)
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_countdown_banner.add_child(top_bar)
+
+	var bot_bar := ColorRect.new()
+	bot_bar.anchor_left = 0.0
+	bot_bar.anchor_right = 1.0
+	bot_bar.anchor_top = 1.0
+	bot_bar.anchor_bottom = 1.0
+	bot_bar.offset_top = -4.0
+	bot_bar.color = Color(1.0, 0.82, 0.28, 0.92)
+	bot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_countdown_banner.add_child(bot_bar)
+
 	_countdown_lbl = Label.new()
-	_countdown_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	_countdown_lbl.offset_left = -180.0
-	_countdown_lbl.offset_right = 180.0
-	_countdown_lbl.offset_top = -70.0
-	_countdown_lbl.offset_bottom = 70.0
+	_countdown_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_countdown_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_countdown_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_countdown_lbl.add_theme_font_size_override("font_size", 96)
 	_countdown_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
-	_countdown_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.12))
-	_countdown_lbl.add_theme_constant_override("outline_size", 12)
+	_countdown_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.09))
+	_countdown_lbl.add_theme_constant_override("outline_size", 10)
 	if bold_font != null:
 		_countdown_lbl.add_theme_font_override("font", bold_font)
 	_countdown_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_countdown_lbl.visible = false
-	add_child(_countdown_lbl)
+	_countdown_banner.add_child(_countdown_lbl)
 	_mini_player = MiniMusicPlayerScript.new()
 	add_child(_mini_player)
 
@@ -336,13 +406,20 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 	v.add_theme_constant_override("separation", 8)
 	m.add_child(v)
 
+	var av_bundle := _make_circle_avatar(54, accent)
+	var av_center := CenterContainer.new()
+	av_center.visible = _is_online
+	av_center.add_child(av_bundle["frame"])
+	v.add_child(av_center)
+
 	var title_lbl := Label.new()
 	title_lbl.text = title_text
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_color_override("font_color", accent)
 	if bold_font != null:
 		title_lbl.add_theme_font_override("font", bold_font)
-	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_font_size_override("font_size", 16 if _is_online else 18)
 	v.add_child(title_lbl)
 
 	var pips_row := HBoxContainer.new()
@@ -419,6 +496,9 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 
 	return {
 		"card": card,
+		"title": title_lbl,
+		"avatar_frame": av_bundle["frame"],
+		"avatar_rect": av_bundle["rect"],
 		"pips": pips_arr,
 		"next": next_prev,
 		"fever": f_bar,
@@ -438,18 +518,29 @@ func _build_overlay(bold_font: Font) -> void:
 	overlay.visible = false
 	add_child(overlay)
 
+	_victory_sparkle = ClearSparkle.new()
+	_victory_sparkle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_victory_sparkle.visible = false
+	overlay.add_child(_victory_sparkle)
+
+	_loser_microscopy = PauseMicroscopy.new()
+	_loser_microscopy.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loser_microscopy.visible = false
+	overlay.add_child(_loser_microscopy)
+
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(380, 0)
+	card.custom_minimum_size = Vector2(400, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.11, 0.09, 0.22, 0.96)
 	sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(24)
 	card.add_theme_stylebox_override("panel", sb)
+	overlay_card = card
 	overlay_card_sb = sb
 	center.add_child(card)
 
@@ -463,6 +554,14 @@ func _build_overlay(bold_font: Font) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	m.add_child(v)
+
+	var win_av := _make_circle_avatar(92, Color(1.0, 0.84, 0.28))
+	overlay_winner_frame = win_av["frame"]
+	overlay_winner_rect = win_av["rect"]
+	overlay_winner_wrap = CenterContainer.new()
+	overlay_winner_wrap.visible = false
+	overlay_winner_wrap.add_child(overlay_winner_frame)
+	v.add_child(overlay_winner_wrap)
 
 	var title_row := HBoxContainer.new()
 	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -490,6 +589,22 @@ func _build_overlay(bold_font: Font) -> void:
 	overlay_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	overlay_sub.add_theme_font_size_override("font_size", 15)
 	v.add_child(overlay_sub)
+
+	overlay_runnerup_row = HBoxContainer.new()
+	overlay_runnerup_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	overlay_runnerup_row.add_theme_constant_override("separation", 8)
+	overlay_runnerup_row.visible = false
+	var ru_av := _make_circle_avatar(38, Color(0.55, 0.58, 0.68))
+	overlay_runnerup_frame = ru_av["frame"]
+	overlay_runnerup_frame.modulate = Color(0.75, 0.78, 0.86, 0.82)
+	overlay_runnerup_rect = ru_av["rect"]
+	overlay_runnerup_row.add_child(overlay_runnerup_frame)
+	overlay_runnerup_lbl = Label.new()
+	overlay_runnerup_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay_runnerup_lbl.add_theme_color_override("font_color", Color(0.72, 0.76, 0.86, 0.90))
+	overlay_runnerup_lbl.add_theme_font_size_override("font_size", 14)
+	overlay_runnerup_row.add_child(overlay_runnerup_lbl)
+	v.add_child(overlay_runnerup_row)
 
 	pause_vbox = VBoxContainer.new()
 	pause_vbox.add_theme_constant_override("separation", 10)
@@ -563,6 +678,9 @@ func _build_overlay(bold_font: Font) -> void:
 	debug_speed_btn = make_dbg_btn.call("Speed: %dx" % int(_sim_speed), _on_cycle_speed)
 	add_dbg_row.call(debug_autopilot_btn, debug_speed_btn)
 
+	debug_autopilot_diff_btn = make_dbg_btn.call("AP Skill: %s" % GameConstants.get_cpu_difficulty_name(p1_ai.difficulty if p1_ai != null else GameConstants.cpu_difficulty), _on_cycle_autopilot_diff)
+	debug_vbox.add_child(debug_autopilot_diff_btn)
+
 	debug_back_btn = Button.new()
 	debug_back_btn.text = "Back"
 	debug_back_btn.custom_minimum_size.y = 40
@@ -582,6 +700,10 @@ func _start_round(idx: int) -> void:
 	_cpu_atk_sent = 0
 	current_state = GameConstants.State.FALLING
 	overlay.visible = false
+	if _victory_sparkle != null:
+		_victory_sparkle.set_active(false)
+	if _loser_microscopy != null:
+		_loser_microscopy.set_active(false, false)
 	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
 	var match_seed: int = int(Time.get_ticks_usec()) ^ (idx * 7919)
 	round_lbl.text = "ROUND %d" % (idx + 1)
@@ -647,14 +769,14 @@ func _on_p1_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_p1_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		var reason: String = "You cleared the bottle first!" if _is_online else ("Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
+		var reason: String = ("%s cleared the bottle first!" % _local_display_name()) if _is_online else ("Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
 		if _is_online:
-			SteamMP.send_round_over(true, "Opponent cleared the bottle first!")
+			SteamMP.send_round_over(true, "%s cleared the bottle first!" % _local_display_name())
 		_finish_round(true, reason)
 	elif new_state == GameConstants.State.GAME_OVER:
-		var reason: String = "Your bottle overflowed!" if _is_online else ("Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
+		var reason: String = ("%s bottle overflowed!" % _local_display_name()) if _is_online else ("Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
 		if _is_online:
-			SteamMP.send_round_over(false, "Opponent bottle overflowed!")
+			SteamMP.send_round_over(false, "%s bottle overflowed!" % _local_display_name())
 		_finish_round(false, reason)
 
 
@@ -688,27 +810,95 @@ func _finish_round(player_won: bool, reason: String) -> void:
 	debug_vbox.visible = false
 	debug_btn.visible = false
 	overlay.visible = true
+	primary_btn.visible = true
+	primary_btn.disabled = false
 	var p1_accent := Color(0.28, 0.92, 0.88)
 	var cpu_accent := Color(1.0, 0.45, 0.58)
+	var gold_col := Color(1.0, 0.84, 0.28)
+	var p1_label: String = _local_display_name()
+	var p2_label: String = _peer_display_name()
 	var win_col: Color = p1_accent if player_won else cpu_accent
-	overlay_left_arrow.visible = player_won
-	overlay_right_arrow.visible = not player_won
+	if match_over and _is_online:
+		win_col = gold_col if p1_wins > cpu_wins else cpu_accent
+	overlay_left_arrow.visible = player_won and not (match_over and _is_online)
+	overlay_right_arrow.visible = (not player_won) and not (match_over and _is_online)
 	overlay_title.add_theme_color_override("font_color", win_col)
+	overlay_title.add_theme_font_size_override("font_size", 32 if match_over else 28)
 	if overlay_card_sb != null:
-		overlay_card_sb.border_color = Color(win_col.r, win_col.g, win_col.b, 0.85)
-	overlay_sub.text = reason
+		overlay_card_sb.border_color = Color(win_col.r, win_col.g, win_col.b, 0.92 if match_over else 0.85)
+		overlay_card_sb.set_border_width_all(3 if match_over else 2)
+	if overlay_winner_wrap != null:
+		if _is_online:
+			var winner_is_local: bool = (p1_wins > cpu_wins) if match_over else player_won
+			var win_id: int = SteamMP.get_local_id() if winner_is_local else SteamMP.peer_id
+			var w_tex: ImageTexture = SteamMP.request_avatar(win_id)
+			overlay_winner_rect.texture = w_tex
+			var av_sz: int = 92 if match_over else 68
+			overlay_winner_frame.custom_minimum_size = Vector2(av_sz, av_sz)
+			overlay_winner_rect.custom_minimum_size = Vector2(av_sz - 6, av_sz - 6)
+			var w_sb: StyleBoxFlat = overlay_winner_frame.get_theme_stylebox("panel") as StyleBoxFlat
+			if w_sb != null:
+				w_sb.border_color = win_col
+				w_sb.set_corner_radius_all(av_sz)
+			overlay_winner_wrap.visible = (w_tex != null)
+		else:
+			overlay_winner_wrap.visible = false
+	if overlay_runnerup_row != null:
+		overlay_runnerup_row.visible = false
 	if match_over:
-		if _is_vs_human:
+		var local_won_match: bool = (p1_wins > cpu_wins)
+		if _victory_sparkle != null:
+			_victory_sparkle.set_active(local_won_match)
+		if _loser_microscopy != null:
+			_loser_microscopy.set_active(not local_won_match, not local_won_match)
+		if local_won_match:
+			MusicManager.play_stage_clear_interstitial()
+			cpu_board.state = GameConstants.State.GAME_OVER
+			cpu_board.overflow_fill_timer = 0.0
+			cpu_board.overflow_filled = false
+			cpu_board.set_process(true)
+			cpu_board.set_process_unhandled_input(false)
+		else:
+			MusicManager.play_game_over_interstitial()
+			player_board.state = GameConstants.State.GAME_OVER
+			player_board.overflow_fill_timer = 0.0
+			player_board.overflow_filled = false
+			player_board.set_process(true)
+			player_board.set_process_unhandled_input(false)
+		if _is_online:
+			var winner_name: String = p1_label if local_won_match else p2_label
+			var loser_name: String = p2_label if local_won_match else p1_label
+			var loser_id: int = SteamMP.peer_id if local_won_match else SteamMP.get_local_id()
+			overlay_title.text = "%s WINS!" % winner_name
+			overlay_sub.text = reason
+			if overlay_runnerup_row != null:
+				var l_tex: ImageTexture = SteamMP.request_avatar(loser_id)
+				overlay_runnerup_rect.texture = l_tex
+				overlay_runnerup_frame.visible = (l_tex != null)
+				overlay_runnerup_lbl.text = "vs %s" % loser_name
+				overlay_runnerup_row.visible = true
+		elif _is_vs_human:
 			overlay_title.text = "PLAYER 1 WINS!" if p1_wins > cpu_wins else "PLAYER 2 WINS!"
+			overlay_sub.text = reason
 		else:
 			overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
+			overlay_sub.text = reason
 		primary_btn.text = "Rematch"
 		secondary_btn.visible = false
+		if overlay_card != null:
+			overlay_card.pivot_offset = overlay_card.size * 0.5
+			overlay_card.scale = Vector2(0.88, 0.88)
+			var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(overlay_card, "scale", Vector2.ONE, 0.28)
 	else:
-		if _is_vs_human:
+		if _is_online:
+			var r_winner: String = p1_label if player_won else p2_label
+			overlay_title.text = "ROUND %d: %s" % [round_idx + 1, r_winner]
+		elif _is_vs_human:
 			overlay_title.text = ("ROUND %d: PLAYER 1" if player_won else "ROUND %d: PLAYER 2") % (round_idx + 1)
 		else:
 			overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
+		overlay_sub.text = reason
 		primary_btn.text = "Next Round (LVL %d)" % ROUND_LEVELS[mini(round_idx + 1, ROUND_LEVELS.size() - 1)]
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
@@ -782,6 +972,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_pause() -> void:
+	if _is_online and _countdown_active:
+		return
 	var want_paused: bool = not paused
 	_apply_pause_state(want_paused, false)
 	if _is_online and SteamMP.has_peer():
@@ -791,9 +983,10 @@ func _toggle_pause() -> void:
 func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
 	paused = want_paused
 	current_state = GameConstants.State.PAUSED if paused else GameConstants.State.FALLING
-	player_board.set_process(not paused)
-	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
-	p1_ai.set_process(_autopilot and (not paused))
+	var sim_active: bool = (not paused) and (not (_is_online and _countdown_active))
+	player_board.set_process(sim_active)
+	player_board.set_process_unhandled_input((not _autopilot) and sim_active)
+	p1_ai.set_process(_autopilot and sim_active)
 	if _is_online:
 		# Remote opponent's bottle keeps anim_time & FX running in remote_view_only mode.
 		cpu_board.remote_view_only = true
@@ -806,6 +999,8 @@ func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
 		cpu_ai.set_process((not _is_vs_human) and (not paused))
 	overlay.visible = paused
 	if paused:
+		primary_btn.visible = true
+		primary_btn.disabled = false
 		pause_vbox.visible = true
 		debug_vbox.visible = false
 		debug_btn.visible = GameConstants.is_debug_menu_enabled()
@@ -814,8 +1009,12 @@ func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
 		overlay_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
 		if overlay_card_sb != null:
 			overlay_card_sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
-		overlay_title.text = "PAUSED"
-		overlay_sub.text = ("Opponent paused — Round %d" % (round_idx + 1)) if by_opponent else ("Round %d" % (round_idx + 1))
+		if _is_online:
+			overlay_title.text = ("%s PAUSED" % _peer_display_name()) if by_opponent else "YOU PAUSED"
+			overlay_sub.text = "Round %d" % (round_idx + 1)
+		else:
+			overlay_title.text = "PAUSED"
+			overlay_sub.text = "Round %d" % (round_idx + 1)
 		primary_btn.text = "Resume"
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
@@ -864,46 +1063,62 @@ func _close_debug_menu() -> void:
 
 func _on_primary_pressed() -> void:
 	if _is_online and _online_waiting:
-		SteamMP.invite_friend()
+		if _overlay_invite_opened:
+			return
+		if SteamMP.invite_friend():
+			_overlay_invite_opened = true
+			_show_online_wait("ONLINE LOBBY", "Waiting for your friend to respond...")
 	elif paused:
 		_toggle_pause()
 	elif match_over:
-		p1_wins = 0
-		cpu_wins = 0
 		if _is_online:
-			var new_seed: int = int(Time.get_ticks_usec())
-			var bg_idx: int = posmod(new_seed, 20)
-			var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
-			SteamMP.send_rematch("restart", new_seed, 0, bg_idx, track_idx)
-			_start_round_with_seed(0, new_seed, bg_idx, track_idx)
+			_request_online_rematch("restart", 0)
 		else:
+			p1_wins = 0
+			cpu_wins = 0
 			_start_round(0)
 	else:
 		if _is_online:
-			var next_idx: int = round_idx + 1
-			var new_seed: int = int(Time.get_ticks_usec()) ^ (next_idx * 7919)
-			var bg_idx: int = posmod(new_seed, 20)
-			var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
-			SteamMP.send_rematch("next", new_seed, next_idx, bg_idx, track_idx)
-			_start_round_with_seed(next_idx, new_seed, bg_idx, track_idx)
+			_request_online_rematch("next", round_idx + 1)
 		else:
 			_start_round(round_idx + 1)
 
 
 func _on_secondary_pressed() -> void:
 	if _is_online and _online_waiting:
+		if _overlay_invite_opened:
+			_overlay_invite_opened = false
+			SteamMP.host_lobby(GameConstants.run_mode, ROUND_LEVELS[0])
+			_refresh_online_profiles()
+			_show_online_wait("ONLINE LOBBY", "Invite canceled. Creating a fresh lobby...")
+			return
 		_on_menu_pressed()
 		return
-	p1_wins = 0
-	cpu_wins = 0
 	if _is_online:
-		var new_seed: int = int(Time.get_ticks_usec())
+		_request_online_rematch("restart", 0)
+	else:
+		p1_wins = 0
+		cpu_wins = 0
+		_start_round(0)
+
+
+func _request_online_rematch(action: String, target_round: int) -> void:
+	if not SteamMP.has_peer():
+		return
+	if SteamMP.is_host:
+		if action == "restart":
+			p1_wins = 0
+			cpu_wins = 0
+		var new_seed: int = int(Time.get_ticks_usec()) ^ (target_round * 7919)
 		var bg_idx: int = posmod(new_seed, 20)
 		var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
-		SteamMP.send_rematch("restart", new_seed, 0, bg_idx, track_idx)
-		_start_round_with_seed(0, new_seed, bg_idx, track_idx)
+		SteamMP.send_rematch(action, new_seed, target_round, bg_idx, track_idx)
+		_start_round_with_seed(target_round, new_seed, bg_idx, track_idx)
 	else:
-		_start_round(0)
+		primary_btn.disabled = true
+		secondary_btn.visible = false
+		overlay_sub.text = "Starting %s..." % ("rematch" if action == "restart" else "next round")
+		SteamMP.send_msg({"t": "rematch_req", "action": action, "round": target_round}, true)
 
 
 func _exit_tree() -> void:
@@ -923,6 +1138,15 @@ func _on_cycle_speed() -> void:
 	GameConstants.save_settings()
 	Engine.time_scale = _sim_speed
 	debug_speed_btn.text = "Speed: %dx" % int(_sim_speed)
+
+
+func _on_cycle_autopilot_diff() -> void:
+	var next_diff: int = (int(p1_ai.difficulty) + 1) % 3
+	p1_ai.difficulty = next_diff
+	GameConstants.cpu_difficulty = next_diff
+	GameConstants.save_settings()
+	if debug_autopilot_diff_btn != null:
+		debug_autopilot_diff_btn.text = "AP Skill: %s" % GameConstants.get_cpu_difficulty_name(next_diff)
 
 
 func _on_menu_pressed() -> void:
@@ -949,20 +1173,32 @@ func _setup_online() -> void:
 	SteamMP.lobby_ready.connect(_on_online_lobby_ready)
 	SteamMP.peer_joined.connect(_on_online_peer_joined)
 	SteamMP.peer_left.connect(_on_online_peer_left)
+	SteamMP.invite_declined.connect(_on_online_invite_declined)
 	SteamMP.packet_received.connect(_on_online_packet)
 	SteamMP.connection_failed.connect(_on_online_error)
+	SteamMP.avatar_loaded.connect(_on_online_avatar_loaded)
+	_refresh_online_profiles()
 
-	_show_online_wait("ONLINE LOBBY", "Creating Steam lobby...")
 	if SteamMP.pending_join_lobby_id != 0:
 		var target_id: int = SteamMP.pending_join_lobby_id
 		SteamMP.pending_join_lobby_id = 0
+		_show_online_wait("JOINING MATCH", "Connecting to lobby...", true)
 		SteamMP.join_lobby(target_id)
 	else:
+		_show_online_wait("ONLINE LOBBY", "Creating Steam lobby...", false)
 		SteamMP.host_lobby(GameConstants.run_mode, ROUND_LEVELS[0])
 
 
-func _show_online_wait(title: String, sub: String) -> void:
+func _show_online_wait(title: String, sub: String, hide_invite_btns: bool = false) -> void:
 	_online_waiting = true
+	if _victory_sparkle != null:
+		_victory_sparkle.set_active(false)
+	if _loser_microscopy != null:
+		_loser_microscopy.set_active(false, false)
+	if overlay_winner_wrap != null:
+		overlay_winner_wrap.visible = false
+	if overlay_runnerup_row != null:
+		overlay_runnerup_row.visible = false
 	pause_vbox.visible = true
 	debug_vbox.visible = false
 	debug_btn.visible = false
@@ -971,29 +1207,138 @@ func _show_online_wait(title: String, sub: String) -> void:
 	overlay.visible = true
 	overlay_title.text = title
 	overlay_sub.text = sub
-	primary_btn.text = "Invite Friend"
-	secondary_btn.text = "Cancel"
-	secondary_btn.visible = true
-	primary_btn.grab_focus()
+	if hide_invite_btns:
+		primary_btn.visible = false
+		secondary_btn.visible = false
+		menu_btn.grab_focus()
+	elif _overlay_invite_opened:
+		primary_btn.visible = true
+		primary_btn.disabled = true
+		primary_btn.text = "Invite Sent"
+		secondary_btn.text = "Cancel Invite"
+		secondary_btn.visible = true
+		secondary_btn.grab_focus()
+	else:
+		primary_btn.visible = true
+		primary_btn.disabled = false
+		primary_btn.text = "Invite Friend"
+		secondary_btn.visible = false
+		primary_btn.grab_focus()
 
 
 func _on_online_lobby_ready(_id: int) -> void:
 	if SteamMP.has_peer():
 		return
+	_refresh_online_profiles()
 	overlay_sub.text = "Lobby ready! Invite a Steam friend to start."
 
 
+func _local_display_name() -> String:
+	return SteamMP.get_local_name() if _is_online else "YOU"
+
+
+func _peer_display_name() -> String:
+	if _is_online:
+		if SteamMP.peer_name != "":
+			return SteamMP.peer_name
+		if SteamMP.invited_peer_name != "":
+			return SteamMP.invited_peer_name
+		return "Waiting..."
+	return "Player 2" if _is_vs_human else "CPU"
+
+
+func _make_circle_avatar(sz: int, border_col: Color) -> Dictionary:
+	if _circle_shader == null:
+		_circle_shader = Shader.new()
+		_circle_shader.code = """shader_type canvas_item;
+void fragment() {
+	vec2 d = UV - vec2(0.5);
+	float r = length(d);
+	float alpha = 1.0 - smoothstep(0.47, 0.50, r);
+	vec4 c = texture(TEXTURE, UV);
+	COLOR = vec4(c.rgb, c.a * alpha);
+}
+"""
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(sz, sz)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.14, 0.11, 0.28, 0.95)
+	sb.border_color = Color(border_col.r, border_col.g, border_col.b, 0.92)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(sz)
+	frame.add_theme_stylebox_override("panel", sb)
+
+	var rect := TextureRect.new()
+	rect.custom_minimum_size = Vector2(sz - 6, sz - 6)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var mat := ShaderMaterial.new()
+	mat.shader = _circle_shader
+	rect.material = mat
+	frame.add_child(rect)
+	return {"frame": frame, "rect": rect}
+
+
+func _refresh_online_profiles() -> void:
+	if not _is_online:
+		return
+	if p1_title_lbl != null:
+		p1_title_lbl.text = _local_display_name()
+	if cpu_title_lbl != null:
+		cpu_title_lbl.text = _peer_display_name()
+	if p1_avatar_rect != null:
+		p1_avatar_rect.texture = SteamMP.request_avatar(SteamMP.get_local_id())
+	if cpu_avatar_rect != null:
+		if SteamMP.peer_id != 0:
+			cpu_avatar_rect.texture = SteamMP.request_avatar(SteamMP.peer_id)
+			if cpu_avatar_frame != null:
+				cpu_avatar_frame.modulate = Color.WHITE
+		elif SteamMP.invited_peer_id != 0:
+			cpu_avatar_rect.texture = SteamMP.request_avatar(SteamMP.invited_peer_id)
+			if cpu_avatar_frame != null:
+				cpu_avatar_frame.modulate = Color(0.55, 0.55, 0.62, 0.65)
+		else:
+			cpu_avatar_rect.texture = null
+			if cpu_avatar_frame != null:
+				cpu_avatar_frame.modulate = Color(0.65, 0.65, 0.72, 0.45)
+
+
+func _on_online_avatar_loaded(steam_id: int, tex: ImageTexture) -> void:
+	if steam_id == SteamMP.get_local_id() and p1_avatar_rect != null:
+		p1_avatar_rect.texture = tex
+	if (steam_id == SteamMP.peer_id or (SteamMP.peer_id == 0 and steam_id == SteamMP.invited_peer_id)) and cpu_avatar_rect != null:
+		cpu_avatar_rect.texture = tex
+
+
 func _on_online_peer_joined(_id: int, p_name: String) -> void:
-	overlay_sub.text = "%s joined! Starting match..." % p_name
+	_overlay_invite_opened = false
+	primary_btn.visible = false
+	secondary_btn.visible = false
+	MenuSfx.play_match_found()
+	_refresh_online_profiles()
+	overlay_title.text = "MATCH FOUND"
+	overlay_sub.text = "%s joined! Syncing..." % p_name
 	if SteamMP.is_host:
-		var seed_val: int = int(Time.get_ticks_usec())
-		var bg_idx: int = posmod(seed_val, 20)
-		var track_idx: int = posmod(seed_val >> 4, maxi(1, MusicManager.TRACKS.size()))
-		SteamMP.send_start(seed_val, ROUND_LEVELS[0], GameConstants.run_mode, 0, bg_idx, track_idx)
-		_start_round_with_seed(0, seed_val, bg_idx, track_idx)
+		_pending_online_start = true
+		_waiting_for_start = false
+	else:
+		_waiting_for_start = true
+		_ready_ping_timer = 0.0
+		SteamMP.send_msg({"t": "ready"}, true)
+
+
+func _on_online_invite_declined(decliner_name: String) -> void:
+	_overlay_invite_opened = false
+	_refresh_online_profiles()
+	_show_online_wait("INVITE DECLINED", "%s declined the invite. Invite another friend?" % decliner_name)
 
 
 func _on_online_peer_left(_id: int) -> void:
+	_pending_online_start = false
+	_waiting_for_start = false
+	_countdown_active = false
+	if _countdown_banner != null:
+		_countdown_banner.visible = false
 	round_active = false
 	player_board.set_process(false)
 	_show_online_wait("OPPONENT LEFT", "Your opponent disconnected. Invite another friend or return to menu.")
@@ -1016,6 +1361,10 @@ func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_i
 	_cpu_atk_sent = 0
 	current_state = GameConstants.State.FALLING
 	overlay.visible = false
+	if _victory_sparkle != null:
+		_victory_sparkle.set_active(false)
+	if _loser_microscopy != null:
+		_loser_microscopy.set_active(false, false)
 	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
 	round_lbl.text = "ROUND %d" % (idx + 1)
 	round_sub_lbl.text = "Online Bo5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
@@ -1040,11 +1389,14 @@ func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_i
 	player_board.set_process_unhandled_input(false)
 	p1_ai.set_process(false)
 	_countdown_active = true
-	_countdown_timer = 1.95
+	_countdown_step_dur = 1.0 if idx == 0 else 0.7
+	_countdown_timer = _countdown_step_dur * 3.0
 	_countdown_last_step = -1
 	if _countdown_lbl != null:
 		_countdown_lbl.text = "3"
-		_countdown_lbl.visible = true
+		_countdown_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+	if _countdown_banner != null:
+		_countdown_banner.visible = true
 
 
 func _send_online_snapshot() -> void:
@@ -1074,7 +1426,16 @@ func _send_online_snapshot() -> void:
 func _on_online_packet(msg: Dictionary) -> void:
 	var t: String = String(msg.get("t", ""))
 	match t:
+		"ready":
+			if SteamMP.is_host and _pending_online_start:
+				_pending_online_start = false
+				var seed_val: int = int(Time.get_ticks_usec())
+				var bg_idx: int = posmod(seed_val, 20)
+				var track_idx: int = posmod(seed_val >> 4, maxi(1, MusicManager.TRACKS.size()))
+				SteamMP.send_start(seed_val, ROUND_LEVELS[0], GameConstants.run_mode, 0, bg_idx, track_idx)
+				_start_round_with_seed(0, seed_val, bg_idx, track_idx)
 		"start":
+			_waiting_for_start = false
 			GameConstants.run_mode = int(msg.get("mode", GameConstants.run_mode))
 			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)), int(msg.get("bg", -1)), int(msg.get("track", -1)))
 		"state":
@@ -1129,20 +1490,52 @@ func _on_online_packet(msg: Dictionary) -> void:
 			cpu_board.cap_color_a = old_a
 			cpu_board.cap_color_b = old_b
 			cpu_board.cap_color_c = old_c
+		"clr":
+			var items: Array = msg.get("cells", [])
+			var ch: int = int(msg.get("chain", 1))
+			var v_hit: int = int(msg.get("v", 0))
+			for idx in range(items.size()):
+				var it: Array = items[idx]
+				if it.size() < 4:
+					continue
+				var wp: Vector2 = cpu_board._cell_center(int(it[0]), int(it[1]))
+				var col_i: int = int(it[2])
+				var is_v: bool = (int(it[3]) != 0)
+				if idx == 0:
+					cpu_board._spawn_pop_particles(wp, col_i, is_v)
+					MenuSfx.play_bubble_pop(idx, is_v)
+				else:
+					cpu_board.delayed_pops.append({
+						"delay": float(idx) * 0.048,
+						"pos": wp,
+						"color": col_i,
+						"is_virus": is_v,
+						"step": idx,
+					})
+			if v_hit > 0:
+				MenuSfx.play_virus_pop()
+			if not items.is_empty():
+				cpu_board.shake_strength = maxf(cpu_board.shake_strength, 3.5 + float(ch) * 1.4)
 		"garbage":
 			player_board.receive_garbage(int(msg.get("amount", 0)))
 		"pause":
-			if round_active:
+			if round_active and not _countdown_active:
 				_apply_pause_state(bool(msg.get("paused", false)), true)
 		"round_over":
 			if round_active:
 				var opp_won: bool = bool(msg.get("won", false))
 				_finish_round(not opp_won, String(msg.get("reason", "Opponent finished first!")))
+		"rematch_req":
+			if SteamMP.is_host and (not round_active or paused):
+				var req_action: String = String(msg.get("action", "next"))
+				var req_round: int = int(msg.get("round", 0))
+				_request_online_rematch(req_action, req_round)
 		"rematch":
 			var action: String = String(msg.get("action", "next"))
 			if action == "restart":
 				p1_wins = 0
 				cpu_wins = 0
+			primary_btn.disabled = false
 			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)), int(msg.get("bg", -1)), int(msg.get("track", -1)))
 		"leave":
 			_on_online_peer_left(SteamMP.peer_id)

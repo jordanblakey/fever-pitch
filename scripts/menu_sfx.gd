@@ -23,6 +23,7 @@ var _sfx_antibody: AudioStreamWAV
 var _sfx_eradicated: AudioStreamWAV
 var _sfx_stage_clear: AudioStreamWAV
 var _sfx_level_start: AudioStreamWAV
+var _sfx_match_found: AudioStreamWAV
 var _sfx_game_over: AudioStreamWAV
 var _sfx_fire_whoosh: AudioStreamWAV
 var _sfx_fire_loop: AudioStream
@@ -57,6 +58,7 @@ func _ready() -> void:
 	_sfx_eradicated = _make_seq([440.0, 659.25, 880.0, 1318.5], 0.07, 0.14)
 	_sfx_stage_clear = _make_clear_jingle(0.13)
 	_sfx_level_start = _make_level_start_chime(0.11)
+	_sfx_match_found = _make_seq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.085, 0.17)
 	_sfx_game_over = _make_overflow_jingle(0.14)
 	_sfx_fire_whoosh = _make_fire_whoosh(0.95, 0.15)
 	_sfx_fire_loop = load("res://assets/sfx/fire_loop.ogg")
@@ -310,6 +312,12 @@ func play_stage_clear() -> void:
 	if not GameConstants.sfx_enabled:
 		return
 	_play_stream(_sfx_stage_clear)
+
+
+func play_match_found() -> void:
+	if not GameConstants.sfx_enabled:
+		return
+	_play_stream(_sfx_match_found)
 
 
 func play_level_start() -> void:

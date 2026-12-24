@@ -28,13 +28,19 @@
 - [ ] **Post Steam Regular Update: Announce 7 Per-Mode Leaderboards** — *(after Coming Soon review approves OGG)*
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
   - Post **Steamworks & Per-Mode Leaderboards Are Live!** on `5949680` using `marketing/steam_exports/event_cover_leaderboards_800x450.png` (`marketing/event_cover_leaderboards_full.jpg` full-res).
+- [ ] **Update Steam store page to highlight Online `vs Friend` multiplayer**
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:30m]`
+  - Add Online PvP / Steam Friends invite details to store description, tags, and Supported Features on Base (`5949680`) and Demo (`5949730`) if enabled there.
 
 ## P3 — Low
 
-- [ ] **Phase 3 — 2-Client Real Steamworks Matchmaking Test (PC + Steam Deck)** — *(Ready to test!)*
-  - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
-  - **Primary target — PC + Steam Deck (2 Steam accounts):** test Steam Lobbies, Friends invite/join, `SteamNetworkingSockets` / SDR relay, match seed sync, deterministic capsule rolls, garbage attacks, and rematch handshake between your main PC (`jordanblakey`) and Steam Deck (`jordanblakey_p2`).
-  - *(Optional quick dev check: `--auto-matchmake-cpu` + local loopback `127.0.0.1` transport on 1 PC before pushing a build to Steam Deck.)*
+- [ ] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)**
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
+  - Decide whether to keep sequential unlocks, lower the unlock requirement (currently ~120 round wins to unlock all 7 modes), or unlock more/all modes earlier while keeping the menu approachable for new players.
+  - Also restore the joiner's pre-match `GameConstants.run_mode` when leaving an online match hosted in a mode the joiner hasn't unlocked yet.
+- [ ] **Add public online matchmaking (random opponent Steam lobbies)**
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:M | time:4h]`
+  - Extend `SteamMP` from Friends-Only invites to optional public lobby discovery / quick-match queue.
 - [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
   - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
@@ -46,6 +52,10 @@
 
 ## Done
 
+- [x] **Phase 3 — 2-Client Real Steamworks Friends Test (PC + Steam Deck)** — verified live between `jordanblakey` (PC) and `jordanblakey_p2` (Steam Deck) with real Steam Lobbies, in-game invite modal (circular Steam avatars, no timeout, stale-invite auto-dismiss, 64-bit JSON `INVITE DECLINED`), two-way `"ready"` handshake, full-width `3-2-1-GO!` countdown banner (pause-blocked, slower Round 1), synced hard-drop trails & bubble pop FX/SFX, live gamertags/avatars, Match Over winner crest + `ClearSparkle` / `PauseMicroscopy` overflow + win/lose music, pause attribution, and host-authoritative rematch. Also added one-click local `Sync Deck` workflow (`tools/dev_sync_deck.bat` + `addons/devkit_sync/`).
+  - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
+- [x] **Phase 3 — 2-Client Real Steamworks Friends Test (PC + Steam Deck)** — verified live between `jordanblakey` (PC) and `jordanblakey_p2` (Steam Deck) with real Steam Lobbies, in-game invite modal (circular Steam avatars, no timeout, stale-invite auto-dismiss, 64-bit JSON `INVITE DECLINED`), two-way `"ready"` handshake, full-width `3-2-1-GO!` countdown banner (pause-blocked, slower Round 1), synced hard-drop trails & bubble pop FX/SFX, live gamertags/avatars, Match Over winner crest + `ClearSparkle` / `PauseMicroscopy` overflow + win/lose music, pause attribution, and host-authoritative rematch. Also added one-click local `Sync Deck` workflow (`tools/dev_sync_deck.bat` + `addons/devkit_sync/`).
+  - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
 - [x] **Phase 2 — Steamworks Online Multiplayer (`SteamMP` Lobbies & P2P)** — added `scripts/steam_multiplayer.gd` autoload (`SteamMP` — Friends-Only lobbies, Steam Overlay invite dialog, `join_requested` handling, reliable/unreliable P2P packets via `sendP2PPacket`/`readP2PPacket`), wired **`vs Online (Steam)`** into the `splash.gd` carousel (Desktop + Steam-only, hidden on touch/WebGL), and synced dual bottles, garbage attacks, round outcomes, and rematch handshake in `scripts/vs_cpu.gd`.
   - `todo: [type:feature | joy:3 | impact:P3 | energy:L | time:1d]`
 - [x] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — added 7 per-mode leaderboards (`score_standard`, `score_cluster_purge`, `score_rising_culture`, `score_tri_capsules`, `score_antibody_overdose`, `score_strain_swap`, `score_antibody_resistance`) in `scripts/steam_manager.gd` using `findOrCreateLeaderboard` + `uploadLeaderboardScore(score, true, PackedInt32Array(), handle)` (KEEP_BEST, descending, numeric). Hooked on single-player full clear (`beat_game`) and `GAME_OVER` in `scripts/main.gd`; silently skips WebGL/offline, Demo builds, debug spin cases, and all multiplayer (`vs CPU` / `vs Player` via `GameConstants.is_vs_cpu` + separate `vs_cpu.gd` scene).
