@@ -12,6 +12,9 @@ var p1_ai: Node
 var cpu_ai: Node
 var _autopilot: bool = false
 var _is_vs_human: bool = false
+var _is_online: bool = false
+var _online_waiting: bool = false
+var _net_state_timer: float = 0.0
 var _mini_player: Control
 
 var p1_next: NextPreview
@@ -74,16 +77,20 @@ var _cpu_atk_sent: int = 0
 func _ready() -> void:
 	if GameConstants.run_mode >= GameConstants.unlocked_modes or GameConstants.run_mode < 0:
 		GameConstants.run_mode = GameConstants.RunMode.STANDARD
-	_is_vs_human = GameConstants.vs_human
+	_is_online = GameConstants.vs_online
+	_is_vs_human = GameConstants.vs_human and not _is_online
 	GameConstants.is_vs_cpu = not _is_vs_human
-	if GameConstants.is_debug_menu_enabled():
+	if GameConstants.is_debug_menu_enabled() and not _is_online:
 		_autopilot = GameConstants.debug_autopilot
 		_sim_speed = GameConstants.debug_sim_speed
 		Engine.time_scale = _sim_speed
 	_build_ui()
 	MenuSfx.hook_buttons(self)
 	MusicManager.play_gameplay_music()
-	_start_round(0)
+	if _is_online:
+		_setup_online()
+	else:
+		_start_round(0)
 
 
 func _process(delta: float) -> void:
@@ -106,6 +113,12 @@ func _process(delta: float) -> void:
 	if absf(cpu_target_fever - cpu_displayed_fever) < 0.05:
 		cpu_displayed_fever = cpu_target_fever
 	GameConstants.apply_fever_bar_visuals(cpu_fever_bar, cpu_displayed_fever, _anim_time, cpu_fever_bg, cpu_fever_fill)
+
+	if _is_online and round_active and SteamMP.has_peer():
+		_net_state_timer += delta
+		if _net_state_timer >= 0.08:
+			_net_state_timer = 0.0
+			_send_online_snapshot()
 
 
 func _build_ui() -> void:
@@ -215,8 +228,8 @@ func _build_ui() -> void:
 	add_child(p1_ai)
 	player_board.accept_local_input = not _autopilot
 
-	# Right HUD (CPU / Player 2)
-	var cpu_title: String = "Player 2" if _is_vs_human else ("CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty))
+	# Right HUD (CPU / Player 2 / Online Opponent)
+	var cpu_title: String = "Opponent" if _is_online else ("Player 2" if _is_vs_human else ("CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)))
 	var cpu_panel := _make_side_hud(cpu_title, Color(1.0, 0.48, 0.56), bold_font, false)
 	hbox.add_child(cpu_panel["card"])
 	cpu_pips = cpu_panel["pips"]
@@ -233,7 +246,10 @@ func _build_ui() -> void:
 	player_board.next_capsule_changed.connect(func(a: int, b: int, c: int) -> void: p1_next.set_capsule(a, b, c))
 	player_board.next_antibody_changed.connect(func(en: bool) -> void: p1_next.set_antibody(en))
 	player_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(p1_garbage_lbl, g))
-	player_board.attack_sent.connect(cpu_board.receive_garbage)
+	if _is_online:
+		player_board.attack_sent.connect(func(amt: int) -> void: SteamMP.send_garbage(amt))
+	else:
+		player_board.attack_sent.connect(cpu_board.receive_garbage)
 	player_board.attack_sent.connect(func(amt: int) -> void: _p1_atk_sent += amt)
 	player_board.state_changed.connect(_on_p1_state)
 
@@ -241,7 +257,8 @@ func _build_ui() -> void:
 	cpu_board.next_capsule_changed.connect(func(a: int, b: int, c: int) -> void: cpu_next.set_capsule(a, b, c))
 	cpu_board.next_antibody_changed.connect(func(en: bool) -> void: cpu_next.set_antibody(en))
 	cpu_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(cpu_garbage_lbl, g))
-	cpu_board.attack_sent.connect(player_board.receive_garbage)
+	if not _is_online:
+		cpu_board.attack_sent.connect(player_board.receive_garbage)
 	cpu_board.attack_sent.connect(func(amt: int) -> void: _cpu_atk_sent += amt)
 	cpu_board.state_changed.connect(_on_cpu_state)
 
@@ -528,11 +545,11 @@ func _start_round(idx: int) -> void:
 	var p1_score: int = player_board.score if idx > 0 else 0
 	var cpu_score: int = cpu_board.score if idx > 0 else 0
 	player_board.set_process(true)
-	cpu_board.set_process(true)
+	cpu_board.set_process(not _is_online)
 	player_board.set_process_unhandled_input(not _autopilot)
 	cpu_board.set_process_unhandled_input(_is_vs_human)
 	p1_ai.set_process(_autopilot)
-	cpu_ai.set_process(not _is_vs_human)
+	cpu_ai.set_process((not _is_vs_human) and (not _is_online))
 	p1_ai.reset_plan()
 	cpu_ai.reset_plan()
 	player_board.start_versus_round(lvl, match_seed, p1_score)
@@ -583,13 +600,19 @@ func _on_p1_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_p1_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		_finish_round(true, "Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
+		var reason: String = "You cleared the bottle first!" if _is_online else ("Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
+		if _is_online:
+			SteamMP.send_round_over(true, "Opponent cleared the bottle first!")
+		_finish_round(true, reason)
 	elif new_state == GameConstants.State.GAME_OVER:
-		_finish_round(false, "Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
+		var reason: String = "Your bottle overflowed!" if _is_online else ("Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
+		if _is_online:
+			SteamMP.send_round_over(false, "Opponent bottle overflowed!")
+		_finish_round(false, reason)
 
 
 func _on_cpu_state(new_state: GameConstants.State) -> void:
-	if not round_active:
+	if _is_online or not round_active:
 		return
 	if new_state == GameConstants.State.THROWING:
 		_cpu_drops += 1
@@ -779,24 +802,47 @@ func _close_debug_menu() -> void:
 
 
 func _on_primary_pressed() -> void:
-	if paused:
+	if _is_online and _online_waiting:
+		SteamMP.invite_friend()
+	elif paused:
 		_toggle_pause()
 	elif match_over:
 		p1_wins = 0
 		cpu_wins = 0
-		_start_round(0)
+		if _is_online:
+			var new_seed: int = int(Time.get_ticks_usec())
+			SteamMP.send_rematch("restart", new_seed, 0)
+			_start_round_with_seed(0, new_seed)
+		else:
+			_start_round(0)
 	else:
-		_start_round(round_idx + 1)
+		if _is_online:
+			var next_idx: int = round_idx + 1
+			var new_seed: int = int(Time.get_ticks_usec()) ^ (next_idx * 7919)
+			SteamMP.send_rematch("next", new_seed, next_idx)
+			_start_round_with_seed(next_idx, new_seed)
+		else:
+			_start_round(round_idx + 1)
 
 
 func _on_secondary_pressed() -> void:
+	if _is_online and _online_waiting:
+		_on_menu_pressed()
+		return
 	p1_wins = 0
 	cpu_wins = 0
-	_start_round(0)
+	if _is_online:
+		var new_seed: int = int(Time.get_ticks_usec())
+		SteamMP.send_rematch("restart", new_seed, 0)
+		_start_round_with_seed(0, new_seed)
+	else:
+		_start_round(0)
 
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _is_online:
+		SteamMP.leave_lobby()
 
 
 func _on_cycle_speed() -> void:
@@ -814,5 +860,186 @@ func _on_cycle_speed() -> void:
 
 func _on_menu_pressed() -> void:
 	Engine.time_scale = 1.0
+	if _is_online:
+		SteamMP.leave_lobby()
 	GameConstants.is_vs_cpu = false
+	GameConstants.vs_online = false
 	get_tree().change_scene_to_file("res://scenes/splash.tscn")
+
+
+# ---------------------------------------------------------------------------
+# Steamworks Online P2P helpers (PC + Steam Deck / Steam Friends)
+# ---------------------------------------------------------------------------
+func _setup_online() -> void:
+	_online_waiting = true
+	player_board.set_process(false)
+	player_board.set_process_unhandled_input(false)
+	cpu_board.set_process(false)
+	cpu_board.set_process_unhandled_input(false)
+	p1_ai.set_process(false)
+	cpu_ai.set_process(false)
+
+	SteamMP.lobby_ready.connect(_on_online_lobby_ready)
+	SteamMP.peer_joined.connect(_on_online_peer_joined)
+	SteamMP.peer_left.connect(_on_online_peer_left)
+	SteamMP.packet_received.connect(_on_online_packet)
+	SteamMP.connection_failed.connect(_on_online_error)
+
+	_show_online_wait("ONLINE LOBBY", "Creating Steam lobby...")
+	if SteamMP.pending_join_lobby_id != 0:
+		var target_id: int = SteamMP.pending_join_lobby_id
+		SteamMP.pending_join_lobby_id = 0
+		SteamMP.join_lobby(target_id)
+	else:
+		SteamMP.host_lobby(GameConstants.run_mode, ROUND_LEVELS[0])
+
+
+func _show_online_wait(title: String, sub: String) -> void:
+	_online_waiting = true
+	pause_vbox.visible = true
+	debug_vbox.visible = false
+	debug_btn.visible = false
+	overlay_left_arrow.visible = false
+	overlay_right_arrow.visible = false
+	overlay.visible = true
+	overlay_title.text = title
+	overlay_sub.text = sub
+	primary_btn.text = "Invite Friend"
+	secondary_btn.text = "Cancel"
+	secondary_btn.visible = true
+	primary_btn.grab_focus()
+
+
+func _on_online_lobby_ready(_id: int) -> void:
+	if SteamMP.has_peer():
+		return
+	overlay_sub.text = "Lobby ready! Invite a Steam friend to start."
+
+
+func _on_online_peer_joined(_id: int, p_name: String) -> void:
+	overlay_sub.text = "%s joined! Starting match..." % p_name
+	if SteamMP.is_host:
+		var seed_val: int = int(Time.get_ticks_usec())
+		SteamMP.send_start(seed_val, ROUND_LEVELS[0], GameConstants.run_mode, 0)
+		_start_round_with_seed(0, seed_val)
+
+
+func _on_online_peer_left(_id: int) -> void:
+	round_active = false
+	player_board.set_process(false)
+	_show_online_wait("OPPONENT LEFT", "Your opponent disconnected. Invite another friend or return to menu.")
+
+
+func _on_online_error(reason: String) -> void:
+	_show_online_wait("ONLINE ERROR", reason)
+
+
+func _start_round_with_seed(idx: int, match_seed: int) -> void:
+	_online_waiting = false
+	round_idx = idx
+	round_active = true
+	match_over = false
+	paused = false
+	_round_elapsed = 0.0
+	_p1_drops = 0
+	_cpu_drops = 0
+	_p1_atk_sent = 0
+	_cpu_atk_sent = 0
+	current_state = GameConstants.State.FALLING
+	overlay.visible = false
+	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
+	round_lbl.text = "ROUND %d" % (idx + 1)
+	round_sub_lbl.text = "Online Bo5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
+	pattern_bg.set_level(lvl)
+	_refresh_pips()
+
+	var p1_score: int = player_board.score if idx > 0 else 0
+	var opp_score: int = cpu_board.score if idx > 0 else 0
+	player_board.set_process(true)
+	cpu_board.set_process(false)
+	player_board.set_process_unhandled_input(true)
+	cpu_board.set_process_unhandled_input(false)
+	p1_ai.set_process(false)
+	cpu_ai.set_process(false)
+	player_board.start_versus_round(lvl, match_seed, p1_score)
+	cpu_board.start_versus_round(lvl, match_seed, opp_score)
+
+
+func _send_online_snapshot() -> void:
+	var rows: Array = []
+	for r in range(GameConstants.ROWS):
+		var row_arr: Array = []
+		for c in range(GameConstants.COLS):
+			var cell: Dictionary = player_board.grid[r][c]
+			var k: int = int(cell["kind"])
+			if k == GameConstants.CellKind.EMPTY:
+				row_arr.append(0)
+			else:
+				row_arr.append([k, int(cell["color"]), int(cell.get("pair_id", 0))])
+		rows.append(row_arr)
+	var snap := {
+		"t": "state",
+		"score": player_board.score,
+		"viruses": player_board.viruses_left,
+		"fever": snappedf(player_board.fever, 0.1),
+		"cap": [player_board.cap_col, player_board.cap_row, player_board.cap_rot, player_board.cap_color_a, player_board.cap_color_b, player_board.cap_color_c, player_board.cap_is_antibody],
+		"next": [player_board.next_color_a, player_board.next_color_b, player_board.next_color_c, player_board.next_is_antibody],
+		"grid": rows,
+	}
+	SteamMP.send_msg(snap, false)
+
+
+func _on_online_packet(msg: Dictionary) -> void:
+	var t: String = String(msg.get("t", ""))
+	match t:
+		"start":
+			GameConstants.run_mode = int(msg.get("mode", GameConstants.run_mode))
+			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)))
+		"state":
+			var s: int = int(msg.get("score", 0))
+			var v: int = int(msg.get("viruses", 0))
+			var f: float = float(msg.get("fever", 0.0))
+			cpu_board.score = s
+			cpu_board.viruses_left = v
+			cpu_board.fever = f
+			_on_cpu_stats(s, cpu_board.level, v, f, 0)
+			var cap: Array = msg.get("cap", [])
+			if cap.size() >= 7:
+				cpu_board.state = GameConstants.State.FALLING
+				cpu_board.cap_col = int(cap[0])
+				cpu_board.cap_row = int(cap[1])
+				cpu_board.cap_rot = int(cap[2])
+				cpu_board.visual_rot_angle = float(cpu_board.cap_rot) * PI * 0.5
+				cpu_board.cap_color_a = int(cap[3])
+				cpu_board.cap_color_b = int(cap[4])
+				cpu_board.cap_color_c = int(cap[5])
+				cpu_board.cap_is_antibody = bool(cap[6])
+			var nxt: Array = msg.get("next", [])
+			if nxt.size() >= 4:
+				cpu_next.set_capsule(int(nxt[0]), int(nxt[1]), int(nxt[2]))
+				cpu_next.set_antibody(bool(nxt[3]))
+			var rows: Array = msg.get("grid", [])
+			if rows.size() == GameConstants.ROWS:
+				for r in range(GameConstants.ROWS):
+					var row_arr: Array = rows[r]
+					for c in range(GameConstants.COLS):
+						var enc: Variant = row_arr[c]
+						if enc is Array and enc.size() >= 3:
+							cpu_board.grid[r][c] = {"kind": int(enc[0]), "color": int(enc[1]), "pair_id": int(enc[2])}
+						else:
+							cpu_board.grid[r][c] = {"kind": GameConstants.CellKind.EMPTY, "color": -1, "pair_id": 0}
+			cpu_board.queue_redraw()
+		"garbage":
+			player_board.receive_garbage(int(msg.get("amount", 0)))
+		"round_over":
+			if round_active:
+				var opp_won: bool = bool(msg.get("won", false))
+				_finish_round(not opp_won, String(msg.get("reason", "Opponent finished first!")))
+		"rematch":
+			var action: String = String(msg.get("action", "next"))
+			if action == "restart":
+				p1_wins = 0
+				cpu_wins = 0
+			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)))
+		"leave":
+			_on_online_peer_left(SteamMP.peer_id)

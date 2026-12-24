@@ -212,19 +212,37 @@ func _setup_vs_cpu_menu() -> void:
 
 func _refresh_vs_diff_btn() -> void:
 	if _vs_cpu_btn != null:
-		if GameConstants.vs_human:
+		if GameConstants.vs_online:
+			_vs_cpu_btn.text = "vs Online (Steam)"
+		elif GameConstants.vs_human:
 			_vs_cpu_btn.text = "vs Player"
 		else:
 			_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
 
 
 func _on_cycle_cpu_diff(delta: int = 1) -> void:
-	if GameConstants.vs_human:
+	var has_online: bool = SteamManager.is_ready
+	if GameConstants.vs_online:
+		GameConstants.vs_online = false
+		if delta > 0:
+			GameConstants.vs_human = false
+			GameConstants.cpu_difficulty = 0
+		else:
+			GameConstants.vs_human = true
+	elif GameConstants.vs_human:
 		GameConstants.vs_human = false
-		GameConstants.cpu_difficulty = 0 if delta > 0 else 2
+		if delta > 0 and has_online:
+			GameConstants.vs_online = true
+		else:
+			GameConstants.cpu_difficulty = 0 if delta > 0 else 2
 	else:
 		var nxt: int = GameConstants.cpu_difficulty + delta
-		if nxt < 0 or nxt >= 3:
+		if nxt < 0:
+			if has_online:
+				GameConstants.vs_online = true
+			else:
+				GameConstants.vs_human = true
+		elif nxt >= 3:
 			GameConstants.vs_human = true
 		else:
 			GameConstants.cpu_difficulty = nxt

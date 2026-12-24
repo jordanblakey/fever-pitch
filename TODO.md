@@ -31,14 +31,9 @@
 
 ## P3 — Low
 
-- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(AppID `5949680` & `GodotSteam v4.24` ready)*
-  - `todo: [type:feature | joy:3 | impact:P3 | energy:L | time:1d]`
-  - Use `Steam Lobbies` + `SteamNetworkingSockets` / SDR for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
-  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P (plus a local loopback transport for dev testing).
-  - Add **Online** UI on Desktop (hidden on mobile/touch WebGL builds alongside `vs CPU`), with optional CPU stand-in fallback if no human joins.
-- [ ] **Phase 3 — 2-Client Real Steamworks Matchmaking Test (PC + Steam Deck)** — *(After Phase 2)*
+- [ ] **Phase 3 — 2-Client Real Steamworks Matchmaking Test (PC + Steam Deck)** — *(Ready to test!)*
   - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
-  - **Primary target — PC + Steam Deck (2 Steam accounts):** test Steam Lobbies, Friends invite/join, `SteamNetworkingSockets` / SDR relay, match seed sync, deterministic capsule rolls, garbage attacks, and rematch handshake between your main PC and a Steam Deck logged into a second Steam account (add as friend + grant access via Demo `5949730` if enabled or a Steam beta/playtest key for `5949680`).
+  - **Primary target — PC + Steam Deck (2 Steam accounts):** test Steam Lobbies, Friends invite/join, `SteamNetworkingSockets` / SDR relay, match seed sync, deterministic capsule rolls, garbage attacks, and rematch handshake between your main PC (`jordanblakey`) and Steam Deck (`jordanblakey_p2`).
   - *(Optional quick dev check: `--auto-matchmake-cpu` + local loopback `127.0.0.1` transport on 1 PC before pushing a build to Steam Deck.)*
 - [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
@@ -51,6 +46,8 @@
 
 ## Done
 
+- [x] **Phase 2 — Steamworks Online Multiplayer (`SteamMP` Lobbies & P2P)** — added `scripts/steam_multiplayer.gd` autoload (`SteamMP` — Friends-Only lobbies, Steam Overlay invite dialog, `join_requested` handling, reliable/unreliable P2P packets via `sendP2PPacket`/`readP2PPacket`), wired **`vs Online (Steam)`** into the `splash.gd` carousel (Desktop + Steam-only, hidden on touch/WebGL), and synced dual bottles, garbage attacks, round outcomes, and rematch handshake in `scripts/vs_cpu.gd`.
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:L | time:1d]`
 - [x] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — added 7 per-mode leaderboards (`score_standard`, `score_cluster_purge`, `score_rising_culture`, `score_tri_capsules`, `score_antibody_overdose`, `score_strain_swap`, `score_antibody_resistance`) in `scripts/steam_manager.gd` using `findOrCreateLeaderboard` + `uploadLeaderboardScore(score, true, PackedInt32Array(), handle)` (KEEP_BEST, descending, numeric). Hooked on single-player full clear (`beat_game`) and `GAME_OVER` in `scripts/main.gd`; silently skips WebGL/offline, Demo builds, debug spin cases, and all multiplayer (`vs CPU` / `vs Player` via `GameConstants.is_vs_cpu` + separate `vs_cpu.gd` scene).
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
 - [x] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — added 7 per-mode leaderboards (`score_standard`, `score_cluster_purge`, `score_rising_culture`, `score_tri_capsules`, `score_antibody_overdose`, `score_strain_swap`, `score_antibody_resistance`) in `scripts/steam_manager.gd` using `findOrCreateLeaderboard` + `uploadLeaderboardScore(score, true, PackedInt32Array(), handle)` (KEEP_BEST, descending, numeric). Hooked on single-player full clear (`beat_game`) and `GAME_OVER` in `scripts/main.gd`; silently skips WebGL/offline, Demo builds, debug spin cases, and all multiplayer (`vs CPU` / `vs Player` via `GameConstants.is_vs_cpu` + separate `vs_cpu.gd` scene).

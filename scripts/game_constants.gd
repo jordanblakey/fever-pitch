@@ -210,6 +210,7 @@ static var pending_start_level: int = 0
 static var pending_start_score: int = 0
 static var is_vs_cpu: bool = false
 static var vs_human: bool = false
+static var vs_online: bool = false
 enum CpuDifficulty { CHILL = 0, NORMAL = 1, AGGRESSIVE = 2 }
 static var cpu_difficulty: int = CpuDifficulty.NORMAL
 static var run_elapsed_sec: float = 0.0
