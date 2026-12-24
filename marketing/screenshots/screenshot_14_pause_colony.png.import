@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3ssqn3ixklua"
-path="res://.godot/imported/shot_14_pause_colony.png-26316690ae19204d179c4596f0ab8024.ctex"
+path="res://.godot/imported/screenshot_14_pause_colony.png-68d1966c0a131cd6857ca5588e48f786.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://marketing/screenshots/screenshot_14_pause_colony.png"
-dest_files=["res://.godot/imported/shot_14_pause_colony.png-26316690ae19204d179c4596f0ab8024.ctex"]
+dest_files=["res://.godot/imported/screenshot_14_pause_colony.png-68d1966c0a131cd6857ca5588e48f786.ctex"]
 
 [params]
 

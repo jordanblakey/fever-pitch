@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dadrk8xkt3c66"
-path="res://.godot/imported/shot_01_title_plunge.png-defe7ddf9b0791c6b5db052d8621b95a.ctex"
+path="res://.godot/imported/screenshot_01_title_plunge.png-437c90a00246fe7ad6cbb1338eff68ef.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://marketing/screenshots/screenshot_01_title_plunge.png"
-dest_files=["res://.godot/imported/shot_01_title_plunge.png-defe7ddf9b0791c6b5db052d8621b95a.ctex"]
+dest_files=["res://.godot/imported/screenshot_01_title_plunge.png-437c90a00246fe7ad6cbb1338eff68ef.ctex"]
 
 [params]
 

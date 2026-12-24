@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cce56emvt6h2v"
-path="res://.godot/imported/shot_20_victory_screen.png-38592a4113730eda0369a81b6a6136fe.ctex"
+path="res://.godot/imported/screenshot_20_victory_screen.png-05fbf9e6954fd1e6e347be5e0f4f8b0e.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://marketing/screenshots/screenshot_20_victory_screen.png"
-dest_files=["res://.godot/imported/shot_20_victory_screen.png-38592a4113730eda0369a81b6a6136fe.ctex"]
+dest_files=["res://.godot/imported/screenshot_20_victory_screen.png-05fbf9e6954fd1e6e347be5e0f4f8b0e.ctex"]
 
 [params]
 
