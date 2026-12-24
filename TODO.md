@@ -19,9 +19,6 @@
 - [ ] **Cut 2–3 standalone 10–15s mechanic hook clips/GIFs**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
   - Clip diegetic virus panic prediction, `Antibody Resistance` armor/mitosis, and `vs CPU` garbage freefall for Reddit, itch, and creator emails.
-- [ ] **Add Wishlist-on-Steam funnel to itch.io page & Demo CTA**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:30m]`
-  - Add a prominent **Wishlist on Steam** banner/link on `jordanblakey.itch.io/fever-pitch` *(Demo completion screen CTA implemented in `scenes/victory.tscn` / `scripts/victory.gd`)*.
 - [ ] **Integrate `GodotSteam` SDK into Desktop builds**
   - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
   - Install `GodotSteam` GDExtension (`addons/godotsteam/`), initialize Steamworks safely on Desktop (`OS.has_feature("pc")` / fallback cleanly on WebGL), and verify overlay + ownership check.
@@ -42,12 +39,9 @@
 - [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
   - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or leaderboard overlay.
-- [ ] **Configure Steam Cloud Saves (Auto-Cloud for `save.cfg`)**
+- [-] **Configure Steam Cloud Saves (Auto-Cloud for `save.cfg`)**
   - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:30m]`
   - Configure Steamworks Auto-Cloud on `5949680` pointing to Godot's `user://save.cfg` path so progress syncs across PCs.
-- [ ] **Complete Steamworks Accessibility Features survey**
-  - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:15m]`
-  - Fill out the optional Accessibility Features metadata checklist on `5949680` Store Presence.
 - [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
   - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
@@ -59,6 +53,11 @@
 
 ## Done
 
+- [x] **Add Wishlist-on-Steam funnel to itch.io page & Demo CTA** — added a bold top-of-description **Wishlist Fever Pitch on Steam** link (`https://store.steampowered.com/app/5949680/`, opens in a new tab) to `https://jordanblakey.itch.io/fever-pitch` and verified it live; created optional banner asset `marketing/itch_wishlist_on_steam_banner.png` (`680×120`); confirmed existing Demo completion CTA in `scenes/victory.tscn` / `scripts/victory.gd`.
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:30m]`
+- [x] **Complete Steamworks Accessibility Features survey**
+  - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:15m]`
+  - Fill out the optional Accessibility Features metadata checklist on `5949680` Store Presence.
 - [x] **Set & publish pricing for Base package (`Fever Pitch - 2043102`)** — submitted and set at **`$4.99 USD`** (Demo package `2043199` is `Free`).
   - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
 - [x] **Write & publish Steam Coming Soon store page** — both **Store Presence** and **Build** checklists are complete and submitted to Valve's review queue for **Demo (`5949730`, Jan 12, 2027)** and **Base (`5949680`, Jan 20, 2027)**.

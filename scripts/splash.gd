@@ -2,6 +2,7 @@ extends Control
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 const VS_CPU_SCENE_PATH: String = "res://scenes/vs_cpu.tscn"
+const STEAM_STORE_URL: String = "https://store.steampowered.com/app/5949680/"
 const FADE_IN_TIME: float = 0.35
 const HERO_ENTRY_DELAY: float = 0.95
 const HERO_ENTRY_TIME: float = 1.0
@@ -97,6 +98,7 @@ func _ready() -> void:
 	hero_tex.visible = false
 	_build_confirm_overlay()
 	_setup_vs_cpu_menu()
+	_setup_wishlist_button()
 	MenuSfx.hook_buttons(self)
 	_apply_menu_button_sizing()
 	var ver_lbl := Label.new()
@@ -112,6 +114,39 @@ func _ready() -> void:
 	ver_lbl.add_theme_color_override("font_color", Color(0.85, 0.82, 0.90, 0.24))
 	add_child(ver_lbl)
 	MusicManager.play_title_theme()
+
+
+func _setup_wishlist_button() -> void:
+	if not GameConstants.is_demo():
+		return
+	var menu_box: VBoxContainer = $Center/Content/MenuButtons as VBoxContainer
+	if menu_box == null:
+		return
+	var is_mobile: bool = GameConstants.should_show_touch_controls()
+	var btn := Button.new()
+	btn.name = "WishlistButton"
+	btn.text = "Wishlist on Steam"
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size.y = 52.0 if is_mobile else 44.0
+	btn.add_theme_font_size_override("font_size", 19 if is_mobile else 17)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.96, 1.0))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.82, 0.20, 0.34, 0.95)
+	normal.border_color = Color(1.0, 0.62, 0.70, 0.95)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(10)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.95, 0.26, 0.42, 1.0)
+	hover.border_color = Color(1.0, 0.85, 0.88, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.68, 0.14, 0.26, 1.0)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.pressed.connect(func() -> void: OS.shell_open(STEAM_STORE_URL))
+	menu_box.add_child(btn)
+	menu_box.move_child(btn, exit_btn.get_index())
 
 
 func _setup_vs_cpu_menu() -> void:

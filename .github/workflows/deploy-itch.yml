@@ -61,14 +61,14 @@ jobs:
           const VERSION: String = "v0.1.${GITHUB_RUN_NUMBER}"
           EOF
 
-      - name: Import and export Web and Windows release builds
+      - name: Import and export Web and Windows Demo release builds
         run: |
-          mkdir -p builds/web builds/windows
+          mkdir -p builds/web builds/windows-demo
           touch builds/.gdignore
           ~/.local/bin/godot --headless --path . --import
           ~/.local/bin/godot --headless --path . --quit
           ~/.local/bin/godot --headless --export-release "Web"
-          ~/.local/bin/godot --headless --export-release "Windows Desktop"
+          ~/.local/bin/godot --headless --export-release "Windows Demo"
 
       - name: Push builds to itch.io with butler
         if: github.event_name != 'pull_request'
@@ -86,4 +86,4 @@ jobs:
           /tmp/butler/butler -V
 
           /tmp/butler/butler push builds/web "${ITCH_TARGET}:html5"
-          /tmp/butler/butler push builds/windows "${ITCH_TARGET}:windows"
+          /tmp/butler/butler push builds/windows-demo "${ITCH_TARGET}:windows"
