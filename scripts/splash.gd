@@ -127,15 +127,29 @@ func _setup_wishlist_button() -> void:
 	var btn_h: float = 52.0 if is_mobile else 44.0
 	var btn := Button.new()
 	btn.name = "WishlistButton"
-	btn.text = "Wishlist"
-	btn.icon = _make_svg_texture(STEAM_ICON_SVG)
-	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	btn.expand_icon = false
-	btn.add_theme_constant_override("h_separation", 8)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.custom_minimum_size.y = btn_h
-	btn.add_theme_font_size_override("font_size", 19 if is_mobile else 17)
-	btn.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
+	var content_row := HBoxContainer.new()
+	content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_row.add_theme_constant_override("separation", 8)
+	content_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var icon_rect := TextureRect.new()
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_rect.texture = _make_svg_texture(STEAM_ICON_SVG)
+	icon_rect.custom_minimum_size = Vector2(20, 20)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	content_row.add_child(icon_rect)
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = "Wishlist"
+	lbl.add_theme_font_size_override("font_size", 19 if is_mobile else 17)
+	lbl.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	content_row.add_child(lbl)
+	btn.add_child(content_row)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.08, 0.44, 0.50, 0.96)
 	normal.border_color = Color(0.32, 0.92, 0.92, 0.95)

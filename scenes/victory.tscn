@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/victory.gd" id="1_victory"]
 [ext_resource type="Shader" uid="uid://cs5pimrks8w37" path="res://shaders/horizon_glow.gdshader" id="2_horizon"]
-[ext_resource type="Texture2D" path="res://assets/hero_capsule_centered.png" id="3_hero"]
+[ext_resource type="Texture2D" path="res://assets/images/hero_capsule_centered.png" id="3_hero"]
 [ext_resource type="FontFile" path="res://assets/fonts/Poppins-Bold.ttf" id="4_bold"]
-[ext_resource type="Texture2D" path="res://assets/victory_hand_left.png" id="5_hand_l"]
-[ext_resource type="Texture2D" path="res://assets/victory_hand_right.png" id="6_hand_r"]
+[ext_resource type="Texture2D" path="res://assets/images/victory_hand_left.png" id="5_hand_l"]
+[ext_resource type="Texture2D" path="res://assets/images/victory_hand_right.png" id="6_hand_r"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_victory_horizon"]
 shader = ExtResource("2_horizon")

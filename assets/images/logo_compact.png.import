@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da7xbskg8feqi"
-path="res://.godot/imported/splash_screen_1920x1080.png-7526c7023eae6e10f08a14a60dab99d3.ctex"
+uid="uid://usdhneskkjyu"
+path="res://.godot/imported/logo_compact.png-fc9f781ef951ad0ccfcd7024b8e09328.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://marketing/steam_exports/splash_screen_1920x1080.png"
-dest_files=["res://.godot/imported/splash_screen_1920x1080.png-7526c7023eae6e10f08a14a60dab99d3.ctex"]
+source_file="res://assets/images/logo_compact.png"
+dest_files=["res://.godot/imported/logo_compact.png-fc9f781ef951ad0ccfcd7024b8e09328.ctex"]
 
 [params]
 

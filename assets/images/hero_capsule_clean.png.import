@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sg78lp55w6io"
-path="res://.godot/imported/screenshot_06_level06_fever_pitch.png-a27aac99051a7b0c3a233b775e1d8c3a.ctex"
+uid="uid://jnmipdk4ab1y"
+path="res://.godot/imported/hero_capsule_clean.png-f92b6ee0ced0fbe8375dcd41e1b24881.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://marketing/screenshots/screenshot_06_level06_fever_pitch.png"
-dest_files=["res://.godot/imported/screenshot_06_level06_fever_pitch.png-a27aac99051a7b0c3a233b775e1d8c3a.ctex"]
+source_file="res://assets/images/hero_capsule_clean.png"
+dest_files=["res://.godot/imported/hero_capsule_clean.png-f92b6ee0ced0fbe8375dcd41e1b24881.ctex"]
 
 [params]
 

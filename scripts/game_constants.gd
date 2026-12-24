@@ -770,7 +770,7 @@ static func create_manual_overlay(parent: Control, on_close: Callable) -> Dictio
 	margin.add_child(vbox)
 
 	var tex_rect := TextureRect.new()
-	tex_rect.texture = load("res://assets/manual_spread_gameplay.jpg")
+	tex_rect.texture = load("res://assets/images/manual_spread_gameplay.jpg")
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL

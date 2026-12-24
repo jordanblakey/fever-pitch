@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bce0bvghydk3d"
-path="res://.godot/imported/screenshot_19_game_over.png-a66483331d0d3646441eaf8850a8b3dc.ctex"
+uid="uid://d54mghr7pjo3"
+path="res://.godot/imported/hero_capsule_centered.png-a7aa9a4e7e1ce636f4e5fbb5d098f4b1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://marketing/screenshots/screenshot_19_game_over.png"
-dest_files=["res://.godot/imported/screenshot_19_game_over.png-a66483331d0d3646441eaf8850a8b3dc.ctex"]
+source_file="res://assets/images/hero_capsule_centered.png"
+dest_files=["res://.godot/imported/hero_capsule_centered.png-a7aa9a4e7e1ce636f4e5fbb5d098f4b1.ctex"]
 
 [params]
 

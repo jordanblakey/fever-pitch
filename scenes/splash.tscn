@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://cn626x2tdwcod" path="res://scripts/splash.gd" id="1_splash"]
 [ext_resource type="Script" uid="uid://brolomepuf2wf" path="res://scripts/splash_viruses.gd" id="2_viruses"]
 [ext_resource type="Shader" uid="uid://cs5pimrks8w37" path="res://shaders/horizon_glow.gdshader" id="3_horizon"]
-[ext_resource type="Texture2D" uid="uid://dvj3kfg0lxoe3" path="res://assets/logo_title.png" id="4_logo"]
-[ext_resource type="Texture2D" uid="uid://jnmipdk4ab1y" path="res://assets/hero_capsule_clean.png" id="5_hero"]
+[ext_resource type="Texture2D" uid="uid://dvj3kfg0lxoe3" path="res://assets/images/logo_title.png" id="4_logo"]
+[ext_resource type="Texture2D" uid="uid://jnmipdk4ab1y" path="res://assets/images/hero_capsule_clean.png" id="5_hero"]
 [ext_resource type="Script" uid="uid://dvudesr0ub0ps" path="res://scripts/capsule_flames.gd" id="6_flames"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_horizon"]

@@ -2,7 +2,7 @@
 
 ![Fever Pitch Key Art](marketing/key_art_full.jpeg)
 
-A **Dr. Mario-inspired** falling capsule puzzle game built in **Godot 4.8** (`gl_compatibility`).
+A **fast-paced arcade** falling capsule puzzle game built in **Godot 4.8** (`gl_compatibility`).
 
 **Play online / download:** [jordanblakey.itch.io/fever-pitch](https://jordanblakey.itch.io/fever-pitch)
 

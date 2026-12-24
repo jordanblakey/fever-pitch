@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dawirqiyf54xc"
-path="res://.godot/imported/ACH_GAME_COMPLETE_256x256.png-2cec78661f6ffe1b80726009e4275ecf.ctex"
+uid="uid://dka257mtbthjs"
+path="res://.godot/imported/victory_hand_right.png-f12c82a6fc93cf66c8a310a7b9102273.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://marketing/steam_exports/ACH_GAME_COMPLETE_256x256.png"
-dest_files=["res://.godot/imported/ACH_GAME_COMPLETE_256x256.png-2cec78661f6ffe1b80726009e4275ecf.ctex"]
+source_file="res://assets/images/victory_hand_right.png"
+dest_files=["res://.godot/imported/victory_hand_right.png-f12c82a6fc93cf66c8a310a7b9102273.ctex"]
 
 [params]
 

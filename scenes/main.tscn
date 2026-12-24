@@ -11,7 +11,7 @@
 [ext_resource type="Shader" uid="uid://cmjghf0h32yqi" path="res://shaders/pause_blur.gdshader" id="9_blur"]
 [ext_resource type="Script" uid="uid://chcxc4o0js5xa" path="res://scripts/clear_sparkle.gd" id="10_sparkle"]
 [ext_resource type="FontFile" uid="uid://canvrwbsg21wy" path="res://assets/fonts/Poppins-Bold.ttf" id="11_bold"]
-[ext_resource type="Texture2D" uid="uid://usdhneskkjyu" path="res://assets/logo_compact.png" id="12_logo_compact"]
+[ext_resource type="Texture2D" uid="uid://usdhneskkjyu" path="res://assets/images/logo_compact.png" id="12_logo_compact"]
 [ext_resource type="Script" uid="uid://ca70iwk2nhhui" path="res://scripts/controls_badges.gd" id="13_controls_badges"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]

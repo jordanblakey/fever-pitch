@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csmf84bg3phjt"
-path="res://.godot/imported/screenshot_13_level20_finale.png-ef0e12581796f12a7277472424ea13db.ctex"
+uid="uid://b7gt2i8ianvrm"
+path="res://.godot/imported/hero_flaming_capsule.png-7c3cb704d810b94ad657556f59b857c4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://marketing/screenshots/screenshot_13_level20_finale.png"
-dest_files=["res://.godot/imported/screenshot_13_level20_finale.png-ef0e12581796f12a7277472424ea13db.ctex"]
+source_file="res://assets/images/hero_flaming_capsule.png"
+dest_files=["res://.godot/imported/hero_flaming_capsule.png-7c3cb704d810b94ad657556f59b857c4.ctex"]
 
 [params]
 
