@@ -16,9 +16,6 @@
 
 ## P2 — Medium
 
-- [ ] **Integrate `GodotSteam` SDK into Desktop builds**
-  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
-  - Install `GodotSteam` GDExtension (`addons/godotsteam/`), initialize Steamworks safely on Desktop (`OS.has_feature("pc")` / fallback cleanly on WebGL), and verify overlay + ownership check.
 - [ ] **Steam UI localization (check Pico Golf strategy & `Fredoka.ttf` charset)**
   - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
   - Reuse Pico Golf's UI localization strategy for Steam target languages; evaluate keeping `assets/fonts/Fredoka.ttf` (broad character set) as a fallback/localization font alongside `Poppins` and `Caveat`.
@@ -50,6 +47,8 @@
 
 ## Done
 
+- [x] **Integrate `GodotSteam` SDK into Desktop builds** — installed **GodotSteam `v4.24-gde`** (`Steamworks SDK 1.65`) in `addons/godotsteam/`, added `scripts/steam_manager.gd` autoload (`SteamManager`, dynamic `Engine.get_singleton("Steam")` so WebGL parses cleanly, excluded `addons/godotsteam/*` from Web export preset), and verified live headless initialization against Steam (`app_id=5949680, user=jordanblakey, owned=true`).
+  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
 - [x] **Configure Steam Cloud Saves (Auto-Cloud for `save.cfg` & Demo `save_demo.cfg`)** — published `ufs` on Base (`5949680`, `save.cfg`) and Demo (`5949730`, `save_demo.cfg`) with `WinAppDataRoaming` / `Godot/app_userdata/Fever Pitch` (`[Cross-Platform]`, `10 MB` quota, `10` files, non-recursive, public/non-dev-only) and ticked **Steam Cloud** under Supported Features on both store pages (pending first Valve review).
   - `todo: [type:chore | joy:2 | impact:P3 | energy:XS | time:30m]`
   - Configure Steamworks Auto-Cloud on `5949680` pointing to Godot's `user://save.cfg` path so progress syncs across PCs.

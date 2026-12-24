@@ -33,6 +33,7 @@ driver/output_latency=30
 MenuSfx="*res://scripts/menu_sfx.gd"
 MusicManager="*res://scripts/music_manager.gd"
 DebugFps="*res://scripts/debug_fps.gd"
+SteamManager="*res://scripts/steam_manager.gd"
 
 [display]
 
