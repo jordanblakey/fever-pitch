@@ -21,9 +21,12 @@ signal level_started(level: int)
 signal attack_sent(amount: int)
 ## Emitted when pending incoming garbage count changes.
 signal garbage_changed(pending: int)
+## Emitted on hard drop so online mode can mirror the light-trail FX on the opponent bottle.
+signal hard_dropped(col: int, rot: int, start_row: int, end_row: int, color_a: int, color_b: int, color_c: int)
 
 @export var accept_local_input: bool = true
 @export var is_versus_board: bool = false
+var remote_view_only: bool = false
 @export var input_player_id: int = 0 # 0 = default (SP/vs CPU), 1 = P1 (local 2P), 2 = P2 (local 2P)
 var pending_garbage: int = 0
 var _garbage_cascading: bool = false
@@ -687,6 +690,10 @@ func _process(delta: float) -> void:
 	anim_time += delta
 	_update_fx(delta)
 
+	if remote_view_only:
+		queue_redraw()
+		return
+
 	if state == GameConstants.State.PAUSED:
 		return
 
@@ -1064,6 +1071,7 @@ func _hard_drop() -> void:
 		score += dropped * 2
 		shake_strength = maxf(shake_strength, 3.0)
 		_spawn_drop_action_lines(start_row, cap_row)
+		hard_dropped.emit(cap_col, cap_rot, start_row, cap_row, cap_color_a, cap_color_b, cap_color_c)
 	MenuSfx.play_hard_drop()
 	_lock_capsule(true)
 

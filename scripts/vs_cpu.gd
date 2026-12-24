@@ -14,6 +14,10 @@ var _autopilot: bool = false
 var _is_vs_human: bool = false
 var _is_online: bool = false
 var _online_waiting: bool = false
+var _countdown_active: bool = false
+var _countdown_timer: float = 0.0
+var _countdown_last_step: int = -1
+var _countdown_lbl: Label = null
 var _net_state_timer: float = 0.0
 var _mini_player: Control
 
@@ -114,7 +118,29 @@ func _process(delta: float) -> void:
 		cpu_displayed_fever = cpu_target_fever
 	GameConstants.apply_fever_bar_visuals(cpu_fever_bar, cpu_displayed_fever, _anim_time, cpu_fever_bg, cpu_fever_fill)
 
-	if _is_online and round_active and SteamMP.has_peer():
+	if _is_online and _countdown_active and not paused:
+		_countdown_timer -= delta
+		var step: int = ceili(_countdown_timer / 0.65)
+		if step != _countdown_last_step:
+			_countdown_last_step = step
+			if _countdown_lbl != null:
+				if step > 0:
+					_countdown_lbl.text = str(step)
+					_countdown_lbl.visible = true
+					MenuSfx.play_move()
+				else:
+					_countdown_lbl.text = "GO!"
+					_countdown_lbl.visible = true
+					MenuSfx.play_stage_clear()
+		if _countdown_timer <= -0.35:
+			_countdown_active = false
+			if _countdown_lbl != null:
+				_countdown_lbl.visible = false
+			player_board.set_process(true)
+			player_board.set_process_unhandled_input(not _autopilot)
+			p1_ai.set_process(_autopilot)
+
+	if _is_online and round_active and not _countdown_active and SteamMP.has_peer():
 		_net_state_timer += delta
 		if _net_state_timer >= 0.08:
 			_net_state_timer = 0.0
@@ -211,6 +237,7 @@ func _build_ui() -> void:
 	cpu_board = Board.new()
 	cpu_board.accept_local_input = _is_vs_human
 	cpu_board.is_versus_board = true
+	cpu_board.remote_view_only = _is_online
 	cpu_board.input_player_id = 2 if _is_vs_human else 0
 	cpu_board.scale = Vector2(0.94, 0.94)
 	cpu_wrap.add_child(cpu_board)
@@ -248,6 +275,9 @@ func _build_ui() -> void:
 	player_board.garbage_changed.connect(func(g: int) -> void: _update_garbage_lbl(p1_garbage_lbl, g))
 	if _is_online:
 		player_board.attack_sent.connect(func(amt: int) -> void: SteamMP.send_garbage(amt))
+		player_board.hard_dropped.connect(func(c: int, r: int, r0: int, r1: int, ca: int, cb: int, cc: int) -> void:
+			SteamMP.send_msg({"t": "hd", "c": c, "r": r, "r0": r0, "r1": r1, "ca": ca, "cb": cb, "cc": cc}, false)
+		)
 	else:
 		player_board.attack_sent.connect(cpu_board.receive_garbage)
 	player_board.attack_sent.connect(func(amt: int) -> void: _p1_atk_sent += amt)
@@ -263,6 +293,23 @@ func _build_ui() -> void:
 	cpu_board.state_changed.connect(_on_cpu_state)
 
 	_build_overlay(bold_font)
+	_countdown_lbl = Label.new()
+	_countdown_lbl.set_anchors_preset(Control.PRESET_CENTER)
+	_countdown_lbl.offset_left = -180.0
+	_countdown_lbl.offset_right = 180.0
+	_countdown_lbl.offset_top = -70.0
+	_countdown_lbl.offset_bottom = 70.0
+	_countdown_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_countdown_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_countdown_lbl.add_theme_font_size_override("font_size", 96)
+	_countdown_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+	_countdown_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.12))
+	_countdown_lbl.add_theme_constant_override("outline_size", 12)
+	if bold_font != null:
+		_countdown_lbl.add_theme_font_override("font", bold_font)
+	_countdown_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_countdown_lbl.visible = false
+	add_child(_countdown_lbl)
 	_mini_player = MiniMusicPlayerScript.new()
 	add_child(_mini_player)
 
@@ -379,6 +426,24 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 		"fever_fill": f_styles["fill"],
 		"viruses": v_val,
 		"score": s_val,
+		"hd":
+			var old_col: int = cpu_board.cap_col
+			var old_rot: int = cpu_board.cap_rot
+			var old_a: int = cpu_board.cap_color_a
+			var old_b: int = cpu_board.cap_color_b
+			var old_c: int = cpu_board.cap_color_c
+			cpu_board.cap_col = int(msg.get("c", old_col))
+			cpu_board.cap_rot = int(msg.get("r", old_rot))
+			cpu_board.cap_color_a = int(msg.get("ca", old_a))
+			cpu_board.cap_color_b = int(msg.get("cb", old_b))
+			cpu_board.cap_color_c = int(msg.get("cc", old_c))
+			cpu_board._spawn_drop_action_lines(int(msg.get("r0", 0)), int(msg.get("r1", 0)))
+			cpu_board.shake_strength = maxf(cpu_board.shake_strength, 3.0)
+			cpu_board.cap_col = old_col
+			cpu_board.cap_rot = old_rot
+			cpu_board.cap_color_a = old_a
+			cpu_board.cap_color_b = old_b
+			cpu_board.cap_color_c = old_c
 		"garbage": g_lbl,
 	}
 
@@ -748,8 +813,9 @@ func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
 	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
 	p1_ai.set_process(_autopilot and (not paused))
 	if _is_online:
-		# Remote opponent's bottle is ALWAYS driven by network snapshots, never local AI/physics.
-		cpu_board.set_process(false)
+		# Remote opponent's bottle keeps anim_time & FX running in remote_view_only mode.
+		cpu_board.remote_view_only = true
+		cpu_board.set_process(not paused)
 		cpu_board.set_process_unhandled_input(false)
 		cpu_ai.set_process(false)
 	else:
@@ -981,14 +1047,22 @@ func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_i
 
 	var p1_score: int = player_board.score if idx > 0 else 0
 	var opp_score: int = cpu_board.score if idx > 0 else 0
-	player_board.set_process(true)
-	cpu_board.set_process(false)
-	player_board.set_process_unhandled_input(true)
-	cpu_board.set_process_unhandled_input(false)
-	p1_ai.set_process(false)
-	cpu_ai.set_process(false)
 	player_board.start_versus_round(lvl, match_seed, p1_score)
 	cpu_board.start_versus_round(lvl, match_seed, opp_score)
+	# Keep local physics & input frozen until the 3-2-1-GO countdown finishes so both players start on the same beat.
+	cpu_board.remote_view_only = true
+	cpu_board.set_process(true)
+	cpu_board.set_process_unhandled_input(false)
+	cpu_ai.set_process(false)
+	player_board.set_process(false)
+	player_board.set_process_unhandled_input(false)
+	p1_ai.set_process(false)
+	_countdown_active = true
+	_countdown_timer = 1.95
+	_countdown_last_step = -1
+	if _countdown_lbl != null:
+		_countdown_lbl.text = "3"
+		_countdown_lbl.visible = true
 
 
 func _send_online_snapshot() -> void:
@@ -1055,6 +1129,24 @@ func _on_online_packet(msg: Dictionary) -> void:
 						else:
 							cpu_board.grid[r][c] = {"kind": GameConstants.CellKind.EMPTY, "color": -1, "pair_id": 0}
 			cpu_board.queue_redraw()
+		"hd":
+			var old_col: int = cpu_board.cap_col
+			var old_rot: int = cpu_board.cap_rot
+			var old_a: int = cpu_board.cap_color_a
+			var old_b: int = cpu_board.cap_color_b
+			var old_c: int = cpu_board.cap_color_c
+			cpu_board.cap_col = int(msg.get("c", old_col))
+			cpu_board.cap_rot = int(msg.get("r", old_rot))
+			cpu_board.cap_color_a = int(msg.get("ca", old_a))
+			cpu_board.cap_color_b = int(msg.get("cb", old_b))
+			cpu_board.cap_color_c = int(msg.get("cc", old_c))
+			cpu_board._spawn_drop_action_lines(int(msg.get("r0", 0)), int(msg.get("r1", 0)))
+			cpu_board.shake_strength = maxf(cpu_board.shake_strength, 3.0)
+			cpu_board.cap_col = old_col
+			cpu_board.cap_rot = old_rot
+			cpu_board.cap_color_a = old_a
+			cpu_board.cap_color_b = old_b
+			cpu_board.cap_color_c = old_c
 		"garbage":
 			player_board.receive_garbage(int(msg.get("amount", 0)))
 		"pause":
