@@ -31,14 +31,15 @@
 
 ## P3 — Low
 
-- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(Requires Steamworks AppID & SDK setup)*
+- [ ] **Phase 2 — Steamworks Online Multiplayer (`GodotSteam` Lobbies & `SteamNetworkingSockets`)** — *(AppID `5949680` & `GodotSteam v4.24` ready)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:L | time:1d]`
-  - Integrate `GodotSteam` (`Steam Lobbies` + `SteamNetworkingSockets` / SDR) for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
-  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P.
+  - Use `Steam Lobbies` + `SteamNetworkingSockets` / SDR for Desktop Steam builds, with Steam Friends invite/join and lobby matchmaking.
+  - Abstract a thin `MatchTransport` layer so `vs_cpu.gd` syncs match seed, deterministic capsule rolls, garbage attacks, and rematch handshake over Steam P2P (plus a local loopback transport for dev testing).
   - Add **Online** UI on Desktop (hidden on mobile/touch WebGL builds alongside `vs CPU`), with optional CPU stand-in fallback if no human joins.
-- [ ] **Phase 3 — 2-Instance Headful Online Matchmaking Test** — *(After Phase 2)*
+- [ ] **Phase 3 — 2-Client Real Steamworks Matchmaking Test (PC + Steam Deck)** — *(After Phase 2)*
   - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
-  - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side over a local loopback transport (or 2 Steam test accounts) to verify full end-to-end online match sync.
+  - **Primary target — PC + Steam Deck (2 Steam accounts):** test Steam Lobbies, Friends invite/join, `SteamNetworkingSockets` / SDR relay, match seed sync, deterministic capsule rolls, garbage attacks, and rematch handshake between your main PC and a Steam Deck logged into a second Steam account (add as friend + grant access via Demo `5949730` if enabled or a Steam beta/playtest key for `5949680`).
+  - *(Optional quick dev check: `--auto-matchmake-cpu` + local loopback `127.0.0.1` transport on 1 PC before pushing a build to Steam Deck.)*
 - [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
   - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
