@@ -12,6 +12,7 @@ const TRI_LEFT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 1
 const TRI_RIGHT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="5,2 12,8 5,14" fill="#9EF0EB"/></svg>'
 const LOCK_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="#9AA8C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
 const NEW_SPARKLE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="#5CE67E"><path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2Z"/></svg>'
+const STEAM_ICON_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="#FFFFFF"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>'
 
 @onready var content: HBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/BrandCol/Emblem
@@ -123,23 +124,28 @@ func _setup_wishlist_button() -> void:
 	if menu_box == null:
 		return
 	var is_mobile: bool = GameConstants.should_show_touch_controls()
+	var btn_h: float = 52.0 if is_mobile else 44.0
 	var btn := Button.new()
 	btn.name = "WishlistButton"
-	btn.text = "Wishlist on Steam"
+	btn.text = "Wishlist"
+	btn.icon = _make_svg_texture(STEAM_ICON_SVG)
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.expand_icon = false
+	btn.add_theme_constant_override("h_separation", 8)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size.y = 52.0 if is_mobile else 44.0
+	btn.custom_minimum_size.y = btn_h
 	btn.add_theme_font_size_override("font_size", 19 if is_mobile else 17)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.96, 1.0))
+	btn.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.82, 0.20, 0.34, 0.95)
-	normal.border_color = Color(1.0, 0.62, 0.70, 0.95)
+	normal.bg_color = Color(0.08, 0.44, 0.50, 0.96)
+	normal.border_color = Color(0.32, 0.92, 0.92, 0.95)
 	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(10)
+	normal.set_corner_radius_all(int(btn_h * 0.5))
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.95, 0.26, 0.42, 1.0)
-	hover.border_color = Color(1.0, 0.85, 0.88, 1.0)
+	hover.bg_color = Color(0.11, 0.56, 0.62, 1.0)
+	hover.border_color = Color(0.70, 1.0, 1.0, 1.0)
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.68, 0.14, 0.26, 1.0)
+	pressed.bg_color = Color(0.05, 0.34, 0.40, 1.0)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("focus", hover)
