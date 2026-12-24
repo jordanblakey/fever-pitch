@@ -125,6 +125,15 @@ func set_level(level: int) -> void:
 	queue_redraw()
 
 
+func set_pattern_index(idx: int) -> void:
+	pattern_index = posmod(idx, PALETTES.size())
+	if _tile_vp != null and _tile_drawer != null:
+		_tile_drawer.queue_redraw()
+		_tile_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_update_glow_color()
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	var angle: float = 0.42 + float(pattern_index % 5) * 0.28

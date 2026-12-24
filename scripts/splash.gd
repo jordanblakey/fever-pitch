@@ -63,6 +63,12 @@ var _vs_next_btn: Button = null
 
 
 func _ready() -> void:
+	if SteamMP.pending_join_lobby_id != 0:
+		GameConstants.vs_online = true
+		GameConstants.vs_human = false
+		GameConstants.is_vs_cpu = true
+		get_tree().change_scene_to_file.call_deferred(VS_CPU_SCENE_PATH)
+		return
 	content.modulate.a = 1.0
 	fade_overlay.modulate.a = 1.0
 	fade_overlay.visible = true

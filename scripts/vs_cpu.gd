@@ -811,16 +811,20 @@ func _on_primary_pressed() -> void:
 		cpu_wins = 0
 		if _is_online:
 			var new_seed: int = int(Time.get_ticks_usec())
-			SteamMP.send_rematch("restart", new_seed, 0)
-			_start_round_with_seed(0, new_seed)
+			var bg_idx: int = posmod(new_seed, 20)
+			var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
+			SteamMP.send_rematch("restart", new_seed, 0, bg_idx, track_idx)
+			_start_round_with_seed(0, new_seed, bg_idx, track_idx)
 		else:
 			_start_round(0)
 	else:
 		if _is_online:
 			var next_idx: int = round_idx + 1
 			var new_seed: int = int(Time.get_ticks_usec()) ^ (next_idx * 7919)
-			SteamMP.send_rematch("next", new_seed, next_idx)
-			_start_round_with_seed(next_idx, new_seed)
+			var bg_idx: int = posmod(new_seed, 20)
+			var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
+			SteamMP.send_rematch("next", new_seed, next_idx, bg_idx, track_idx)
+			_start_round_with_seed(next_idx, new_seed, bg_idx, track_idx)
 		else:
 			_start_round(round_idx + 1)
 
@@ -833,8 +837,10 @@ func _on_secondary_pressed() -> void:
 	cpu_wins = 0
 	if _is_online:
 		var new_seed: int = int(Time.get_ticks_usec())
-		SteamMP.send_rematch("restart", new_seed, 0)
-		_start_round_with_seed(0, new_seed)
+		var bg_idx: int = posmod(new_seed, 20)
+		var track_idx: int = posmod(new_seed >> 4, maxi(1, MusicManager.TRACKS.size()))
+		SteamMP.send_rematch("restart", new_seed, 0, bg_idx, track_idx)
+		_start_round_with_seed(0, new_seed, bg_idx, track_idx)
 	else:
 		_start_round(0)
 
@@ -920,8 +926,10 @@ func _on_online_peer_joined(_id: int, p_name: String) -> void:
 	overlay_sub.text = "%s joined! Starting match..." % p_name
 	if SteamMP.is_host:
 		var seed_val: int = int(Time.get_ticks_usec())
-		SteamMP.send_start(seed_val, ROUND_LEVELS[0], GameConstants.run_mode, 0)
-		_start_round_with_seed(0, seed_val)
+		var bg_idx: int = posmod(seed_val, 20)
+		var track_idx: int = posmod(seed_val >> 4, maxi(1, MusicManager.TRACKS.size()))
+		SteamMP.send_start(seed_val, ROUND_LEVELS[0], GameConstants.run_mode, 0, bg_idx, track_idx)
+		_start_round_with_seed(0, seed_val, bg_idx, track_idx)
 
 
 func _on_online_peer_left(_id: int) -> void:
@@ -934,7 +942,7 @@ func _on_online_error(reason: String) -> void:
 	_show_online_wait("ONLINE ERROR", reason)
 
 
-func _start_round_with_seed(idx: int, match_seed: int) -> void:
+func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_idx: int = -1) -> void:
 	_online_waiting = false
 	round_idx = idx
 	round_active = true
@@ -950,7 +958,12 @@ func _start_round_with_seed(idx: int, match_seed: int) -> void:
 	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
 	round_lbl.text = "ROUND %d" % (idx + 1)
 	round_sub_lbl.text = "Online Bo5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
-	pattern_bg.set_level(lvl)
+	if bg_idx >= 0:
+		pattern_bg.set_pattern_index(bg_idx)
+	else:
+		pattern_bg.set_level(lvl)
+	if track_idx >= 0:
+		MusicManager.play_track(track_idx)
 	_refresh_pips()
 
 	var p1_score: int = player_board.score if idx > 0 else 0
@@ -994,7 +1007,7 @@ func _on_online_packet(msg: Dictionary) -> void:
 	match t:
 		"start":
 			GameConstants.run_mode = int(msg.get("mode", GameConstants.run_mode))
-			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)))
+			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)), int(msg.get("bg", -1)), int(msg.get("track", -1)))
 		"state":
 			var s: int = int(msg.get("score", 0))
 			var v: int = int(msg.get("viruses", 0))
@@ -1040,6 +1053,6 @@ func _on_online_packet(msg: Dictionary) -> void:
 			if action == "restart":
 				p1_wins = 0
 				cpu_wins = 0
-			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)))
+			_start_round_with_seed(int(msg.get("round", 0)), int(msg.get("seed", 1)), int(msg.get("bg", -1)), int(msg.get("track", -1)))
 		"leave":
 			_on_online_peer_left(SteamMP.peer_id)

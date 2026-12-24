@@ -25,12 +25,27 @@ var _signals_connected: bool = false
 
 
 func _ready() -> void:
+	_parse_connect_lobby_cmdline()
 	_try_bind_steam()
 	if not _signals_connected:
 		SteamManager.initialized.connect(func(ok: bool, _s: String) -> void:
 			if ok:
 				_try_bind_steam()
 		)
+
+
+func _parse_connect_lobby_cmdline() -> void:
+	var args: PackedStringArray = OS.get_cmdline_args()
+	for i in range(args.size() - 1):
+		if args[i] == "+connect_lobby":
+			var id_str: String = args[i + 1]
+			if id_str.is_valid_int():
+				pending_join_lobby_id = int(id_str)
+				GameConstants.vs_online = true
+				GameConstants.vs_human = false
+				GameConstants.is_vs_cpu = true
+				print("SteamMP: cold-launch +connect_lobby %d" % pending_join_lobby_id)
+			break
 
 
 func _try_bind_steam() -> void:
@@ -104,8 +119,8 @@ func send_msg(msg: Dictionary, reliable: bool = true) -> bool:
 	return bool(_steam.call("sendP2PPacket", peer_id, bytes, send_type, P2P_CHANNEL))
 
 
-func send_start(match_seed: int, level: int, mode: int, round_idx: int) -> void:
-	send_msg({"t": "start", "seed": match_seed, "level": level, "mode": mode, "round": round_idx}, true)
+func send_start(match_seed: int, level: int, mode: int, round_idx: int, bg_idx: int = -1, track_idx: int = -1) -> void:
+	send_msg({"t": "start", "seed": match_seed, "level": level, "mode": mode, "round": round_idx, "bg": bg_idx, "track": track_idx}, true)
 
 
 func send_garbage(amount: int) -> void:
@@ -117,8 +132,8 @@ func send_round_over(sender_won: bool, reason: String) -> void:
 	send_msg({"t": "round_over", "won": sender_won, "reason": reason}, true)
 
 
-func send_rematch(action: String, match_seed: int, round_idx: int) -> void:
-	send_msg({"t": "rematch", "action": action, "seed": match_seed, "round": round_idx}, true)
+func send_rematch(action: String, match_seed: int, round_idx: int, bg_idx: int = -1, track_idx: int = -1) -> void:
+	send_msg({"t": "rematch", "action": action, "seed": match_seed, "round": round_idx, "bg": bg_idx, "track": track_idx}, true)
 
 
 func _process(_delta: float) -> void:
