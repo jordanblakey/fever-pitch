@@ -22,6 +22,11 @@ var pending_join_lobby_id: int = 0
 
 var _steam: Object = null
 var _signals_connected: bool = false
+var _invite_layer: CanvasLayer = null
+var _invite_label: Label = null
+var _invite_accept_btn: Button = null
+var _invite_lobby_id: int = 0
+var _invite_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -57,6 +62,7 @@ func _try_bind_steam() -> void:
 	_steam.connect("lobby_created", _on_lobby_created)
 	_steam.connect("lobby_joined", _on_lobby_joined)
 	_steam.connect("lobby_chat_update", _on_lobby_chat_update)
+	_steam.connect("lobby_invite", _on_lobby_invite)
 	_steam.connect("join_requested", _on_join_requested)
 	_steam.connect("p2p_session_request", _on_p2p_session_request)
 	_steam.connect("p2p_session_connect_fail", _on_p2p_session_connect_fail)
@@ -136,7 +142,11 @@ func send_rematch(action: String, match_seed: int, round_idx: int, bg_idx: int =
 	send_msg({"t": "rematch", "action": action, "seed": match_seed, "round": round_idx, "bg": bg_idx, "track": track_idx}, true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _invite_layer != null and _invite_layer.visible:
+		_invite_timer -= delta
+		if _invite_timer <= 0.0:
+			_hide_invite_modal()
 	if not is_available():
 		return
 	var guard: int = 0
@@ -214,9 +224,110 @@ func _refresh_peer_from_lobby() -> void:
 		peer_left.emit(old_id)
 
 
+func _on_lobby_invite(inviter_id: int, req_lobby_id: int, _game_id: int) -> void:
+	if req_lobby_id == 0 or req_lobby_id == lobby_id:
+		return
+	var inviter_name: String = String(_steam.call("getFriendPersonaName", inviter_id)) if _steam != null else ""
+	if inviter_name.is_empty():
+		inviter_name = "A friend"
+	_invite_lobby_id = req_lobby_id
+	_invite_timer = 20.0
+	_ensure_invite_modal()
+	_invite_label.text = "%s invited you to play!" % inviter_name
+	_invite_layer.visible = true
+	if _invite_accept_btn != null:
+		_invite_accept_btn.grab_focus()
+
+
+func _ensure_invite_modal() -> void:
+	if _invite_layer != null:
+		return
+	_invite_layer = CanvasLayer.new()
+	_invite_layer.layer = 100
+	_invite_layer.visible = false
+	add_child(_invite_layer)
+
+	var anchor := Control.new()
+	anchor.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	anchor.offset_left = -360.0
+	anchor.offset_right = -20.0
+	anchor.offset_top = 20.0
+	anchor.offset_bottom = 170.0
+	_invite_layer.add_child(anchor)
+
+	var card := PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.07, 0.17, 0.96)
+	sb.border_color = Color(0.28, 0.88, 0.84, 0.95)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(18)
+	sb.content_margin_left = 18.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_top = 14.0
+	sb.content_margin_bottom = 14.0
+	card.add_theme_stylebox_override("panel", sb)
+	anchor.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	card.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "GAME INVITE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
+	vbox.add_child(title)
+
+	_invite_label = Label.new()
+	_invite_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_invite_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_invite_label.add_theme_font_size_override("font_size", 14)
+	_invite_label.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+	vbox.add_child(_invite_label)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+
+	_invite_accept_btn = Button.new()
+	_invite_accept_btn.text = "Accept"
+	_invite_accept_btn.custom_minimum_size = Vector2(118, 36)
+	_invite_accept_btn.pressed.connect(_on_accept_invite_pressed)
+	row.add_child(_invite_accept_btn)
+
+	var decline_btn := Button.new()
+	decline_btn.text = "Decline"
+	decline_btn.custom_minimum_size = Vector2(102, 36)
+	decline_btn.pressed.connect(_hide_invite_modal)
+	row.add_child(decline_btn)
+
+
+func _on_accept_invite_pressed() -> void:
+	var target_lobby: int = _invite_lobby_id
+	_hide_invite_modal()
+	if target_lobby == 0:
+		return
+	pending_join_lobby_id = target_lobby
+	GameConstants.vs_online = true
+	GameConstants.vs_human = false
+	GameConstants.is_vs_cpu = true
+	MenuSfx.stop_fire_ambience()
+	get_tree().change_scene_to_file("res://scenes/vs_cpu.tscn")
+
+
+func _hide_invite_modal() -> void:
+	_invite_lobby_id = 0
+	if _invite_layer != null:
+		_invite_layer.visible = false
+
+
 func _on_join_requested(req_lobby_id: int, _steam_id: int) -> void:
 	if req_lobby_id == 0:
 		return
+	_hide_invite_modal()
 	pending_join_lobby_id = req_lobby_id
 	GameConstants.vs_online = true
 	GameConstants.vs_human = false
