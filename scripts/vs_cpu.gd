@@ -735,14 +735,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_pause() -> void:
-	paused = not paused
+	var want_paused: bool = not paused
+	_apply_pause_state(want_paused, false)
+	if _is_online and SteamMP.has_peer():
+		SteamMP.send_msg({"t": "pause", "paused": want_paused}, true)
+
+
+func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
+	paused = want_paused
 	current_state = GameConstants.State.PAUSED if paused else GameConstants.State.FALLING
 	player_board.set_process(not paused)
 	player_board.set_process_unhandled_input((not _autopilot) and (not paused))
 	p1_ai.set_process(_autopilot and (not paused))
-	cpu_board.set_process(not paused)
-	cpu_board.set_process_unhandled_input(_is_vs_human and (not paused))
-	cpu_ai.set_process((not _is_vs_human) and (not paused))
+	if _is_online:
+		# Remote opponent's bottle is ALWAYS driven by network snapshots, never local AI/physics.
+		cpu_board.set_process(false)
+		cpu_board.set_process_unhandled_input(false)
+		cpu_ai.set_process(false)
+	else:
+		cpu_board.set_process(not paused)
+		cpu_board.set_process_unhandled_input(_is_vs_human and (not paused))
+		cpu_ai.set_process((not _is_vs_human) and (not paused))
 	overlay.visible = paused
 	if paused:
 		pause_vbox.visible = true
@@ -754,7 +767,7 @@ func _toggle_pause() -> void:
 		if overlay_card_sb != null:
 			overlay_card_sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
 		overlay_title.text = "PAUSED"
-		overlay_sub.text = "Round %d" % (round_idx + 1)
+		overlay_sub.text = ("Opponent paused — Round %d" % (round_idx + 1)) if by_opponent else ("Round %d" % (round_idx + 1))
 		primary_btn.text = "Resume"
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
@@ -1044,6 +1057,9 @@ func _on_online_packet(msg: Dictionary) -> void:
 			cpu_board.queue_redraw()
 		"garbage":
 			player_board.receive_garbage(int(msg.get("amount", 0)))
+		"pause":
+			if round_active:
+				_apply_pause_state(bool(msg.get("paused", false)), true)
 		"round_over":
 			if round_active:
 				var opp_won: bool = bool(msg.get("won", false))
