@@ -33,9 +33,6 @@
 - [ ] **Phase 3 — 2-Instance Headful Online Matchmaking Test** — *(After Phase 2)*
   - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
   - Add `--auto-matchmake-cpu` launch flag and a runner script that spins up **2 headful Godot instances** side-by-side over a local loopback transport (or 2 Steam test accounts) to verify full end-to-end online match sync.
-- [ ] **Steam Leaderboards (Zero-UI Steamworks Score Upload)**
-  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
-  - Upload completed run scores (and Rising Culture Endless scores) silently via Steamworks `UploadLeaderboardScore` using the player's Steam username—no in-game initials prompt or write UI (optional read-only in-game Steam leaderboard view later).
 - [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
   - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
@@ -47,6 +44,10 @@
 
 ## Done
 
+- [x] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — added 7 per-mode leaderboards (`score_standard`, `score_cluster_purge`, `score_rising_culture`, `score_tri_capsules`, `score_antibody_overdose`, `score_strain_swap`, `score_antibody_resistance`) in `scripts/steam_manager.gd` using `findOrCreateLeaderboard` + `uploadLeaderboardScore(score, true, PackedInt32Array(), handle)` (KEEP_BEST, descending, numeric). Hooked on single-player full clear (`beat_game`) and `GAME_OVER` in `scripts/main.gd`; silently skips WebGL/offline, Demo builds, debug spin cases, and all multiplayer (`vs CPU` / `vs Player` via `GameConstants.is_vs_cpu` + separate `vs_cpu.gd` scene).
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
+- [x] **Steam Leaderboards (Zero-UI Steamworks Score Upload)** — added 7 per-mode leaderboards (`score_standard`, `score_cluster_purge`, `score_rising_culture`, `score_tri_capsules`, `score_antibody_overdose`, `score_strain_swap`, `score_antibody_resistance`) in `scripts/steam_manager.gd` using `findOrCreateLeaderboard` + `uploadLeaderboardScore(score, true, PackedInt32Array(), handle)` (KEEP_BEST, descending, numeric). Hooked on single-player full clear (`beat_game`) and `GAME_OVER` in `scripts/main.gd`; silently skips WebGL/offline, Demo builds, debug spin cases, and all multiplayer (`vs CPU` / `vs Player` via `GameConstants.is_vs_cpu` + separate `vs_cpu.gd` scene).
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:2h]`
 - [x] **Integrate `GodotSteam` SDK into Desktop builds** — installed **GodotSteam `v4.24-gde`** (`Steamworks SDK 1.65`) in `addons/godotsteam/`, added `scripts/steam_manager.gd` autoload (`SteamManager`, dynamic `Engine.get_singleton("Steam")` so WebGL parses cleanly, excluded `addons/godotsteam/*` from Web export preset), and verified live headless initialization against Steam (`app_id=5949680, user=jordanblakey, owned=true`).
   - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
 - [x] **Configure Steam Cloud Saves (Auto-Cloud for `save.cfg` & Demo `save_demo.cfg`)** — published `ufs` on Base (`5949680`, `save.cfg`) and Demo (`5949730`, `save_demo.cfg`) with `WinAppDataRoaming` / `Godot/app_userdata/Fever Pitch` (`[Cross-Platform]`, `10 MB` quota, `10` files, non-recursive, public/non-dev-only) and ticked **Steam Cloud** under Supported Features on both store pages (pending first Valve review).

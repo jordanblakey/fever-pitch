@@ -786,6 +786,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 		GameConstants.State.STAGE_CLEAR:
 			var beat_game: bool = (board.level >= GameConstants.get_max_level())
 			if beat_game:
+				if board.debug_spin_case == "":
+					SteamManager.submit_run_score(GameConstants.run_mode, board.score)
 				GameConstants.last_victory_mode = GameConstants.run_mode
 				GameConstants.clear_active_run(high_score)
 				GameConstants.mark_game_cleared()
@@ -805,6 +807,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				secondary_btn.text = "REPLAY"
 				primary_btn.grab_focus()
 		GameConstants.State.GAME_OVER:
+			if board.debug_spin_case == "":
+				SteamManager.submit_run_score(GameConstants.run_mode, board.score)
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "OVERFLOW!"

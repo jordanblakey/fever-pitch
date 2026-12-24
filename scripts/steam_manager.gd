@@ -7,6 +7,20 @@ signal initialized(ok: bool, status_text: String)
 const APP_ID_BASE: int = 5949680
 const APP_ID_DEMO: int = 5949730
 
+# One Steam Leaderboard per single-player mode (RunMode 0..6).
+# Multiplayer (vs CPU / vs Player) and Demo builds never upload scores.
+const LEADERBOARD_NAMES: Dictionary = {
+	0: "score_standard",
+	1: "score_cluster_purge",
+	2: "score_rising_culture",
+	3: "score_tri_capsules",
+	4: "score_antibody_overdose",
+	5: "score_strain_swap",
+	6: "score_antibody_resistance",
+}
+const LEADERBOARD_SORT_DESCENDING: int = 2
+const LEADERBOARD_DISPLAY_NUMERIC: int = 1
+
 var is_ready: bool = false
 var is_owned: bool = false
 var is_overlay_enabled: bool = false
@@ -15,6 +29,10 @@ var persona_name: String = ""
 var init_status_text: String = "disabled"
 
 var _steam: Object = null
+var _leaderboard_handles: Dictionary = {}   # leaderboard_name -> int handle
+var _pending_uploads: Dictionary = {}       # leaderboard_name -> int best pending score
+var _find_queue: Array[String] = []         # serialized findOrCreateLeaderboard queue
+var _find_in_flight: String = ""
 
 
 func _ready() -> void:
@@ -40,6 +58,8 @@ func _ready() -> void:
 		persona_name = String(_steam.call("getPersonaName"))
 		is_owned = bool(_steam.call("isSubscribed"))
 		is_overlay_enabled = bool(_steam.call("isOverlayEnabled"))
+		_steam.connect("leaderboard_find_result", _on_leaderboard_find_result)
+		_steam.connect("leaderboard_score_uploaded", _on_leaderboard_score_uploaded)
 		print("SteamManager: initialized (app_id=%d, user=%s, owned=%s, overlay=%s)" % [
 			app_id, persona_name, str(is_owned), str(is_overlay_enabled)
 		])
@@ -70,3 +90,70 @@ func unlock_achievement(api_name: String) -> bool:
 	if ok:
 		_steam.call("storeStats")
 	return ok
+
+
+func get_leaderboard_name(mode: int) -> String:
+	return String(LEADERBOARD_NAMES.get(mode, ""))
+
+
+## Silently uploads a completed single-player run score to Steamworks.
+## Uses the player's Steam persona automatically (no initials UI).
+## Skips WebGL/offline, Demo builds, multiplayer (vs CPU / vs Player), and non-positive scores.
+func submit_run_score(mode: int, score: int) -> bool:
+	if not is_ready or _steam == null:
+		return false
+	if GameConstants.is_demo() or GameConstants.is_vs_cpu or score <= 0:
+		return false
+	var lb_name: String = get_leaderboard_name(mode)
+	if lb_name.is_empty():
+		return false
+
+	if _leaderboard_handles.has(lb_name):
+		var handle: int = int(_leaderboard_handles[lb_name])
+		_steam.call("uploadLeaderboardScore", score, true, PackedInt32Array(), handle)
+		return true
+
+	# Keep highest pending score until findOrCreateLeaderboard resolves.
+	var prev_pending: int = int(_pending_uploads.get(lb_name, 0))
+	if score > prev_pending:
+		_pending_uploads[lb_name] = score
+	if _find_in_flight != lb_name and not _find_queue.has(lb_name):
+		_find_queue.append(lb_name)
+	_pump_find_queue()
+	return true
+
+
+func _pump_find_queue() -> void:
+	if _find_in_flight != "" or _find_queue.is_empty() or _steam == null or not is_ready:
+		return
+	_find_in_flight = _find_queue.pop_front()
+	_steam.call("findOrCreateLeaderboard", _find_in_flight, LEADERBOARD_SORT_DESCENDING, LEADERBOARD_DISPLAY_NUMERIC)
+
+
+func _on_leaderboard_find_result(leaderboard_handle: int, found: int) -> void:
+	var finished_name: String = _find_in_flight
+	_find_in_flight = ""
+	if _steam == null or found == 0 or leaderboard_handle == 0:
+		_pump_find_queue()
+		return
+	var lb_name: String = String(_steam.call("getLeaderboardName", leaderboard_handle))
+	if lb_name.is_empty():
+		lb_name = finished_name
+	if not lb_name.is_empty():
+		_leaderboard_handles[lb_name] = leaderboard_handle
+		if _pending_uploads.has(lb_name):
+			var score: int = int(_pending_uploads[lb_name])
+			_pending_uploads.erase(lb_name)
+			_steam.call("uploadLeaderboardScore", score, true, PackedInt32Array(), leaderboard_handle)
+	_pump_find_queue()
+
+
+func _on_leaderboard_score_uploaded(success: bool, this_handle: int, this_score: Dictionary) -> void:
+	if _steam == null:
+		return
+	var lb_name: String = String(_steam.call("getLeaderboardName", this_handle))
+	var val: int = int(this_score.get("score", 0))
+	var changed: bool = bool(this_score.get("score_changed", false))
+	print("SteamManager: leaderboard upload (%s, score=%d, ok=%s, new_best=%s)" % [
+		lb_name, val, str(success), str(changed)
+	])
