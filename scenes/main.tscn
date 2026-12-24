@@ -883,23 +883,11 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Spin Lab (Slow Test)"
 
-[node name="GlowRow" type="HBoxContainer" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=512139963]
+[node name="ScreenshotButton" type="Button" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=512139964]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="GlowLabel" type="Label" parent="Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow" unique_id=311423468]
-custom_minimum_size = Vector2(118, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Inner Glow: 1.00x"
-
-[node name="GlowSlider" type="HSlider" parent="Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow" unique_id=789783334]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 2.5
-step = 0.05
-value = 1.0
+theme_override_font_sizes/font_size = 15
+text = "Take 1080p Screenshot (F9)"
 
 [node name="ForceMobileToggle" type="CheckButton" parent="Overlay/Center/Card/Margin/VBox/DebugBox" unique_id=1710481226]
 custom_minimum_size = Vector2(0, 46)

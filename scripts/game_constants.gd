@@ -200,7 +200,12 @@ static func get_max_level() -> int:
 
 static func get_max_modes() -> int:
 	return DEMO_MAX_MODES if is_demo() else IMPLEMENTED_MODES
-const SAVE_PATH: String = "user://save.cfg"
+const FULL_SAVE_PATH: String = "user://save.cfg"
+const DEMO_SAVE_PATH: String = "user://save_demo.cfg"
+
+
+static func get_save_path() -> String:
+	return DEMO_SAVE_PATH if is_demo() else FULL_SAVE_PATH
 static var pending_start_level: int = 0
 static var pending_start_score: int = 0
 static var is_vs_cpu: bool = false
@@ -224,7 +229,7 @@ static var played_modes_mask: int = 1
 static var just_unlocked_mode: int = -1
 static var run_mode: int = RunMode.STANDARD
 static var saved_run_mode: int = RunMode.STANDARD
-static var unlocked_modes: int = 4
+static var unlocked_modes: int = 1
 static var last_victory_score: int = 0
 static var last_victory_best: int = 0
 static var last_victory_mode: int = RunMode.STANDARD
@@ -276,7 +281,7 @@ static func should_show_touch_controls() -> bool:
 
 
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(get_save_path())
 
 static func _mode_high_score_key(mode: int) -> String:
 	return "high_score_mode_%d" % mode
@@ -293,9 +298,13 @@ static func _read_mode_high_score(cfg: ConfigFile, mode: int) -> int:
 
 static func load_save() -> Dictionary:
 	var cfg := ConfigFile.new()
-	var err: Error = cfg.load(SAVE_PATH)
+	var err: Error = cfg.load(get_save_path())
 	if err != OK:
 		high_graphics = not is_mobile_web()
+		unlocked_modes = 1
+		cleared_game = false
+		cleared_modes_mask = 0
+		played_modes_mask = 1
 		return {"level": 1, "high_score": 0, "run_score": 0, "run_elapsed_sec": 0.0, "active_run": false, "cleared_game": false}
 	show_ghost = bool(cfg.get_value("settings", "show_ghost", true))
 	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
@@ -313,16 +322,16 @@ static func load_save() -> Dictionary:
 		cleared_modes_mask = 1
 	cleared_game = (cleared_modes_mask != 0)
 	played_modes_mask = int(cfg.get_value("progress", "played_modes_mask", 1)) | cleared_modes_mask | 1
-	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 4)), 1, IMPLEMENTED_MODES)
+	unlocked_modes = clampi(int(cfg.get_value("progress", "unlocked_modes", 1)), 1, IMPLEMENTED_MODES)
 	if is_demo():
 		unlocked_modes = DEMO_MAX_MODES if (cleared_modes_mask & (1 << RunMode.STANDARD)) != 0 else 1
 	else:
-		if (cleared_modes_mask & (1 << RunMode.STRAIN_SWAP)) != 0 and unlocked_modes < IMPLEMENTED_MODES:
-			unlocked_modes = IMPLEMENTED_MODES
-		elif (cleared_modes_mask & (1 << RunMode.ANTIBODY_OVERDOSE)) != 0 and unlocked_modes < RunMode.STRAIN_SWAP + 1:
-			unlocked_modes = RunMode.STRAIN_SWAP + 1
-		elif (cleared_modes_mask & (1 << RunMode.TRI_CAPSULES)) != 0 and unlocked_modes < RunMode.ANTIBODY_OVERDOSE + 1:
-			unlocked_modes = RunMode.ANTIBODY_OVERDOSE + 1
+		# Strict linear 1-mode-per-clear progression: clearing mode m unlocks m + 1.
+		var highest_earned: int = 1
+		for m in range(IMPLEMENTED_MODES):
+			if (cleared_modes_mask & (1 << m)) != 0:
+				highest_earned = mini(IMPLEMENTED_MODES, m + 2)
+		unlocked_modes = highest_earned
 	var fallback_mode: int = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
 	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
 	if pending_start_level <= 0:
@@ -362,7 +371,7 @@ static func format_playtime(sec: float) -> String:
 
 static func save_progress(level: int, high_score: int, run_score: int = -1) -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "active_run", true)
 	cfg.set_value("progress", "level", maxi(1, level))
 	cfg.set_value("progress", _mode_high_score_key(run_mode), maxi(0, high_score))
@@ -379,13 +388,13 @@ static func save_progress(level: int, high_score: int, run_score: int = -1) -> v
 	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.set_value("settings", "show_fps", show_fps)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func clear_active_run(high_score: int) -> void:
 	run_elapsed_sec = 0.0
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "active_run", false)
 	cfg.set_value("progress", "level", 1)
 	cfg.set_value("progress", "run_score", 0)
@@ -395,7 +404,7 @@ static func clear_active_run(high_score: int) -> void:
 		cfg.set_value("progress", "high_score", maxi(0, high_score))
 	cfg.set_value("progress", "cleared_game", cleared_game)
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 static func mark_game_cleared() -> void:
 	cleared_modes_mask = cleared_modes_mask | (1 << run_mode)
@@ -414,7 +423,7 @@ static func mark_game_cleared() -> void:
 		saved_run_mode = just_unlocked_mode
 		run_mode = just_unlocked_mode
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "cleared_game", true)
 	cfg.set_value("progress", "cleared_modes_mask", cleared_modes_mask)
 	cfg.set_value("progress", "played_modes_mask", played_modes_mask)
@@ -424,7 +433,7 @@ static func mark_game_cleared() -> void:
 	cfg.set_value("settings", "debug_autopilot", debug_autopilot)
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.set_value("settings", "show_fps", show_fps)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func mark_mode_played(mode: int) -> void:
@@ -432,9 +441,9 @@ static func mark_mode_played(mode: int) -> void:
 		return
 	played_modes_mask = played_modes_mask | (1 << mode)
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "played_modes_mask", played_modes_mask)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func is_mode_played(mode: int) -> bool:
@@ -445,10 +454,10 @@ static func clear_game_cleared() -> void:
 	cleared_game = false
 	cleared_modes_mask = 0
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "cleared_game", false)
 	cfg.set_value("progress", "cleared_modes_mask", 0)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func lock_all_modes() -> void:
@@ -460,14 +469,14 @@ static func lock_all_modes() -> void:
 	run_mode = RunMode.STANDARD
 	saved_run_mode = RunMode.STANDARD
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("progress", "unlocked_modes", 1)
 	cfg.set_value("progress", "cleared_game", false)
 	cfg.set_value("progress", "cleared_modes_mask", 0)
 	cfg.set_value("progress", "played_modes_mask", 1)
 	cfg.set_value("progress", "saved_run_mode", RunMode.STANDARD)
 	cfg.set_value("settings", "run_mode", RunMode.STANDARD)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func is_mode_cleared(mode: int) -> bool:
@@ -483,7 +492,7 @@ static func get_cleared_modes_count() -> int:
 
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)
+	cfg.load(get_save_path())
 	cfg.set_value("settings", "show_ghost", show_ghost)
 	cfg.set_value("settings", "screen_shake", screen_shake)
 	cfg.set_value("settings", "music_enabled", music_enabled)
@@ -495,7 +504,7 @@ static func save_settings() -> void:
 	cfg.set_value("settings", "debug_sim_speed", debug_sim_speed)
 	cfg.set_value("settings", "show_fps", show_fps)
 	cfg.set_value("settings", "enabled_bgm_tracks", enabled_bgm_tracks)
-	cfg.save(SAVE_PATH)
+	cfg.save(get_save_path())
 
 
 static func apply_fullscreen() -> void:

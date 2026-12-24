@@ -2,6 +2,7 @@ extends Control
 
 const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 const SPLASH_SCENE_PATH: String = "res://scenes/splash.tscn"
+const STEAM_STORE_URL: String = "https://store.steampowered.com/app/5949680/"
 const INTRO_DURATION: float = 10.0
 
 @onready var stage: Control = $Stage
@@ -19,6 +20,7 @@ const INTRO_DURATION: float = 10.0
 @onready var unlock_notice: HBoxContainer = $Center/VBox/UnlockNotice
 @onready var unlock_icon: TextureRect = $Center/VBox/UnlockNotice/UnlockIcon
 @onready var unlock_lbl: Label = $Center/VBox/UnlockNotice/UnlockLabel
+@onready var wishlist_btn: Button = $Center/VBox/WishlistButton
 @onready var continue_prompt_lbl: Label = $Center/VBox/ContinuePromptLabel
 @onready var fade_overlay: ColorRect = $FadeOverlay
 
@@ -43,8 +45,12 @@ func _ready() -> void:
 	if GameConstants.is_demo():
 		title_lbl.text = "DEMO COMPLETE!"
 		epilogue_lbl.text = demo_epilogue
+		wishlist_btn.visible = true
+		wishlist_btn.modulate.a = 0.0
+		wishlist_btn.pressed.connect(_on_wishlist_pressed)
 	else:
 		epilogue_lbl.text = "The fever has broken. Thanks for playing!"
+		wishlist_btn.visible = false
 	score_badge.modulate.a = 0.0
 	epilogue_lbl.modulate.a = 0.0
 	continue_prompt_lbl.modulate.a = 0.0
@@ -114,6 +120,11 @@ func _input(event: InputEvent) -> void:
 	if not is_press:
 		return
 	if revealed_buttons:
+		if wishlist_btn.visible:
+			if event is InputEventMouseButton and wishlist_btn.get_global_rect().has_point(event.position):
+				return
+			if event is InputEventScreenTouch and wishlist_btn.get_global_rect().has_point(event.position):
+				return
 		var vp: Viewport = get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
@@ -151,6 +162,8 @@ func _process(delta: float) -> void:
 	score_badge.modulate.a = summary_a
 	if unlock_notice.visible:
 		unlock_notice.modulate.a = summary_a
+	if wishlist_btn.visible:
+		wishlist_btn.modulate.a = summary_a
 
 	if elapsed >= INTRO_DURATION and not revealed_buttons:
 		revealed_buttons = true
@@ -321,6 +334,11 @@ func _on_play_again() -> void:
 	GameConstants.pending_start_level = 1
 	GameConstants.pending_start_score = 0
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+
+func _on_wishlist_pressed() -> void:
+	MenuSfx.play_confirm()
+	OS.shell_open(STEAM_STORE_URL)
 
 
 func _on_main_menu() -> void:

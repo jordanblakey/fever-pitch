@@ -10,7 +10,7 @@ const TRAIL_COUNT: int = 4
 const TRI_LEFT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="11,2 4,8 11,14" fill="#9EF0EB"/></svg>'
 const TRI_RIGHT_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14"><polygon points="5,2 12,8 5,14" fill="#9EF0EB"/></svg>'
 const LOCK_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="#9AA8C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
-const NEW_SPARKLE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="#FFE05C"><path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2Z"/></svg>'
+const NEW_SPARKLE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="#5CE67E"><path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2Z"/></svg>'
 
 @onready var content: HBoxContainer = $Center/Content
 @onready var emblem: Control = $Center/Content/BrandCol/Emblem
@@ -392,13 +392,13 @@ func _draw_new_game_halo() -> void:
 	var expand: float = 2.0 + 4.0 * pulse
 	_new_game_halo_style.set_border_width_all(int(ceilf(expand)) + 1)
 	_new_game_halo_style.set_corner_radius_all(24 + int(ceilf(expand)))
-	_new_game_halo_style.border_color = Color(1.0, 0.90, 0.40, 0.25 + 0.55 * pulse)
+	_new_game_halo_style.border_color = Color(0.38, 0.92, 0.52, 0.25 + 0.55 * pulse)
 	new_game_btn.draw_style_box(_new_game_halo_style, Rect2(-expand, -expand, new_game_btn.size.x + expand * 2.0, new_game_btn.size.y + expand * 2.0))
 
 
 func _update_new_game_pulse() -> void:
 	var pulse: float = 0.5 + 0.5 * sin(elapsed * 5.2)
-	var glow_col := Color(1.0, 0.90, 0.40, 1.0)
+	var glow_col := Color(0.38, 0.92, 0.52, 1.0)
 	for entry in _new_game_card_styles:
 		var sb: StyleBoxFlat = entry["style"] as StyleBoxFlat
 		var base_col: Color = entry["base_border"] as Color
@@ -467,7 +467,7 @@ func _refresh_mode_ui() -> void:
 		var is_cleared: bool = GameConstants.is_mode_cleared(GameConstants.run_mode)
 		var is_unplayed: bool = not GameConstants.is_mode_played(GameConstants.run_mode)
 		if is_unplayed and not is_cleared:
-			mode_value_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
+			mode_value_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.58, 1.0))
 		else:
 			mode_value_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 1.0))
 		_is_mode_unplayed = is_unplayed
@@ -487,8 +487,8 @@ func _refresh_mode_ui() -> void:
 			mode_lock_icon.visible = true
 			mode_cleared_lbl.visible = true
 			mode_cleared_lbl.text = "NEW"
-			mode_cleared_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36, 1.0))
-			_style_status_chip(Color(0.26, 0.21, 0.08, 0.95))
+			mode_cleared_lbl.add_theme_color_override("font_color", Color(0.38, 0.92, 0.52, 1.0))
+			_style_status_chip(Color(0.08, 0.24, 0.14, 0.95))
 		else:
 			mode_status_chip.visible = false
 			mode_status_row.visible = false

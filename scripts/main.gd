@@ -83,8 +83,7 @@ enum PauseView {
 @onready var fever_100_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/FeverRow/Fever100Button
 @onready var spin_lab_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/SpinLabButton
 @onready var lock_all_modes_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/LockAllModesButton
-@onready var glow_label: Label = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowLabel
-@onready var glow_slider: HSlider = $Overlay/Center/Card/Margin/VBox/DebugBox/GlowRow/GlowSlider
+@onready var screenshot_debug_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/ScreenshotButton
 @onready var force_mobile_toggle: CheckButton = $Overlay/Center/Card/Margin/VBox/DebugBox/ForceMobileToggle
 @onready var debug_back_btn: Button = $Overlay/Center/Card/Margin/VBox/DebugBox/DebugBackButton
 
@@ -234,12 +233,7 @@ func _ready() -> void:
 		spin_lab_btn.pressed.connect(func() -> void: _show_pause_view(PauseView.SPIN_LAB))
 		win_mode_debug_btn.pressed.connect(_on_debug_win_mode)
 		lock_all_modes_btn.pressed.connect(_on_lock_all_modes_pressed)
-		glow_slider.value = GameConstants.microscopy_inner_glow
-		glow_label.text = "Inner Glow: %.2fx" % GameConstants.microscopy_inner_glow
-		glow_slider.value_changed.connect(func(val: float) -> void:
-			GameConstants.microscopy_inner_glow = val
-			glow_label.text = "Inner Glow: %.2fx" % val
-		)
+		screenshot_debug_btn.pressed.connect(func() -> void: _on_debug_take_screenshot(true))
 		overhang_btn.pressed.connect(func() -> void: _launch_spin_case("overhang", "OVERHANG TUCK", "Rotate horizontal to vertical directly under the yellow shelf.", "Expect: tucks DOWN (0, 1) underneath instead of popping on top."))
 		walls_btn.pressed.connect(func() -> void: _launch_spin_case("walls", "WALL KICKS", "Slide beside either pillar and rotate vertical to horizontal.", "Expect: kicks LEFT first, then RIGHT when space is open."))
 		chimney_btn.pressed.connect(func() -> void: _launch_spin_case("chimney", "1-WIDE CHIMNEY", "Flip vertical and slide down the 1-wide chute in col 4.", "Expect: cannot flip horizontal inside the narrow chute."))
@@ -335,6 +329,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed and not GameConstants.touch_detected:
 		GameConstants.touch_detected = true
 		_update_touch_visibility()
+	if GameConstants.is_debug_menu_enabled() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+		_on_debug_take_screenshot(false)
+		get_viewport().set_input_as_handled()
+		return
 	if current_state != GameConstants.State.PAUSED:
 		return
 	if _manual_overlay != null and _manual_overlay.visible:
@@ -918,6 +916,35 @@ func _on_debug_next_level() -> void:
 	if not GameConstants.is_debug_menu_enabled():
 		return
 	board.debug_clear_all_viruses()
+
+
+func _on_debug_take_screenshot(hide_overlay: bool) -> void:
+	if not GameConstants.is_debug_menu_enabled():
+		return
+	var was_paused: bool = (overlay != null and overlay.visible)
+	if hide_overlay and was_paused:
+		overlay.visible = false
+		_sync_blur_visibility()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		if img.get_width() < 1920 or img.get_height() < 1080:
+			img.resize(1920, 1080, Image.INTERPOLATE_LANCZOS)
+		var out_dir: String = ProjectSettings.globalize_path("res://marketing/screenshots")
+		DirAccess.make_dir_recursive_absolute(out_dir)
+		var ts: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+		var lvl: int = board.level if board != null else 0
+		var fname: String = "screenshot_level%02d_%s.png" % [lvl, ts]
+		var out_path: String = out_dir.path_join(fname)
+		var err: Error = img.save_png(out_path)
+		if err == OK:
+			print("Saved 1080p screenshot: %s" % out_path)
+		else:
+			push_warning("Failed to save screenshot (%d): %s" % [err, out_path])
+	if hide_overlay and was_paused and current_state == GameConstants.State.PAUSED:
+		overlay.visible = true
+		_sync_blur_visibility()
 
 
 func _on_debug_win_mode() -> void:

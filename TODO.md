@@ -16,33 +16,15 @@
 
 ## P2 — Medium
 
-- [ ] **Export Steam store capsule art, library assets & thumbnail variants**
-  - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
-  - Export required Steam capsule sizes (`231x87` small capsule readable at thumbnail size, header, vertical/main capsules) and **Library Assets** from `marketing/` assets, and upload to **both Base (`5949680`) and Demo (`5949730`)**.
-- [ ] **Set Planned Release Date on Base (`5949680`) & Demo (`5949730`)**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
-  - Set a Planned Release Date on both `5949680` and `5949730` (currently `Unset`; required on both Store Presence checklists).
-- [ ] **Set & publish pricing for Base package (`Fever Pitch - 2043102`)**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
-  - Submit and publish pricing for package `2043102` on `5949680` (Demo package `2043199` is already `Free`).
-- [ ] **Record 20–30s Steam Gameplay Trailer**
-  - `todo: [type:chore | joy:3 | impact:P2 | energy:M | time:2h]`
-  - Capture 60 FPS gameplay (no slow studio intro): open straight into a multi-chain cascade -> 100% Fever Meter -> Antibody Orb wipe -> *"SO CLEAN!"* pop, followed by a fast montage of the 7 modes, live microscopy/Petri dish, and Best-of-5 `vs CPU`.
 - [ ] **Cut 2–3 standalone 10–15s mechanic hook clips/GIFs**
   - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
   - Clip diegetic virus panic prediction, `Antibody Resistance` armor/mitosis, and `vs CPU` garbage freefall for Reddit, itch, and creator emails.
-- [ ] **Write & publish Steam Coming Soon store page**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:M | time:2h]`
-  - Upload capsules, **5+ `marketing/shot_*.png` screenshots** (categorized as **Gameplay** and marked **Suitable For All Ages**), and trailer (visible on store); write store copy and tune Steam tags (`Puzzle`, `Arcade`, `Tile-Matching`, `Score Attack`, `2D`, `Singleplayer`, `Local Multiplayer`).
 - [ ] **Add Wishlist-on-Steam funnel to itch.io page & Demo CTA**
   - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:30m]`
-  - Add a prominent **Wishlist on Steam** banner/link on `jordanblakey.itch.io/fever-pitch` and in the `DEMO_MODE` completion screen.
+  - Add a prominent **Wishlist on Steam** banner/link on `jordanblakey.itch.io/fever-pitch` *(Demo completion screen CTA implemented in `scenes/victory.tscn` / `scripts/victory.gd`)*.
 - [ ] **Integrate `GodotSteam` SDK into Desktop builds**
   - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:3h]`
   - Install `GodotSteam` GDExtension (`addons/godotsteam/`), initialize Steamworks safely on Desktop (`OS.has_feature("pc")` / fallback cleanly on WebGL), and verify overlay + ownership check.
-- [ ] **Register Fever Pitch Demo for June 2027 Steam Next Fest**
-  - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:30m]`
-  - Enroll the Demo in the June 14–21, 2027 Steam Next Fest for organic discovery-queue traffic.
 - [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
   - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
   - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
@@ -77,6 +59,22 @@
 
 ## Done
 
+- [x] **Set & publish pricing for Base package (`Fever Pitch - 2043102`)** — submitted and set at **`$4.99 USD`** (Demo package `2043199` is `Free`).
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
+- [x] **Write & publish Steam Coming Soon store page** — both **Store Presence** and **Build** checklists are complete and submitted to Valve's review queue for **Demo (`5949730`, Jan 12, 2027)** and **Base (`5949680`, Jan 20, 2027)**.
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:M | time:2h]`
+- [x] **Set Planned Release Date on Base (`5949680`) & Demo (`5949730`)** — set Demo (`5949730`) to **Jan 13, 2027** and Base (`5949680`) to **Jan 20, 2027** (also dropped June 2027 Steam Next Fest since release is ahead of it).
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:XS | time:15m]`
+- [x] **Export Steam store capsule art, library assets & thumbnail variants** — exported all 21 Steam/Itch/Icon/Achievement assets at `1x` PNG into `marketing/steam_exports/`, upgraded `assets/icon.png` and multi-size `assets/icon.ico`, regenerated all 20 native `1920x1080` screenshots (`tools/capture_screenshots.tscn`, `F9` debug shortcut, removed vestigial `GlowRow`), and uploaded capsules, library assets, icons, and 5+ gameplay screenshots to both Base (`5949680`) and Demo (`5949730`).
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:S | time:1h]`
+- [x] **Record 20–30s Steam Gameplay Trailer** — built `tools/record_trailer.tscn` and encoded `marketing/fever_pitch_steam_trailer_1080p60.mp4` (`25.0s`, `1920x1080`, `60 fps`, `H.264 High`, `48 kHz` stereo AAC with `Block Blitz (2).m4a` + `store_capsule_main` end card).
+  - `todo: [type:chore | joy:3 | impact:P2 | energy:M | time:2h]`
+- [x] **Separate Demo & Full Game save data + verify linear 1-mode unlock**
+  - `todo: [type:bug | joy:3 | impact:P2 | energy:S | time:1h]`
+  - Investigate Demo and Full Game sharing the same `user://save.cfg` (clearing Standard Lvl 5 in Demo unlocked extra modes in the Full Game). Keep Demo unlocking 2 extra modes (capped to Level 5) on Standard Lvl 5 clear, and ensure Full Game uses strict linear **1-mode-per-clear** progression.
+- [x] **Recolor `NEW` mode badge from yellow to green**
+  - `todo: [type:polish | joy:4 | impact:P2 | energy:XS | time:15m]`
+  - `NEW` currently looks too similar to the yellow `CLEARED` badge on the mode selector; switch `NEW` to green for clear visual distinction.
 - [x] **Steam Demo Mode (Levels 1–5 cap)**
   - `todo: [type:chore | joy:3 | impact:P3 | energy:M | time:4h]`
   - Added `DEMO_MODE` feature flag (`OS.has_feature("demo")`) capping play to Levels 1–5, unlocking Modes 2–3 (`Cluster Purge`, `Rising Culture`) up to Level 5 after clearing Standard Lvl 5, locking Modes 4–7 as `FULL GAME`, and showing a `"DEMO COMPLETE!"` Steam wishlist epilogue on Victory.
