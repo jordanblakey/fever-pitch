@@ -426,24 +426,6 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 		"fever_fill": f_styles["fill"],
 		"viruses": v_val,
 		"score": s_val,
-		"hd":
-			var old_col: int = cpu_board.cap_col
-			var old_rot: int = cpu_board.cap_rot
-			var old_a: int = cpu_board.cap_color_a
-			var old_b: int = cpu_board.cap_color_b
-			var old_c: int = cpu_board.cap_color_c
-			cpu_board.cap_col = int(msg.get("c", old_col))
-			cpu_board.cap_rot = int(msg.get("r", old_rot))
-			cpu_board.cap_color_a = int(msg.get("ca", old_a))
-			cpu_board.cap_color_b = int(msg.get("cb", old_b))
-			cpu_board.cap_color_c = int(msg.get("cc", old_c))
-			cpu_board._spawn_drop_action_lines(int(msg.get("r0", 0)), int(msg.get("r1", 0)))
-			cpu_board.shake_strength = maxf(cpu_board.shake_strength, 3.0)
-			cpu_board.cap_col = old_col
-			cpu_board.cap_rot = old_rot
-			cpu_board.cap_color_a = old_a
-			cpu_board.cap_color_b = old_b
-			cpu_board.cap_color_c = old_c
 		"garbage": g_lbl,
 	}
 
