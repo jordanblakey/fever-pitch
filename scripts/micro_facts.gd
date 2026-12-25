@@ -97,24 +97,25 @@ const MODE_TIPS: Dictionary = {
 
 static func get_note_for_level(level: int) -> Dictionary:
 	var idx: int = maxi(0, level - 1) % NOTES.size()
-	return NOTES[idx]
+	var n: Dictionary = NOTES[idx].duplicate()
+	n["title"] = Loc.t("lab.%d.title" % idx)
+	n["fact"] = Loc.t("lab.%d.fact" % idx)
+	return n
 
 
 static func get_science_for_level(level: int) -> String:
 	var idx: int = maxi(0, level - 1) % SCIENCE_NOTES.size()
-	return SCIENCE_NOTES[idx]
+	return Loc.t("lab.%d.sci" % idx)
 
 
 static func get_tip_for_level(level: int, run_mode: int = 0) -> String:
-	if MODE_TIPS.has(run_mode):
-		var m_tips: Array = MODE_TIPS[run_mode]
-		if not m_tips.is_empty():
-			if level <= m_tips.size():
-				return String(m_tips[level - 1])
-			if level % 2 == 1:
-				return String(m_tips[int((level - 1) / 2) % m_tips.size()])
+	if run_mode >= 1 and run_mode <= 6:
+		if level <= 2:
+			return Loc.t("mtip.%d.%d" % [run_mode, level - 1])
+		if level % 2 == 1:
+			return Loc.t("mtip.%d.%d" % [run_mode, int((level - 1) / 2) % 2])
 	var idx: int = maxi(0, level - 1) % TIPS.size()
-	return TIPS[idx]
+	return Loc.t("tip.%d" % idx)
 
 
 ## Rotating thematic victory headlines for Stage Clear (100% ASCII).
@@ -136,4 +137,4 @@ const CLEAR_TITLES: Array[String] = [
 
 static func get_clear_title(level: int) -> String:
 	var idx: int = maxi(0, level - 1) % CLEAR_TITLES.size()
-	return CLEAR_TITLES[idx]
+	return Loc.t("clear.%d" % idx)

@@ -11,7 +11,13 @@ func _ready() -> void:
 	# 1. Splash screen
 	await _capture_scene("res://scenes/splash.tscn", "splash_%s.png" % loc)
 
-	# 2. VS Online Lobby screen
+	# 2. Main HUD (active gameplay, Antibody Overdose mode to test mode pill & Lab Note)
+	GameConstants.run_mode = GameConstants.RunMode.ANTIBODY_OVERDOSE
+	GameConstants.pending_start_level = 1
+	GameConstants.pending_start_score = 0
+	await _capture_scene("res://scenes/main.tscn", "main_hud_%s.png" % loc)
+
+	# 3. VS Online Lobby screen
 	GameConstants.vs_online = true
 	GameConstants.vs_human = false
 	GameConstants.is_vs_cpu = true

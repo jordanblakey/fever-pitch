@@ -103,7 +103,7 @@ func _ready() -> void:
 			new_game_btn.grab_focus()
 	else:
 		continue_btn.disabled = true
-		continue_btn.text = "Continue"
+		continue_btn.text = Loc.t("ui.menu.continue")
 		continue_pad.visible = false
 		new_game_btn.grab_focus()
 	_refresh_mode_ui()
@@ -349,6 +349,7 @@ func _apply_menu_button_sizing() -> void:
 		_mode_icon_textures.append(GameConstants.get_mode_icon_texture(m_i))
 
 	if not continue_btn.disabled:
+		continue_title_lbl.text = Loc.t("ui.menu.continue")
 		continue_btn.custom_minimum_size.y = 84.0 if is_mobile else 74.0
 		var m_idx: int = GameConstants.saved_run_mode
 		if m_idx >= 0 and m_idx < _mode_icon_textures.size():
@@ -634,7 +635,7 @@ func _on_new_game_pressed() -> void:
 		return
 	if not continue_btn.disabled and _confirm_overlay != null:
 		if save_level > 1:
-			_confirm_body_lbl.text = "Starting a new game will overwrite your saved Level %d run." % save_level
+			_confirm_body_lbl.text = Loc.t("ui.menu.overwrite_run") % save_level
 		elif save_score > 0:
 			_confirm_body_lbl.text = "Starting a new game will overwrite your current run (Score: %d)." % save_score
 		else:

@@ -269,6 +269,8 @@ func _ready() -> void:
 		debug_box.visible = false
 
 	var save_data: Dictionary = GameConstants.load_save()
+	Loc.ensure_init()
+	_apply_localized_static_ui()
 	_apply_mode_hud_label()
 	high_score = int(save_data["high_score"])
 	high_score_value.text = "%d" % high_score
@@ -276,10 +278,10 @@ func _ready() -> void:
 	sfx_toggle.set_pressed_no_signal(GameConstants.sfx_enabled)
 	graphics_toggle.set_pressed_no_signal(GameConstants.high_graphics)
 	fullscreen_toggle.set_pressed_no_signal(GameConstants.fullscreen)
-	_style_toggle(music_toggle, "Music", GameConstants.music_enabled)
-	_style_toggle(sfx_toggle, "SFX", GameConstants.sfx_enabled)
-	_style_toggle(graphics_toggle, "High Graphics", GameConstants.high_graphics)
-	_style_toggle(fullscreen_toggle, "Fullscreen", GameConstants.fullscreen)
+	_style_toggle(music_toggle, Loc.t("ui.settings.music"), GameConstants.music_enabled)
+	_style_toggle(sfx_toggle, Loc.t("ui.settings.sfx"), GameConstants.sfx_enabled)
+	_style_toggle(graphics_toggle, Loc.t("ui.settings.high_graphics"), GameConstants.high_graphics)
+	_style_toggle(fullscreen_toggle, Loc.t("ui.settings.fullscreen"), GameConstants.fullscreen)
 	_sync_blur_visibility()
 	var sfx_bus: int = AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0:
@@ -397,7 +399,7 @@ func _on_stats_changed(score: int, level: int, viruses_left: int, fever: float, 
 		var strain_idx: int = clampi(int(note.get("strain", 0)), 0, Strains.ROSTER.size() - 1)
 		var strain_variant: int = int(Strains.ROSTER[strain_idx].get("variant", 0))
 		micro_icon.set_specimen(strain_shape, strain_color, strain_variant)
-		note_kicker.text = "LAB NOTE  |  LVL %d" % level
+		note_kicker.text = "%s  |  LVL %d" % [Loc.t("ui.hud.lab_note"), level]
 		note_title.text = String(note["title"])
 		note_title.add_theme_color_override("font_color", GameConstants.COLORS_DARK[strain_color])
 		note_body.text = String(note["fact"])
@@ -413,16 +415,16 @@ func _apply_fever_visuals(value: float) -> void:
 	var col: Color = GameConstants.apply_fever_bar_visuals(fever_bar, value, ui_time, fever_bg_style, fever_fill_style)
 
 	if value >= 75.0:
-		fever_status.text = "BURNING UP! (2x Score)"
+		fever_status.text = Loc.t("ui.hud.fever_burn")
 		fever_status.modulate = col.lerp(Color.WHITE, 0.15)
 	elif value >= 50.0:
-		fever_status.text = "FEVER PITCH! (2x Score)"
+		fever_status.text = Loc.t("ui.hud.fever_hot")
 		fever_status.modulate = col
 	elif value >= 20.0:
-		fever_status.text = "Warming up..."
+		fever_status.text = Loc.t("ui.hud.fever_warm")
 		fever_status.modulate = col
 	else:
-		fever_status.text = "Cool"
+		fever_status.text = Loc.t("ui.hud.fever_cool")
 		fever_status.modulate = Color(0.65, 0.82, 0.96)
 
 
@@ -569,7 +571,7 @@ func _flash_level_banner(lvl: int) -> void:
 		return
 	if _level_flash_tween != null and _level_flash_tween.is_valid():
 		_level_flash_tween.kill()
-	_level_flash_label.text = "Level %d" % lvl
+	_level_flash_label.text = Loc.t("ui.hud.level_n") % lvl
 	_level_flash_label.visible = true
 	_level_flash_label.pivot_offset = _level_flash_label.size * 0.5
 	_level_flash_label.modulate = Color.WHITE
@@ -640,6 +642,8 @@ func _blink_mode_hud_label() -> void:
 	pill_style.set_corner_radius_all(999)
 	pill_style.set_border_width_all(2)
 	pill_style.set_content_margin_all(0.0)
+	pill_style.expand_margin_left = 8.0
+	pill_style.expand_margin_right = 8.0
 	pill_style.expand_margin_top = 5.0
 	pill_style.expand_margin_bottom = 5.0
 	pill_style.bg_color = Color(0.95, 0.78, 0.22, 0.0)
@@ -757,23 +761,10 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
 			overlay_title.text = "FEVER PITCH"
-			if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
-				overlay_subtitle.text = "Match any 4+ connected cluster to clear the bottle."
-			elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
-				overlay_subtitle.text = "Match 4+ in a row before the rising tide overflows!"
-			elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
-				overlay_subtitle.text = "Pack 3-cell L-capsules to clear 4+ in a row!"
-			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
-				overlay_subtitle.text = "6 strains & denser bottles; charge Antibody Orbs 2x faster!"
-			elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
-				overlay_subtitle.text = "Rotating a capsule also cycles its colors!"
-			elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
-				overlay_subtitle.text = "Armored, dividing & Antibody-immune strains!"
-			else:
-				overlay_subtitle.text = "Match 4+ capsules & viruses in a row to clear the bottle."
+			overlay_subtitle.text = Loc.t("ui.ready.%d" % clampi(int(GameConstants.run_mode), 0, 6))
 			level_row.visible = false
 			primary_btn.visible = true
-			primary_btn.text = "PLAY"
+			primary_btn.text = Loc.t("ui.btn.play")
 			secondary_btn.visible = false
 			primary_btn.grab_focus()
 		GameConstants.State.PAUSED:
@@ -801,25 +792,25 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 				overlay.visible = true
 				overlay_title.remove_theme_color_override("font_color")
 				overlay_title.text = MicroFacts.get_clear_title(board.level)
-				overlay_subtitle.text = "Level %d cleared! Score: %d" % [board.level, board.score]
+				overlay_subtitle.text = Loc.t("ui.clear.sub") % [board.level, board.score]
 				level_row.visible = false
 				primary_btn.visible = true
-				primary_btn.text = "NEXT LEVEL"
+				primary_btn.text = Loc.t("ui.btn.next_level")
 				secondary_btn.visible = true
-				secondary_btn.text = "REPLAY"
+				secondary_btn.text = Loc.t("ui.btn.replay")
 				primary_btn.grab_focus()
 		GameConstants.State.GAME_OVER:
 			if board.debug_spin_case == "":
 				SteamManager.submit_run_score(GameConstants.run_mode, board.score)
 			overlay.visible = true
 			overlay_title.remove_theme_color_override("font_color")
-			overlay_title.text = "OVERFLOW!"
-			overlay_subtitle.text = "Level %d overflowed! Try again." % board.level
+			overlay_title.text = Loc.t("ui.over.title")
+			overlay_subtitle.text = Loc.t("ui.over.sub") % board.level
 			level_row.visible = false
 			primary_btn.visible = true
-			primary_btn.text = "TRY AGAIN"
+			primary_btn.text = Loc.t("ui.btn.try_again")
 			secondary_btn.visible = (board.debug_spin_case == "")
-			secondary_btn.text = "MAIN MENU"
+			secondary_btn.text = Loc.t("ui.btn.main_menu_upper")
 			primary_btn.grab_focus()
 		_:
 			overlay.visible = false
@@ -840,8 +831,8 @@ func _show_pause_view(view: PauseView) -> void:
 	overlay_subtitle.visible = (view != PauseView.TRACKLIST)
 	match view:
 		PauseView.MENU:
-			overlay_title.text = "PAUSED"
-			overlay_subtitle.text = "Take a breather."
+			overlay_title.text = Loc.t("ui.pause.title")
+			overlay_subtitle.text = Loc.t("ui.pause.sub")
 			if _mini_player != null:
 				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
 				for pbtn in [resume_btn, how_to_play_btn, settings_btn, debug_btn, main_menu_btn]:
@@ -849,8 +840,8 @@ func _show_pause_view(view: PauseView) -> void:
 				_mini_player.set_return_focus(resume_btn)
 			resume_btn.grab_focus()
 		PauseView.SETTINGS:
-			overlay_title.text = "SETTINGS"
-			overlay_subtitle.text = "Saved automatically."
+			overlay_title.text = Loc.t("ui.settings.title")
+			overlay_subtitle.text = Loc.t("ui.settings.sub")
 			if _mini_player != null:
 				var mp_target: NodePath = _mini_player.get_focus_target().get_path()
 				for sbtn in [music_toggle, tracklist_btn, sfx_toggle, graphics_toggle, fullscreen_toggle, controls_btn, settings_back_btn]:
@@ -858,7 +849,7 @@ func _show_pause_view(view: PauseView) -> void:
 				_mini_player.set_return_focus(music_toggle)
 			music_toggle.grab_focus()
 		PauseView.TRACKLIST:
-			overlay_title.text = "TRACKLIST"
+			overlay_title.text = Loc.t("ui.tracklist.title")
 			_refresh_tracklist_highlight()
 			if tracklist_scroll != null:
 				tracklist_scroll.scroll_vertical = 0
@@ -874,8 +865,8 @@ func _show_pause_view(view: PauseView) -> void:
 			else:
 				tracklist_back_btn.grab_focus()
 		PauseView.CONTROLS:
-			overlay_title.text = "CONTROLS"
-			overlay_subtitle.text = "Keyboard & gamepad bindings."
+			overlay_title.text = Loc.t("ui.controls.title")
+			overlay_subtitle.text = Loc.t("ui.controls.sub")
 			controls_tabs.current_tab = 0
 			controls_back_btn.grab_focus()
 		PauseView.DEBUG:
@@ -975,31 +966,81 @@ func _apply_mode_hud_label() -> void:
 		icon.texture = GameConstants.get_mode_icon_texture(GameConstants.run_mode)
 		icon.visible = (icon.texture != null)
 	if GameConstants.run_mode == GameConstants.RunMode.CLUSTER_PURGE:
-		sub.text = "Cluster Purge: Any 4+ cluster clears"
+		sub.text = Loc.t("ui.mode_hud.3")
 		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
 	elif GameConstants.run_mode == GameConstants.RunMode.RISING_CULTURE:
 		if board != null and board.drops_until_rise <= 1:
-			sub.text = "Rising Culture: SURGE NEXT!"
+			sub.text = Loc.t("ui.mode_hud.4_surge")
 			sub.add_theme_color_override("font_color", Color(1.0, 0.44, 0.50, 0.98))
 		else:
 			var left_drops: int = board.drops_until_rise if board != null else 10
-			sub.text = "Rising Culture: Tide in %d" % left_drops
+			sub.text = Loc.t("ui.mode_hud.4") % left_drops
 			sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
 	elif GameConstants.run_mode == GameConstants.RunMode.TRI_CAPSULES:
-		sub.text = "Tri-Capsules: 3-cell L-capsules"
+		sub.text = Loc.t("ui.mode_hud.5")
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
 	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_OVERDOSE:
-		sub.text = "Antibody Overdose: 6 strains, 2x Antibody"
+		sub.text = Loc.t("ui.mode_hud.2")
 		sub.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 0.95))
 	elif GameConstants.run_mode == GameConstants.RunMode.STRAIN_SWAP:
-		sub.text = "Strain Swap: Rotating cycles colors"
+		sub.text = Loc.t("ui.mode_hud.1")
 		sub.add_theme_color_override("font_color", Color(0.78, 0.64, 1.0, 0.95))
 	elif GameConstants.run_mode == GameConstants.RunMode.ANTIBODY_RESISTANCE:
-		sub.text = "Antibody Resistance: Armor, Divide, Immune"
+		sub.text = Loc.t("ui.mode_hud.6")
 		sub.add_theme_color_override("font_color", Color(1.0, 0.55, 0.40, 0.95))
 	else:
-		sub.text = "Standard: Clear 4+ in a row"
+		sub.text = Loc.t("ui.mode_hud.0")
 		sub.add_theme_color_override("font_color", Color(0.68, 0.94, 0.92, 0.9))
+	sub.add_theme_font_size_override("font_size", 12)
+
+
+func _apply_localized_static_ui() -> void:
+	var set_lbl := func(path: String, key: String) -> void:
+		var lbl: Label = get_node_or_null(path) as Label
+		if lbl != null:
+			lbl.text = Loc.t(key)
+	set_lbl.call("MainLayout/LeftPanel/FeverCard/FeverMargin/FeverVBox/FeverTitle", "ui.hud.fever_meter")
+	set_lbl.call("MainLayout/LeftPanel/LabNoteCard/LabMargin/LabVBox/FieldNoteHeader", "ui.hud.field_note")
+	set_lbl.call("MainLayout/RightPanel/NextCard/NextMargin/NextVBox/NextTitle", "ui.hud.next_capsule")
+	set_lbl.call("MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/ScoreLabel", "ui.hud.score")
+	set_lbl.call("MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/HighScoreLabel", "ui.hud.best")
+	set_lbl.call("MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/LevelLabel", "ui.hud.level")
+	set_lbl.call("MainLayout/RightPanel/StatsCard/StatsMargin/StatsVBox/VirusLabel", "ui.hud.viruses_left")
+	resume_btn.text = Loc.t("ui.pause.resume")
+	how_to_play_btn.text = Loc.t("ui.pause.how_to_play")
+	settings_btn.text = Loc.t("ui.pause.settings")
+	debug_btn.text = Loc.t("ui.pause.debug")
+	main_menu_btn.text = Loc.t("ui.pause.main_menu")
+	tracklist_btn.text = Loc.t("ui.settings.tracklist")
+	controls_btn.text = Loc.t("ui.settings.controls")
+	settings_back_btn.text = Loc.t("ui.btn.back")
+	tracklist_all_on_btn.text = Loc.t("ui.tracklist.all_on")
+	tracklist_all_off_btn.text = Loc.t("ui.tracklist.all_off")
+	tracklist_back_btn.text = Loc.t("ui.btn.back")
+	controls_back_btn.text = Loc.t("ui.btn.back")
+	controls_tabs.set_tab_title(0, Loc.t("ui.controls.tab_kb"))
+	controls_tabs.set_tab_title(1, Loc.t("ui.controls.tab_pad"))
+	var kb_root: String = "Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Keyboard/Grid/"
+	set_lbl.call(kb_root + "K1", "ui.controls.move")
+	set_lbl.call(kb_root + "V1", "ui.controls.kb_move")
+	set_lbl.call(kb_root + "K2", "ui.controls.soft_drop")
+	set_lbl.call(kb_root + "V2", "ui.controls.kb_soft")
+	set_lbl.call(kb_root + "K3", "ui.controls.hard_drop")
+	set_lbl.call(kb_root + "V3", "ui.controls.kb_hard")
+	set_lbl.call(kb_root + "K4", "ui.controls.rot_cw")
+	set_lbl.call(kb_root + "K5", "ui.controls.rot_ccw")
+	set_lbl.call(kb_root + "K6", "ui.controls.pause")
+	var pad_root: String = "Overlay/Center/Card/Margin/VBox/ControlsBox/ControlsTabs/Gamepad/Grid/"
+	set_lbl.call(pad_root + "G1", "ui.controls.move")
+	set_lbl.call(pad_root + "GV1", "ui.controls.pad_move")
+	set_lbl.call(pad_root + "G2", "ui.controls.soft_drop")
+	set_lbl.call(pad_root + "GV2", "ui.controls.pad_soft")
+	set_lbl.call(pad_root + "G3", "ui.controls.hard_drop")
+	set_lbl.call(pad_root + "GV3", "ui.controls.pad_hard")
+	set_lbl.call(pad_root + "G4", "ui.controls.rot_cw")
+	set_lbl.call(pad_root + "G5", "ui.controls.rot_ccw")
+	set_lbl.call(pad_root + "G6", "ui.controls.pause")
+	set_lbl.call(pad_root + "GV6", "ui.controls.pad_pause")
 
 
 func _setup_separable_blur() -> void:
@@ -1113,21 +1154,21 @@ func _refresh_tracklist_highlight() -> void:
 
 func _on_graphics_toggled(enabled: bool) -> void:
 	GameConstants.high_graphics = enabled
-	_style_toggle(graphics_toggle, "High Graphics", enabled)
+	_style_toggle(graphics_toggle, Loc.t("ui.settings.high_graphics"), enabled)
 	_sync_blur_visibility()
 	GameConstants.save_settings()
 
 
 func _on_fullscreen_toggled(enabled: bool) -> void:
 	GameConstants.fullscreen = enabled
-	_style_toggle(fullscreen_toggle, "Fullscreen", enabled)
+	_style_toggle(fullscreen_toggle, Loc.t("ui.settings.fullscreen"), enabled)
 	GameConstants.apply_fullscreen()
 	GameConstants.save_settings()
 
 
 func _on_music_toggled(enabled: bool) -> void:
 	GameConstants.music_enabled = enabled
-	_style_toggle(music_toggle, "Music", enabled)
+	_style_toggle(music_toggle, Loc.t("ui.settings.music"), enabled)
 	var bus_idx: int = AudioServer.get_bus_index("Music")
 	if bus_idx >= 0:
 		AudioServer.set_bus_mute(bus_idx, not enabled)
@@ -1136,7 +1177,7 @@ func _on_music_toggled(enabled: bool) -> void:
 
 func _on_sfx_toggled(enabled: bool) -> void:
 	GameConstants.sfx_enabled = enabled
-	_style_toggle(sfx_toggle, "SFX", enabled)
+	_style_toggle(sfx_toggle, Loc.t("ui.settings.sfx"), enabled)
 	var bus_idx: int = AudioServer.get_bus_index("SFX")
 	if bus_idx >= 0:
 		AudioServer.set_bus_mute(bus_idx, not enabled)
