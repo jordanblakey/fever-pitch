@@ -10,13 +10,13 @@ const APP_ID_DEMO: int = 5949730
 # One Steam Leaderboard per single-player mode (RunMode 0..6).
 # Multiplayer (vs CPU / vs Player) and Demo builds never upload scores.
 const LEADERBOARD_NAMES: Dictionary = {
-	0: "score_standard",
-	1: "score_cluster_purge",
-	2: "score_rising_culture",
-	3: "score_tri_capsules",
-	4: "score_antibody_overdose",
-	5: "score_strain_swap",
-	6: "score_antibody_resistance",
+	GameConstants.RunMode.STANDARD: "score_standard",
+	GameConstants.RunMode.CLUSTER_PURGE: "score_cluster_purge",
+	GameConstants.RunMode.RISING_CULTURE: "score_rising_culture",
+	GameConstants.RunMode.TRI_CAPSULES: "score_tri_capsules",
+	GameConstants.RunMode.ANTIBODY_OVERDOSE: "score_antibody_overdose",
+	GameConstants.RunMode.STRAIN_SWAP: "score_strain_swap",
+	GameConstants.RunMode.ANTIBODY_RESISTANCE: "score_antibody_resistance",
 }
 const LEADERBOARD_SORT_DESCENDING: int = 2
 const LEADERBOARD_DISPLAY_NUMERIC: int = 1

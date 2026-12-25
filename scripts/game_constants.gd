@@ -92,11 +92,11 @@ static func get_fall_interval(level: int) -> float:
 
 enum RunMode {
 	STANDARD = 0,
-	CLUSTER_PURGE = 1,
-	RISING_CULTURE = 2,
-	TRI_CAPSULES = 3,
-	ANTIBODY_OVERDOSE = 4,
-	STRAIN_SWAP = 5,
+	STRAIN_SWAP = 1,
+	ANTIBODY_OVERDOSE = 2,
+	CLUSTER_PURGE = 3,
+	RISING_CULTURE = 4,
+	TRI_CAPSULES = 5,
 	ANTIBODY_RESISTANCE = 6,
 }
 
@@ -187,7 +187,7 @@ static func get_mode_icon_texture(mode: int) -> Texture2D:
 ## Lightweight save state & scene-handoff flags.
 const MAX_LEVEL: int = 20
 const DEMO_MAX_LEVEL: int = 5
-const DEMO_MAX_MODES: int = 3 # Standard + Cluster Purge & Rising Culture unlocked after Lvl 5
+const DEMO_MAX_MODES: int = 3 # Standard + Strain Swap & Antibody Overdose unlocked after Lvl 5
 
 
 static func is_demo() -> bool:
@@ -415,7 +415,7 @@ static func mark_game_cleared() -> void:
 	just_unlocked_mode = -1
 	if is_demo():
 		if unlocked_modes < DEMO_MAX_MODES:
-			just_unlocked_mode = RunMode.CLUSTER_PURGE
+			just_unlocked_mode = RunMode.STRAIN_SWAP
 			unlocked_modes = DEMO_MAX_MODES
 			saved_run_mode = just_unlocked_mode
 			run_mode = just_unlocked_mode

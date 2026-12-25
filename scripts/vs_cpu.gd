@@ -1,6 +1,7 @@
 extends Control
 
 const ROUND_LEVELS: Array[int] = [5, 8, 11, 14, 17]
+const DEMO_ROUND_LEVELS: Array[int] = [1, 2, 3, 4, 5]
 const WINS_NEEDED: int = 3
 const CpuPlayerScript = preload("res://scripts/cpu_player.gd")
 const MiniMusicPlayerScript = preload("res://scripts/mini_music_player.gd")
@@ -704,7 +705,7 @@ func _start_round(idx: int) -> void:
 		_victory_sparkle.set_active(false)
 	if _loser_microscopy != null:
 		_loser_microscopy.set_active(false, false)
-	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
+	var lvl: int = _round_levels()[clampi(idx, 0, _round_levels().size() - 1)]
 	var match_seed: int = int(Time.get_ticks_usec()) ^ (idx * 7919)
 	round_lbl.text = "ROUND %d" % (idx + 1)
 	round_sub_lbl.text = "Best of 5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
@@ -899,7 +900,7 @@ func _finish_round(player_won: bool, reason: String) -> void:
 		else:
 			overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
 		overlay_sub.text = reason
-		primary_btn.text = "Next Round (LVL %d)" % ROUND_LEVELS[mini(round_idx + 1, ROUND_LEVELS.size() - 1)]
+		primary_btn.text = "Next Round (LVL %d)" % _round_levels()[mini(round_idx + 1, _round_levels().size() - 1)]
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
 	primary_btn.grab_focus()
@@ -1226,6 +1227,10 @@ func _show_online_wait(title: String, sub: String, hide_invite_btns: bool = fals
 		primary_btn.grab_focus()
 
 
+func _round_levels() -> Array[int]:
+	return DEMO_ROUND_LEVELS if GameConstants.is_demo() else ROUND_LEVELS
+
+
 func _on_online_lobby_ready(_id: int) -> void:
 	if SteamMP.has_peer():
 		return
@@ -1365,7 +1370,7 @@ func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_i
 		_victory_sparkle.set_active(false)
 	if _loser_microscopy != null:
 		_loser_microscopy.set_active(false, false)
-	var lvl: int = ROUND_LEVELS[clampi(idx, 0, ROUND_LEVELS.size() - 1)]
+	var lvl: int = _round_levels()[clampi(idx, 0, _round_levels().size() - 1)]
 	round_lbl.text = "ROUND %d" % (idx + 1)
 	round_sub_lbl.text = "Online Bo5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
 	if bg_idx >= 0:

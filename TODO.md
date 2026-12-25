@@ -12,15 +12,21 @@
 
 ## P1 — High
 
-*(No P1 items)*
+- [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:S | time:3h]`
+  - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
 
 ## P2 — Medium
 
-- [ ] **Steam UI localization (check Pico Golf strategy & `Fredoka.ttf` charset)**
-  - `todo: [type:feature | joy:3 | impact:P2 | energy:M | time:4h]`
-  - Reuse Pico Golf's UI localization strategy for Steam target languages; evaluate keeping `assets/fonts/Fredoka.ttf` (broad character set) as a fallback/localization font alongside `Poppins` and `Caveat`.
+- [ ] **Localize UI & Steam store page (`zh-CN`, `ja`, `pt-BR` only)**
+  - `todo: [type:feature | joy:1 | impact:P2 | energy:M | time:4h]`
+  - Focused 80/20 launch set: **Simplified Chinese (`zh-CN`)**, **Japanese (`ja`)**, and **Brazilian Portuguese (`pt-BR`)** for both in-game UI strings and Steam store page descriptions/tags (Base `5949680` & Demo `5949730`).
+  - Reuse Pico Golf's localization pipeline; evaluate `assets/fonts/Fredoka.ttf` for Latin/European glyphs and bundle a CJK fallback font for `zh-CN` / `ja`.
+- [ ] **Automated localization screenshot QA (all UI screens & store pages per locale)**
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:1h]`
+  - Capture automated screenshots of every UI screen/overlay (splash, HUD, pause, round/match over, online lobby/invite) and each localized Steam store page across `en`, `zh-CN`, `ja`, and `pt-BR` so you can flip through and verify no tofu, clipping, or overflow.
 - [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:2h]`
+  - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:2h]`
   - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
 - [ ] **Post Steam Regular Update: Announce Free Demo Release** — *(after Coming Soon review approves OGG)*
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
@@ -28,9 +34,6 @@
 - [ ] **Post Steam Regular Update: Announce 7 Per-Mode Leaderboards** — *(after Coming Soon review approves OGG)*
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
   - Post **Steamworks & Per-Mode Leaderboards Are Live!** on `5949680` using `marketing/steam_exports/event_cover_leaderboards_800x450.png` (`marketing/event_cover_leaderboards_full.jpg` full-res).
-- [ ] **Update Steam store page to highlight Online `vs Friend` multiplayer**
-  - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:30m]`
-  - Add Online PvP / Steam Friends invite details to store description, tags, and Supported Features on Base (`5949680`) and Demo (`5949730`) if enabled there.
 
 ## P3 — Low
 
@@ -38,12 +41,6 @@
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
   - Decide whether to keep sequential unlocks, lower the unlock requirement (currently ~120 round wins to unlock all 7 modes), or unlock more/all modes earlier while keeping the menu approachable for new players.
   - Also restore the joiner's pre-match `GameConstants.run_mode` when leaving an online match hosted in a mode the joiner hasn't unlocked yet.
-- [ ] **Add public online matchmaking (random opponent Steam lobbies)**
-  - `todo: [type:feature | joy:3 | impact:P3 | energy:M | time:4h]`
-  - Extend `SteamMP` from Friends-Only invites to optional public lobby discovery / quick-match queue.
-- [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
-  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:3h]`
-  - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
 - [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
   - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
@@ -52,8 +49,10 @@
 
 ## Done
 
-- [x] **Phase 3 — 2-Client Real Steamworks Friends Test (PC + Steam Deck)** — verified live between `jordanblakey` (PC) and `jordanblakey_p2` (Steam Deck) with real Steam Lobbies, in-game invite modal (circular Steam avatars, no timeout, stale-invite auto-dismiss, 64-bit JSON `INVITE DECLINED`), two-way `"ready"` handshake, full-width `3-2-1-GO!` countdown banner (pause-blocked, slower Round 1), synced hard-drop trails & bubble pop FX/SFX, live gamertags/avatars, Match Over winner crest + `ClearSparkle` / `PauseMicroscopy` overflow + win/lose music, pause attribution, and host-authoritative rematch. Also added one-click local `Sync Deck` workflow (`tools/dev_sync_deck.bat` + `addons/devkit_sync/`).
-  - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
+- [x] **Update Steam store page to highlight Online `vs Friend` multiplayer** — enabled `Multi-player → PvP → Online` on both Base (`5949680`) and Demo (`5949730`), and appended an **Online vs Friend** bullet (private Best-of-5 Steam Friends invites, Steam avatars, synchronized garbage attacks, instant rematches) to Base's **About This Game** description. All changes are saved and live in store beta mode pending Valve's initial Coming Soon review.
+  - `todo: [type:chore | joy:4 | impact:P1 | energy:XS | time:30m]`
+- [x] **Update Steam store page to highlight Online `vs Friend` multiplayer** — enabled `Multi-player → PvP → Online` on both Base (`5949680`) and Demo (`5949730`), and appended an **Online vs Friend** bullet (private Best-of-5 Steam Friends invites, Steam avatars, synchronized garbage attacks, instant rematches) to Base's **About This Game** description. All changes are saved and live in store beta mode pending Valve's initial Coming Soon review.
+  - `todo: [type:chore | joy:4 | impact:P1 | energy:XS | time:30m]`
 - [x] **Phase 3 — 2-Client Real Steamworks Friends Test (PC + Steam Deck)** — verified live between `jordanblakey` (PC) and `jordanblakey_p2` (Steam Deck) with real Steam Lobbies, in-game invite modal (circular Steam avatars, no timeout, stale-invite auto-dismiss, 64-bit JSON `INVITE DECLINED`), two-way `"ready"` handshake, full-width `3-2-1-GO!` countdown banner (pause-blocked, slower Round 1), synced hard-drop trails & bubble pop FX/SFX, live gamertags/avatars, Match Over winner crest + `ClearSparkle` / `PauseMicroscopy` overflow + win/lose music, pause attribution, and host-authoritative rematch. Also added one-click local `Sync Deck` workflow (`tools/dev_sync_deck.bat` + `addons/devkit_sync/`).
   - `todo: [type:chore | joy:4 | impact:P3 | energy:M | time:4h]`
 - [x] **Phase 2 — Steamworks Online Multiplayer (`SteamMP` Lobbies & P2P)** — added `scripts/steam_multiplayer.gd` autoload (`SteamMP` — Friends-Only lobbies, Steam Overlay invite dialog, `join_requested` handling, reliable/unreliable P2P packets via `sendP2PPacket`/`readP2PPacket`), wired **`vs Online (Steam)`** into the `splash.gd` carousel (Desktop + Steam-only, hidden on touch/WebGL), and synced dual bottles, garbage attacks, round outcomes, and rematch handshake in `scripts/vs_cpu.gd`.
