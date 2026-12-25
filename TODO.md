@@ -35,10 +35,6 @@
 
 ## P3 — Low
 
-- [ ] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)**
-  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
-  - Decide whether to keep sequential unlocks, lower the unlock requirement (currently ~120 round wins to unlock all 7 modes), or unlock more/all modes earlier while keeping the menu approachable for new players.
-  - Also restore the joiner's pre-match `GameConstants.run_mode` when leaving an online match hosted in a mode the joiner hasn't unlocked yet.
 - [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
   - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
@@ -47,6 +43,10 @@
 
 ## Done
 
+- [x] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)** — updated `scripts/game_constants.gd` (`_compute_unlocked_modes`) to unlock **2 modes per unique clear** among the first 6 modes (`0→1, 1→3, 2→5, 3+→6`) and unlock **Antibody Resistance** only after clearing all 6 other modes (`6→7`); also updated `scripts/vs_cpu.gd` to restore the joiner's pre-match `GameConstants.run_mode` on `_exit_tree()`.
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
+- [x] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)** — updated `scripts/game_constants.gd` (`_compute_unlocked_modes`) to unlock **2 modes per unique clear** among the first 6 modes (`0→1, 1→3, 2→5, 3+→6`) and unlock **Antibody Resistance** only after clearing all 6 other modes (`6→7`); also updated `scripts/vs_cpu.gd` to restore the joiner's pre-match `GameConstants.run_mode` on `_exit_tree()`.
+  - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
 - [x] **Add Steam Achievements** — wired 13 achievements in `scripts/steam_manager.gd`, `scripts/main.gd`, and `scripts/vs_cpu.gd` (7 mode clears + `ach_clear_all_modes` / **Fever Master** + 3 `vs CPU` wins + `ach_vs_local` / **Couch Rivals** + `ach_vs_friend_online` / **House Call**), skipped on Demo / debug spin lab / autopilot, created all 26 `256x256` unlocked+locked badges on Penpot **`Achievements`**, and **published** all 13 live on Steamworks `5949680` (`Base game` set, `13/100`).
   - `todo: [type:feature | joy:3 | impact:P1 | energy:S | time:3h]`
 - [x] **Add Steam Achievements** — wired 13 achievements in `scripts/steam_manager.gd`, `scripts/main.gd`, and `scripts/vs_cpu.gd` (7 mode clears + `ach_clear_all_modes` / **Fever Master** + 3 `vs CPU` wins + `ach_vs_local` / **Couch Rivals** + `ach_vs_friend_online` / **House Call**), skipped on Demo / debug spin lab / autopilot, created all 26 `256x256` unlocked+locked badges on Penpot **`Achievements`**, and **published** all 13 live on Steamworks `5949680` (`Base game` set, `13/100`).

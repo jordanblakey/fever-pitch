@@ -14,6 +14,7 @@ var cpu_ai: Node
 var _autopilot: bool = false
 var _is_vs_human: bool = false
 var _is_online: bool = false
+var _pre_online_mode: int = GameConstants.RunMode.STANDARD
 var _online_waiting: bool = false
 var _countdown_active: bool = false
 var _countdown_timer: float = 0.0
@@ -104,6 +105,7 @@ var _cpu_atk_sent: int = 0
 
 
 func _ready() -> void:
+	_pre_online_mode = GameConstants.run_mode
 	if GameConstants.run_mode >= GameConstants.unlocked_modes or GameConstants.run_mode < 0:
 		GameConstants.run_mode = GameConstants.RunMode.STANDARD
 	_is_online = GameConstants.vs_online
@@ -1139,6 +1141,7 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	if _is_online:
 		SteamMP.leave_lobby()
+		GameConstants.run_mode = _pre_online_mode
 
 
 func _on_cycle_speed() -> void:

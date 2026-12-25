@@ -335,12 +335,7 @@ static func load_save() -> Dictionary:
 	if is_demo():
 		unlocked_modes = DEMO_MAX_MODES if (cleared_modes_mask & (1 << RunMode.STANDARD)) != 0 else 1
 	else:
-		# Strict linear 1-mode-per-clear progression: clearing mode m unlocks m + 1.
-		var highest_earned: int = 1
-		for m in range(IMPLEMENTED_MODES):
-			if (cleared_modes_mask & (1 << m)) != 0:
-				highest_earned = mini(IMPLEMENTED_MODES, m + 2)
-		unlocked_modes = highest_earned
+		unlocked_modes = _compute_unlocked_modes(cleared_modes_mask)
 	var fallback_mode: int = clampi(int(cfg.get_value("settings", "run_mode", RunMode.STANDARD)), 0, unlocked_modes - 1)
 	saved_run_mode = clampi(int(cfg.get_value("progress", "saved_run_mode", fallback_mode)), 0, unlocked_modes - 1)
 	if pending_start_level <= 0:
@@ -415,22 +410,37 @@ static func clear_active_run(high_score: int) -> void:
 	cfg.set_value("progress", "unlocked_modes", unlocked_modes)
 	cfg.save(get_save_path())
 
+static func _compute_unlocked_modes(mask: int) -> int:
+	# Unlock 2 modes per unique clear among the first 6 modes.
+	# The final mode (Antibody Resistance, index 6) unlocks only after clearing all 6 others.
+	var first_six: int = IMPLEMENTED_MODES - 1
+	var cleared_count: int = 0
+	for m in range(first_six):
+		if (mask & (1 << m)) != 0:
+			cleared_count += 1
+	if cleared_count >= first_six:
+		return IMPLEMENTED_MODES
+	return mini(first_six, 1 + cleared_count * 2)
+
+
 static func mark_game_cleared() -> void:
 	cleared_modes_mask = cleared_modes_mask | (1 << run_mode)
 	played_modes_mask = played_modes_mask | (1 << run_mode)
 	cleared_game = true
 	just_unlocked_mode = -1
+	var prev_unlocked: int = unlocked_modes
 	if is_demo():
 		if unlocked_modes < DEMO_MAX_MODES:
 			just_unlocked_mode = RunMode.STRAIN_SWAP
 			unlocked_modes = DEMO_MAX_MODES
 			saved_run_mode = just_unlocked_mode
 			run_mode = just_unlocked_mode
-	elif run_mode + 1 >= unlocked_modes and unlocked_modes < IMPLEMENTED_MODES:
-		just_unlocked_mode = unlocked_modes
-		unlocked_modes = mini(IMPLEMENTED_MODES, run_mode + 2)
-		saved_run_mode = just_unlocked_mode
-		run_mode = just_unlocked_mode
+	else:
+		unlocked_modes = _compute_unlocked_modes(cleared_modes_mask)
+		if unlocked_modes > prev_unlocked:
+			just_unlocked_mode = prev_unlocked
+			saved_run_mode = just_unlocked_mode
+			run_mode = just_unlocked_mode
 	var cfg := ConfigFile.new()
 	cfg.load(get_save_path())
 	cfg.set_value("progress", "cleared_game", true)
