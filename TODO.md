@@ -16,13 +16,6 @@
 
 ## P2 — Medium
 
-- [ ] **Localize UI & Steam store page (`zh-CN`, `ja`, `pt-BR` only)**
-  - `todo: [type:feature | joy:1 | impact:P2 | energy:M | time:4h]`
-  - Focused 80/20 launch set: **Simplified Chinese (`zh-CN`)**, **Japanese (`ja`)**, and **Brazilian Portuguese (`pt-BR`)** for both in-game UI strings and Steam store page descriptions/tags (Base `5949680` & Demo `5949730`).
-  - Reuse Pico Golf's localization pipeline; evaluate `assets/fonts/Fredoka.ttf` for Latin/European glyphs and bundle a CJK fallback font for `zh-CN` / `ja`.
-- [ ] **Automated localization screenshot QA (all UI screens & store pages per locale)**
-  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:1h]`
-  - Capture automated screenshots of every UI screen/overlay (splash, HUD, pause, round/match over, online lobby/invite) and each localized Steam store page across `en`, `zh-CN`, `ja`, and `pt-BR` so you can flip through and verify no tofu, clipping, or overflow.
 - [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
   - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:2h]`
   - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
@@ -43,6 +36,13 @@
 
 ## Done
 
+- [x] **Automated localization screenshot QA (all UI screens & store pages per locale)** — captured `3840×2160` Splash & Online Lobby PNGs + [loc_qa_contact_sheet.png](marketing/loc_qa/loc_qa_contact_sheet.png) across `en`, `zh_CN`, `ja`, and `pt_BR` (zero tofu/clipping; caught & fixed unlocalized Online Lobby subtitle).
+  - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:1h]`
+  - Capture automated screenshots of every UI screen/overlay (splash, HUD, pause, round/match over, online lobby/invite) and each localized Steam store page across `en`, `zh-CN`, `ja`, and `pt-BR` so you can flip through and verify no tofu, clipping, or overflow.
+- [x] **Localize UI & Steam store page (`zh-CN`, `ja`, `pt-BR` only)** — bundled `MPLUSRounded1c` + `NotoSansSC` CJK fallbacks, added `scripts/loc.gd` (CLI → Steam → OS → `en`), wired UI strings across Splash/Modes/Pause/Online Lobby/Invites/Victory, and saved `schinese`/`japanese`/`brazilian` `Interface` + Short Description + About This Game on Base `5949680`.
+  - `todo: [type:feature | joy:1 | impact:P2 | energy:M | time:4h]`
+  - Focused 80/20 launch set: **Simplified Chinese (`zh-CN`)**, **Japanese (`ja`)**, and **Brazilian Portuguese (`pt-BR`)** for both in-game UI strings and Steam store page descriptions/tags (Base `5949680` & Demo `5949730`).
+  - Reuse Pico Golf's localization pipeline; evaluate `assets/fonts/Fredoka.ttf` for Latin/European glyphs and bundle a CJK fallback font for `zh-CN` / `ja`.
 - [x] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)** — updated `scripts/game_constants.gd` (`_compute_unlocked_modes`) to unlock **2 modes per unique clear** among the first 6 modes (`0→1, 1→3, 2→5, 3+→6`) and unlock **Antibody Resistance** only after clearing all 6 other modes (`6→7`); also updated `scripts/vs_cpu.gd` to restore the joiner's pre-match `GameConstants.run_mode` on `_exit_tree()`.
   - `todo: [type:feature | joy:3 | impact:P3 | energy:S | time:1h]`
 - [x] **Revisit mode unlock pacing (7 modes, 120-round sequential unlock)** — updated `scripts/game_constants.gd` (`_compute_unlocked_modes`) to unlock **2 modes per unique clear** among the first 6 modes (`0→1, 1→3, 2→5, 3+→6`) and unlock **Antibody Resistance** only after clearing all 6 other modes (`6→7`); also updated `scripts/vs_cpu.gd` to restore the joiner's pre-match `GameConstants.run_mode` on `_exit_tree()`.

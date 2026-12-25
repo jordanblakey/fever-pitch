@@ -80,6 +80,11 @@ func _ready() -> void:
 	mode_next_btn.pressed.connect(_on_cycle_mode.bind(1))
 	continue_btn.pressed.connect(_on_continue_pressed)
 	exit_btn.pressed.connect(_on_exit_pressed)
+	Loc.ensure_init()
+	exit_btn.text = Loc.t("ui.menu.exit")
+	var ng_title: Label = $Center/Content/MenuButtons/NewGameButton/NewGamePad/NewGameVBox/NewGameTitle as Label
+	if ng_title != null:
+		ng_title.text = Loc.t("ui.menu.new_game")
 
 	if GameConstants.has_save():
 		var data: Dictionary = GameConstants.load_save()
@@ -93,7 +98,7 @@ func _ready() -> void:
 			continue_btn.grab_focus()
 		else:
 			continue_btn.disabled = true
-			continue_btn.text = "Continue"
+			continue_btn.text = Loc.t("ui.menu.continue")
 			continue_pad.visible = false
 			new_game_btn.grab_focus()
 	else:
@@ -152,7 +157,7 @@ func _setup_wishlist_button() -> void:
 	content_row.add_child(icon_rect)
 	var lbl := Label.new()
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.text = "Wishlist"
+	lbl.text = Loc.t("ui.menu.wishlist")
 	lbl.add_theme_font_size_override("font_size", 19 if is_mobile else 17)
 	lbl.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -211,7 +216,7 @@ func _setup_vs_cpu_menu() -> void:
 	online_row.add_child(steam_rect)
 	var online_lbl := Label.new()
 	online_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	online_lbl.text = "vs Friend"
+	online_lbl.text = Loc.t("ui.menu.vs_friend")
 	online_lbl.add_theme_font_size_override("font_size", font_sz)
 	online_lbl.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0))
 	online_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -255,11 +260,11 @@ func _refresh_vs_diff_btn() -> void:
 		elif GameConstants.vs_human:
 			if online_row != null:
 				online_row.visible = false
-			_vs_cpu_btn.text = "vs Player"
+			_vs_cpu_btn.text = Loc.t("ui.menu.vs_player")
 		else:
 			if online_row != null:
 				online_row.visible = false
-			_vs_cpu_btn.text = "vs CPU (%s)" % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
+			_vs_cpu_btn.text = Loc.t("ui.menu.vs_cpu") % GameConstants.get_cpu_difficulty_name(GameConstants.cpu_difficulty)
 
 
 func _on_cycle_cpu_diff(delta: int = 1) -> void:
@@ -562,7 +567,7 @@ func _refresh_mode_ui() -> void:
 		var prev_name: String = GameConstants.get_mode_name(maxi(0, GameConstants.run_mode - 1))
 		var full_game_only: bool = GameConstants.is_demo() and GameConstants.run_mode >= GameConstants.DEMO_MAX_MODES
 		if full_game_only:
-			mode_desc_lbl.text = "Full Game Only  |  Wishlist on Steam"
+			mode_desc_lbl.text = Loc.t("ui.demo.full_only")
 		elif GameConstants.run_mode >= GameConstants.IMPLEMENTED_MODES:
 			mode_desc_lbl.text = "Coming Soon  |  Clear %s" % prev_name
 		elif GameConstants.is_demo():
@@ -575,7 +580,7 @@ func _refresh_mode_ui() -> void:
 		mode_lock_icon.visible = true
 		mode_cleared_orb.visible = false
 		mode_cleared_lbl.visible = true
-		mode_cleared_lbl.text = "FULL GAME" if full_game_only else "LOCKED"
+		mode_cleared_lbl.text = "FULL GAME" if full_game_only else Loc.t("ui.badge.locked")
 		mode_cleared_lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.86, 0.95))
 		_style_status_chip(Color(0.16, 0.18, 0.28, 0.92))
 	else:
@@ -594,7 +599,7 @@ func _refresh_mode_ui() -> void:
 			mode_status_row.visible = true
 			mode_lock_icon.visible = false
 			mode_cleared_lbl.visible = true
-			mode_cleared_lbl.text = "CLEARED"
+			mode_cleared_lbl.text = Loc.t("ui.badge.cleared")
 			mode_cleared_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42, 1.0))
 			_style_status_chip(Color(0.24, 0.19, 0.08, 0.92))
 		elif is_unplayed:
@@ -603,7 +608,7 @@ func _refresh_mode_ui() -> void:
 			mode_lock_icon.texture = _sparkle_tex
 			mode_lock_icon.visible = true
 			mode_cleared_lbl.visible = true
-			mode_cleared_lbl.text = "NEW"
+			mode_cleared_lbl.text = Loc.t("ui.badge.new")
 			mode_cleared_lbl.add_theme_color_override("font_color", Color(0.38, 0.92, 0.52, 1.0))
 			_style_status_chip(Color(0.08, 0.24, 0.14, 0.95))
 		else:

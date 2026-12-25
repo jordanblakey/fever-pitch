@@ -631,7 +631,7 @@ func _build_overlay(bold_font: Font) -> void:
 	pause_vbox.add_child(debug_btn)
 
 	menu_btn = Button.new()
-	menu_btn.text = "Main Menu"
+	menu_btn.text = Loc.t("ui.pause.main_menu")
 	menu_btn.custom_minimum_size.y = 44
 	menu_btn.pressed.connect(_on_menu_pressed)
 	pause_vbox.add_child(menu_btn)
@@ -885,7 +885,7 @@ func _finish_round(player_won: bool, reason: String) -> void:
 			var winner_name: String = p1_label if local_won_match else p2_label
 			var loser_name: String = p2_label if local_won_match else p1_label
 			var loser_id: int = SteamMP.peer_id if local_won_match else SteamMP.get_local_id()
-			overlay_title.text = "%s WINS!" % winner_name
+			overlay_title.text = Loc.t("ui.online.wins") % winner_name
 			overlay_sub.text = reason
 			if overlay_runnerup_row != null:
 				var l_tex: ImageTexture = SteamMP.request_avatar(loser_id)
@@ -899,7 +899,7 @@ func _finish_round(player_won: bool, reason: String) -> void:
 		else:
 			overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
 			overlay_sub.text = reason
-		primary_btn.text = "Rematch"
+		primary_btn.text = Loc.t("ui.online.rematch")
 		secondary_btn.visible = false
 		if overlay_card != null:
 			overlay_card.pivot_offset = overlay_card.size * 0.5
@@ -915,7 +915,7 @@ func _finish_round(player_won: bool, reason: String) -> void:
 		else:
 			overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
 		overlay_sub.text = reason
-		primary_btn.text = "Next Round (LVL %d)" % _round_levels()[mini(round_idx + 1, _round_levels().size() - 1)]
+		primary_btn.text = Loc.t("ui.online.next_round") % _round_levels()[mini(round_idx + 1, _round_levels().size() - 1)]
 		secondary_btn.text = "Restart Match"
 		secondary_btn.visible = true
 	primary_btn.grab_focus()
@@ -1026,13 +1026,13 @@ func _apply_pause_state(want_paused: bool, by_opponent: bool = false) -> void:
 		if overlay_card_sb != null:
 			overlay_card_sb.border_color = Color(0.28, 0.88, 0.84, 0.75)
 		if _is_online:
-			overlay_title.text = ("%s PAUSED" % _peer_display_name()) if by_opponent else "YOU PAUSED"
-			overlay_sub.text = "Round %d" % (round_idx + 1)
+			overlay_title.text = (Loc.t("ui.pause.other") % _peer_display_name()) if by_opponent else Loc.t("ui.pause.you")
+			overlay_sub.text = Loc.t("ui.online.round_n") % (round_idx + 1)
 		else:
-			overlay_title.text = "PAUSED"
-			overlay_sub.text = "Round %d" % (round_idx + 1)
-		primary_btn.text = "Resume"
-		secondary_btn.text = "Restart Match"
+			overlay_title.text = Loc.t("ui.pause.title")
+			overlay_sub.text = Loc.t("ui.online.round_n") % (round_idx + 1)
+		primary_btn.text = Loc.t("ui.pause.resume")
+		secondary_btn.text = Loc.t("ui.pause.restart_match")
 		secondary_btn.visible = true
 		if _mini_player != null:
 			var mp_target: NodePath = _mini_player.get_focus_target().get_path()
@@ -1072,8 +1072,8 @@ func _open_debug_menu() -> void:
 func _close_debug_menu() -> void:
 	debug_vbox.visible = false
 	pause_vbox.visible = true
-	overlay_title.text = "PAUSED"
-	overlay_sub.text = "Round %d" % (round_idx + 1)
+	overlay_title.text = Loc.t("ui.pause.title")
+	overlay_sub.text = Loc.t("ui.online.round_n") % (round_idx + 1)
 	debug_btn.grab_focus()
 
 
@@ -1083,7 +1083,7 @@ func _on_primary_pressed() -> void:
 			return
 		if SteamMP.invite_friend():
 			_overlay_invite_opened = true
-			_show_online_wait("ONLINE LOBBY", "Waiting for your friend to respond...")
+			_show_online_wait(Loc.t("ui.online.lobby"), Loc.t("ui.online.waiting"))
 	elif paused:
 		_toggle_pause()
 	elif match_over:
@@ -1199,10 +1199,10 @@ func _setup_online() -> void:
 	if SteamMP.pending_join_lobby_id != 0:
 		var target_id: int = SteamMP.pending_join_lobby_id
 		SteamMP.pending_join_lobby_id = 0
-		_show_online_wait("JOINING MATCH", "Connecting to lobby...", true)
+		_show_online_wait(Loc.t("ui.online.joining"), Loc.t("ui.online.connecting"), true)
 		SteamMP.join_lobby(target_id)
 	else:
-		_show_online_wait("ONLINE LOBBY", "Creating Steam lobby...", false)
+		_show_online_wait(Loc.t("ui.online.lobby"), Loc.t("ui.online.creating"), false)
 		SteamMP.host_lobby(GameConstants.run_mode, ROUND_LEVELS[0])
 
 
@@ -1231,14 +1231,14 @@ func _show_online_wait(title: String, sub: String, hide_invite_btns: bool = fals
 	elif _overlay_invite_opened:
 		primary_btn.visible = true
 		primary_btn.disabled = true
-		primary_btn.text = "Invite Sent"
-		secondary_btn.text = "Cancel Invite"
+		primary_btn.text = Loc.t("ui.online.invite_sent")
+		secondary_btn.text = Loc.t("ui.online.cancel_invite")
 		secondary_btn.visible = true
 		secondary_btn.grab_focus()
 	else:
 		primary_btn.visible = true
 		primary_btn.disabled = false
-		primary_btn.text = "Invite Friend"
+		primary_btn.text = Loc.t("ui.online.invite_friend")
 		secondary_btn.visible = false
 		primary_btn.grab_focus()
 
@@ -1251,7 +1251,7 @@ func _on_online_lobby_ready(_id: int) -> void:
 	if SteamMP.has_peer():
 		return
 	_refresh_online_profiles()
-	overlay_sub.text = "Lobby ready! Invite a Steam friend to start."
+	overlay_sub.text = Loc.t("ui.online.ready")
 
 
 func _local_display_name() -> String:
@@ -1337,8 +1337,8 @@ func _on_online_peer_joined(_id: int, p_name: String) -> void:
 	secondary_btn.visible = false
 	MenuSfx.play_match_found()
 	_refresh_online_profiles()
-	overlay_title.text = "MATCH FOUND"
-	overlay_sub.text = "%s joined! Syncing..." % p_name
+	overlay_title.text = Loc.t("ui.online.match_found")
+	overlay_sub.text = Loc.t("ui.online.syncing") % p_name
 	if SteamMP.is_host:
 		_pending_online_start = true
 		_waiting_for_start = false
@@ -1351,7 +1351,7 @@ func _on_online_peer_joined(_id: int, p_name: String) -> void:
 func _on_online_invite_declined(decliner_name: String) -> void:
 	_overlay_invite_opened = false
 	_refresh_online_profiles()
-	_show_online_wait("INVITE DECLINED", "%s declined the invite. Invite another friend?" % decliner_name)
+	_show_online_wait(Loc.t("ui.online.invite_declined_title"), Loc.t("ui.online.invite_declined_sub") % decliner_name)
 
 
 func _on_online_peer_left(_id: int) -> void:

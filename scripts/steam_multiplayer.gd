@@ -395,7 +395,7 @@ func _on_lobby_invite(inviter_id: int, req_lobby_id: int, _game_id: int) -> void
 	_invite_inviter_id = inviter_id
 	_invite_poll_timer = 1.5
 	_ensure_invite_modal()
-	_invite_label.text = "%s invited you to play!" % inviter_name
+	_invite_label.text = Loc.t("ui.online.invite_body") % inviter_name
 	var tex: ImageTexture = request_avatar(inviter_id)
 	if _invite_avatar_rect != null:
 		_invite_avatar_rect.texture = tex
@@ -441,7 +441,7 @@ func _ensure_invite_modal() -> void:
 	card.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "GAME INVITE"
+	title.text = Loc.t("ui.online.invite_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
@@ -497,13 +497,13 @@ void fragment() {
 	vbox.add_child(row)
 
 	_invite_accept_btn = Button.new()
-	_invite_accept_btn.text = "Accept"
+	_invite_accept_btn.text = Loc.t("ui.online.accept")
 	_invite_accept_btn.custom_minimum_size = Vector2(118, 36)
 	_invite_accept_btn.pressed.connect(_on_accept_invite_pressed)
 	row.add_child(_invite_accept_btn)
 
 	var decline_btn := Button.new()
-	decline_btn.text = "Decline"
+	decline_btn.text = Loc.t("ui.online.decline")
 	decline_btn.custom_minimum_size = Vector2(102, 36)
 	decline_btn.pressed.connect(_on_decline_invite_pressed)
 	row.add_child(decline_btn)

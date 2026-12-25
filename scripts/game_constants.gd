@@ -125,39 +125,11 @@ static func get_virus_count(level: int) -> int:
 
 
 static func get_mode_name(mode: int) -> String:
-	match mode:
-		RunMode.CLUSTER_PURGE:
-			return "Cluster Purge"
-		RunMode.RISING_CULTURE:
-			return "Rising Culture"
-		RunMode.TRI_CAPSULES:
-			return "Tri-Capsules"
-		RunMode.STRAIN_SWAP:
-			return "Strain Swap"
-		RunMode.ANTIBODY_OVERDOSE:
-			return "Antibody Overdose"
-		RunMode.ANTIBODY_RESISTANCE:
-			return "Antibody Resistance"
-		_:
-			return "Standard"
+	return Loc.t("mode.%d.name" % clampi(mode, 0, TOTAL_MODES - 1))
 
 
 static func get_mode_desc(mode: int) -> String:
-	match mode:
-		RunMode.CLUSTER_PURGE:
-			return "4+ connected clusters; denser bottles"
-		RunMode.RISING_CULTURE:
-			return "Pathogens rise from below every 10 drops"
-		RunMode.TRI_CAPSULES:
-			return "3-cell L-shaped capsules"
-		RunMode.STRAIN_SWAP:
-			return "Rotating cycles capsule colors"
-		RunMode.ANTIBODY_OVERDOSE:
-			return "6 strains; fast Antibody charges"
-		RunMode.ANTIBODY_RESISTANCE:
-			return "Armored, dividing & immune strains"
-		_:
-			return "Classic 4-in-a-row clears"
+	return Loc.t("mode.%d.desc" % clampi(mode, 0, TOTAL_MODES - 1))
 
 
 const MODE_ICON_SVGS := [
@@ -226,11 +198,11 @@ static var run_elapsed_sec: float = 0.0
 static func get_cpu_difficulty_name(diff: int) -> String:
 	match diff:
 		CpuDifficulty.CHILL:
-			return "Chill"
+			return Loc.t("ui.cpu.chill")
 		CpuDifficulty.AGGRESSIVE:
-			return "Hyper"
+			return Loc.t("ui.cpu.hyper")
 		_:
-			return "Normal"
+			return Loc.t("ui.cpu.normal")
 static var cleared_game: bool = false
 static var cleared_modes_mask: int = 0
 static var played_modes_mask: int = 1

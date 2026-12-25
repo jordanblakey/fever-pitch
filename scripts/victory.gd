@@ -41,7 +41,7 @@ func _ready() -> void:
 	mode_icon.visible = (m_tex != null)
 	score_lbl.text = "%d" % GameConstants.last_victory_score
 	best_lbl.text = "%d" % GameConstants.last_victory_best
-	var demo_epilogue: String = "Thanks for playing the demo! Wishlist on Steam for all 20 levels & 7 modes."
+	var demo_epilogue: String = Loc.t("ui.victory.demo_epilogue")
 	if GameConstants.is_demo():
 		title_lbl.text = "DEMO COMPLETE!"
 		epilogue_lbl.text = demo_epilogue
@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 	hand_right.rotation = sin(elapsed * 1.15 + 1.8) * -0.024
 
 	# Stepped epilogue reveal.
-	epilogue_lbl.text = "Thanks for playing the demo! Wishlist on Steam for all 20 levels & 7 modes." if GameConstants.is_demo() else "The fever has broken. Thanks for playing!"
+	epilogue_lbl.text = Loc.t("ui.victory.demo_epilogue") if GameConstants.is_demo() else Loc.t("ui.victory.epilogue")
 
 	var summary_a: float = clampf((elapsed - 0.65) / 0.5, 0.0, 1.0)
 	epilogue_lbl.modulate.a = summary_a
