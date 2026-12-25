@@ -169,8 +169,10 @@ const DEMO_MAX_LEVEL: int = 5
 const DEMO_MAX_MODES: int = 3 # Standard + Strain Swap & Antibody Overdose unlocked after Lvl 5
 
 
+static var debug_force_demo: bool = false
+
 static func is_demo() -> bool:
-	return OS.has_feature("demo")
+	return OS.has_feature("demo") or (debug_force_demo and OS.is_debug_build())
 
 
 static func get_max_level() -> int:

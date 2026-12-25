@@ -6,12 +6,56 @@ const OUT_DIR := "res://marketing/loc_qa"
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	var loc: String = Loc.get_locale()
-	print("LOC_QA capturing locale=", loc)
+	var is_demo_qa: bool = OS.get_cmdline_user_args().has("--demo")
+	print("LOC_QA capturing locale=", loc, " demo=", is_demo_qa)
 
-	# 1. Splash screen
+	if is_demo_qa:
+		GameConstants.debug_force_demo = true
+		# 1. Demo Splash
+		await _capture_scene("res://scenes/splash.tscn", "demo_splash_%s.png" % loc)
+		# 2. Demo Victory (fast-forward animation so text/buttons are 100% opaque)
+		GameConstants.last_victory_mode = GameConstants.RunMode.STANDARD
+		GameConstants.last_victory_score = 18400
+		GameConstants.last_victory_best = 18400
+		var v_packed: PackedScene = ResourceLoader.load("res://scenes/victory.tscn") as PackedScene
+		if v_packed != null:
+			var v_inst: Node = v_packed.instantiate()
+			add_child(v_inst)
+			v_inst.set("elapsed", 12.0)
+			await _settle(12, 0.25)
+			await _save("demo_victory_%s.png" % loc)
+			v_inst.queue_free()
+			await _settle(4, 0.0)
+		# 3. Fixed Tracklist & Controls (to verify 406a444 edits)
+		GameConstants.debug_force_demo = false
+		GameConstants.run_mode = GameConstants.RunMode.STANDARD
+		GameConstants.pending_start_level = 1
+		var m_packed: PackedScene = ResourceLoader.load("res://scenes/main.tscn") as PackedScene
+		if m_packed != null:
+			var m_inst: Node = m_packed.instantiate()
+			add_child(m_inst)
+			await _settle(12, 0.3)
+			m_inst.call("_on_state_changed", GameConstants.State.PAUSED)
+			m_inst.call("_show_pause_view", 2) # TRACKLIST
+			await _settle(8, 0.15)
+			await _save("fixed_tracklist_%s.png" % loc)
+			m_inst.call("_show_pause_view", 3) # CONTROLS
+			await _settle(8, 0.15)
+			await _save("fixed_controls_kb_%s.png" % loc)
+			m_inst.queue_free()
+			await _settle(4, 0.0)
+		# 4. Full Game Victory (100% opaque)
+		var vf_inst: Node = v_packed.instantiate()
+		add_child(vf_inst)
+		vf_inst.set("elapsed", 12.0)
+		await _settle(12, 0.25)
+		await _save("fixed_victory_%s.png" % loc)
+		vf_inst.queue_free()
+		get_tree().quit()
+		return
+
+	# Standard full-game capture pass
 	await _capture_scene("res://scenes/splash.tscn", "splash_%s.png" % loc)
-
-	# 2. Main scene modals & HUD (reuse one instance for speed)
 	GameConstants.run_mode = GameConstants.RunMode.ANTIBODY_OVERDOSE
 	GameConstants.pending_start_level = 1
 	GameConstants.pending_start_score = 0
@@ -21,68 +65,46 @@ func _ready() -> void:
 		add_child(main_inst)
 		await _settle(15, 0.45)
 		await _save("main_hud_%s.png" % loc)
-
-		# Pause menu
 		main_inst.call("_on_state_changed", GameConstants.State.PAUSED)
 		await _settle(8, 0.15)
 		await _save("pause_%s.png" % loc)
-
-		# Settings
-		main_inst.call("_show_pause_view", 1) # PauseView.SETTINGS
+		main_inst.call("_show_pause_view", 1)
 		await _settle(6, 0.1)
 		await _save("settings_%s.png" % loc)
-
-		# Tracklist
-		main_inst.call("_show_pause_view", 2) # PauseView.TRACKLIST
+		main_inst.call("_show_pause_view", 2)
 		await _settle(6, 0.1)
 		await _save("tracklist_%s.png" % loc)
-
-		# Controls - Keyboard
-		main_inst.call("_show_pause_view", 3) # PauseView.CONTROLS
+		main_inst.call("_show_pause_view", 3)
 		var tabs: TabContainer = main_inst.get("controls_tabs") as TabContainer
 		if tabs != null:
 			tabs.current_tab = 0
 		await _settle(6, 0.1)
 		await _save("controls_kb_%s.png" % loc)
-
-		# Controls - Gamepad
 		if tabs != null:
 			tabs.current_tab = 1
 		await _settle(6, 0.1)
 		await _save("controls_pad_%s.png" % loc)
-
-		# Stage Clear modal
 		main_inst.call("_on_state_changed", GameConstants.State.STAGE_CLEAR)
 		await _settle(8, 0.15)
 		await _save("stage_clear_%s.png" % loc)
-
-		# Game Over modal
 		main_inst.call("_on_state_changed", GameConstants.State.GAME_OVER)
 		await _settle(8, 0.15)
 		await _save("game_over_%s.png" % loc)
-
 		main_inst.queue_free()
 		await _settle(4, 0.0)
-
-	# 3. VS Online Lobby
 	GameConstants.vs_online = true
 	GameConstants.vs_human = false
 	GameConstants.is_vs_cpu = true
 	await _capture_scene("res://scenes/vs_cpu.tscn", "vs_lobby_%s.png" % loc)
-
-	# 4. VS CPU Active HUD
 	GameConstants.vs_online = false
 	GameConstants.vs_human = false
 	GameConstants.is_vs_cpu = true
 	GameConstants.run_mode = GameConstants.RunMode.STANDARD
 	await _capture_scene("res://scenes/vs_cpu.tscn", "vs_hud_%s.png" % loc)
-
-	# 5. Victory screen
 	GameConstants.last_victory_mode = GameConstants.RunMode.STANDARD
 	GameConstants.last_victory_score = 42500
 	GameConstants.last_victory_best = 42500
 	await _capture_scene("res://scenes/victory.tscn", "victory_%s.png" % loc)
-
 	get_tree().quit()
 
 
