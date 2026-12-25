@@ -122,7 +122,8 @@ static func build_tracklist_ui(main) -> void:
 		style_tracklist_scroll(scroll)
 	for i in range(MusicManager.TRACKS.size()):
 		var track_name: String = String(MusicManager.TRACKS[i]["name"])
-		var track_desc: String = String(MusicManager.TRACKS[i].get("desc", ""))
+		var track_slug: String = String(MusicManager.TRACKS[i].get("slug", ""))
+		var track_desc: String = Loc.t("track.%s.desc" % track_slug) if not track_slug.is_empty() else String(MusicManager.TRACKS[i].get("desc", ""))
 		var btn := CheckButton.new()
 		btn.custom_minimum_size = Vector2(0, 64 if not track_desc.is_empty() else 46)
 		btn.tooltip_text = track_desc

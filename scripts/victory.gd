@@ -42,14 +42,23 @@ func _ready() -> void:
 	score_lbl.text = "%d" % GameConstants.last_victory_score
 	best_lbl.text = "%d" % GameConstants.last_victory_best
 	var demo_epilogue: String = Loc.t("ui.victory.demo_epilogue")
+	var s_cap: Label = get_node_or_null("Center/VBox/ScoreBadge/SummaryVBox/StatsRow/ScoreCol/ScoreTitle") as Label
+	if s_cap != null:
+		s_cap.text = Loc.t("ui.hud.score")
+	var b_cap: Label = get_node_or_null("Center/VBox/ScoreBadge/SummaryVBox/StatsRow/BestCol/BestTitle") as Label
+	if b_cap != null:
+		b_cap.text = Loc.t("ui.hud.best")
+	continue_prompt_lbl.text = Loc.t("ui.victory.press_any")
+	wishlist_btn.text = Loc.t("ui.victory.wishlist")
 	if GameConstants.is_demo():
-		title_lbl.text = "DEMO COMPLETE!"
+		title_lbl.text = Loc.t("ui.victory.demo_title")
 		epilogue_lbl.text = demo_epilogue
 		wishlist_btn.visible = true
 		wishlist_btn.modulate.a = 0.0
 		wishlist_btn.pressed.connect(_on_wishlist_pressed)
 	else:
-		epilogue_lbl.text = "The fever has broken. Thanks for playing!"
+		title_lbl.text = Loc.t("ui.victory.title")
+		epilogue_lbl.text = Loc.t("ui.victory.epilogue")
 		wishlist_btn.visible = false
 	score_badge.modulate.a = 0.0
 	epilogue_lbl.modulate.a = 0.0

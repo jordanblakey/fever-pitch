@@ -44,7 +44,7 @@ func _setup_flex_tab_bar(tabs: TabContainer) -> void:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in range(tabs.get_tab_count()):
 		var btn := Button.new()
-		btn.text = tabs.get_tab_title(i)
+		btn.text = Loc.t("ui.controls.tab_kb" if i == 0 else "ui.controls.tab_pad")
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 36)
 		btn.focus_mode = Control.FOCUS_NONE
@@ -103,7 +103,8 @@ func _populate_grid(grid: GridContainer, rows: Array) -> void:
 		for token in rows[row_idx]:
 			if token.begins_with("sep:"):
 				var sep := Label.new()
-				sep.text = token.substr(4)
+				var sep_txt: String = token.substr(4)
+				sep.text = Loc.t("ui.common.or") if sep_txt == "or" else sep_txt
 				sep.add_theme_color_override("font_color", Color(0.62, 0.82, 0.88, 0.85))
 				sep.add_theme_font_size_override("font_size", 12)
 				sep.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
