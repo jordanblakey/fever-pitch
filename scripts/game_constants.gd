@@ -161,12 +161,19 @@ static func get_mode_desc(mode: int) -> String:
 
 
 const MODE_ICON_SVGS := [
+	# 0: Standard
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="1.5" y="5" width="6.5" height="6" rx="3" fill="#FF5A6E"/><rect x="8" y="5" width="6.5" height="6" rx="3" fill="#35D6C8"/></svg>',
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="5" cy="5" r="2.6" fill="#FFD66B"/><circle cx="11" cy="5" r="2.6" fill="#FFD66B"/><circle cx="5" cy="11" r="2.6" fill="#FFD66B"/><circle cx="11" cy="11" r="2.6" fill="#FFD66B"/></svg>',
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF6E7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/><polyline points="3,14 8,9 13,14"/></svg>',
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.6" fill="#35D6C8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.6" fill="#FFD66B"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.6" fill="#FF5A6E"/></svg>',
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FFD66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><polyline points="3.5,3 8,8 12.5,3"/></svg>',
+	# 1: Strain Swap
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#C8A2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l-2.5-2.5"/><path d="M13 11H4l2.5 2.5"/></svg>',
+	# 2: Antibody Overdose
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FFD66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><polyline points="3.5,3 8,8 12.5,3"/></svg>',
+	# 3: Cluster Purge
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="5" cy="5" r="2.6" fill="#FFD66B"/><circle cx="11" cy="5" r="2.6" fill="#FFD66B"/><circle cx="5" cy="11" r="2.6" fill="#FFD66B"/><circle cx="11" cy="11" r="2.6" fill="#FFD66B"/></svg>',
+	# 4: Rising Culture
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF6E7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 8,5 13,10"/><polyline points="3,14 8,9 13,14"/></svg>',
+	# 5: Tri-Capsules
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.6" fill="#35D6C8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.6" fill="#FFD66B"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.6" fill="#FF5A6E"/></svg>',
+	# 6: Antibody Resistance
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#FF8C66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2v3.6c0 3.2 2.1 5.4 5 6.2 2.9-.8 5-3 5-6.2V4.2L8 2z"/></svg>',
 ]
 

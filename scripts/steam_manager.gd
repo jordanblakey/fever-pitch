@@ -18,6 +18,21 @@ const LEADERBOARD_NAMES: Dictionary = {
 	GameConstants.RunMode.STRAIN_SWAP: "score_strain_swap",
 	GameConstants.RunMode.ANTIBODY_RESISTANCE: "score_antibody_resistance",
 }
+const MODE_ACHIEVEMENTS: Dictionary = {
+	GameConstants.RunMode.STANDARD: "ach_clear_standard",
+	GameConstants.RunMode.STRAIN_SWAP: "ach_clear_strain_swap",
+	GameConstants.RunMode.ANTIBODY_OVERDOSE: "ach_clear_antibody_overdose",
+	GameConstants.RunMode.CLUSTER_PURGE: "ach_clear_cluster_purge",
+	GameConstants.RunMode.RISING_CULTURE: "ach_clear_rising_culture",
+	GameConstants.RunMode.TRI_CAPSULES: "ach_clear_tri_capsules",
+	GameConstants.RunMode.ANTIBODY_RESISTANCE: "ach_clear_antibody_resistance",
+}
+const ACH_ALL_MODES: String = "ach_clear_all_modes"
+const ACH_VS_CPU_CHILL: String = "ach_vs_cpu_chill"
+const ACH_VS_CPU_NORMAL: String = "ach_vs_cpu_normal"
+const ACH_VS_CPU_HYPER: String = "ach_vs_cpu_hyper"
+const ACH_VS_LOCAL: String = "ach_vs_local"
+const ACH_VS_FRIEND_ONLINE: String = "ach_vs_friend_online"
 const LEADERBOARD_SORT_DESCENDING: int = 2
 const LEADERBOARD_DISPLAY_NUMERIC: int = 1
 
@@ -63,6 +78,7 @@ func _ready() -> void:
 		print("SteamManager: initialized (app_id=%d, user=%s, owned=%s, overlay=%s)" % [
 			app_id, persona_name, str(is_owned), str(is_overlay_enabled)
 		])
+		sync_mode_clear_achievements()
 		initialized.emit(true, init_status_text)
 	else:
 		is_ready = false
@@ -86,10 +102,50 @@ func open_store_page(app_id: int = APP_ID_BASE) -> bool:
 func unlock_achievement(api_name: String) -> bool:
 	if not is_ready or _steam == null or api_name.is_empty():
 		return false
+	if GameConstants.is_demo():
+		return false
 	var ok: bool = bool(_steam.call("setAchievement", api_name))
 	if ok:
 		_steam.call("storeStats")
 	return ok
+
+
+func unlock_mode_clear(mode: int) -> void:
+	if not is_ready or _steam == null or GameConstants.is_demo():
+		return
+	var api_name: String = String(MODE_ACHIEVEMENTS.get(mode, ""))
+	var changed: bool = false
+	if not api_name.is_empty():
+		if bool(_steam.call("setAchievement", api_name)):
+			changed = true
+	if _has_cleared_all_modes():
+		if bool(_steam.call("setAchievement", ACH_ALL_MODES)):
+			changed = true
+	if changed:
+		_steam.call("storeStats")
+
+
+## Retroactively grants Steam Achievements for any modes already cleared in save.cfg.
+func sync_mode_clear_achievements() -> void:
+	if not is_ready or _steam == null or GameConstants.is_demo():
+		return
+	var changed: bool = false
+	for mode in MODE_ACHIEVEMENTS.keys():
+		if GameConstants.is_mode_cleared(int(mode)):
+			if bool(_steam.call("setAchievement", String(MODE_ACHIEVEMENTS[mode]))):
+				changed = true
+	if _has_cleared_all_modes():
+		if bool(_steam.call("setAchievement", ACH_ALL_MODES)):
+			changed = true
+	if changed:
+		_steam.call("storeStats")
+
+
+func _has_cleared_all_modes() -> bool:
+	for mode in MODE_ACHIEVEMENTS.keys():
+		if not GameConstants.is_mode_cleared(int(mode)):
+			return false
+	return true
 
 
 func get_leaderboard_name(mode: int) -> String:

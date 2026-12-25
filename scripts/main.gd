@@ -790,6 +790,8 @@ func _on_state_changed(new_state: GameConstants.State) -> void:
 					SteamManager.submit_run_score(GameConstants.run_mode, board.score)
 				GameConstants.last_victory_mode = GameConstants.run_mode
 				GameConstants.clear_active_run(high_score)
+				if board.debug_spin_case == "":
+					SteamManager.unlock_mode_clear(GameConstants.run_mode)
 				GameConstants.mark_game_cleared()
 				GameConstants.last_victory_score = board.score
 				GameConstants.last_victory_best = high_score

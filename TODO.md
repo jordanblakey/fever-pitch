@@ -12,9 +12,7 @@
 
 ## P1 — High
 
-- [ ] **Add Steam Achievements** — *(After `GodotSteam` SDK integration)*
-  - `todo: [type:feature | joy:3 | impact:P1 | energy:S | time:3h]`
-  - Define core milestones in Steamworks (first clear, Level 5/10/20, mode clears, chain combo, `vs CPU` win) and trigger via `GodotSteam`.
+*(No P1 items)*
 
 ## P2 — Medium
 
@@ -49,6 +47,10 @@
 
 ## Done
 
+- [x] **Add Steam Achievements** — wired 13 achievements in `scripts/steam_manager.gd`, `scripts/main.gd`, and `scripts/vs_cpu.gd` (7 mode clears + `ach_clear_all_modes` / **Fever Master** + 3 `vs CPU` wins + `ach_vs_local` / **Couch Rivals** + `ach_vs_friend_online` / **House Call**), skipped on Demo / debug spin lab / autopilot, created all 26 `256x256` unlocked+locked badges on Penpot **`Achievements`**, and **published** all 13 live on Steamworks `5949680` (`Base game` set, `13/100`).
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:S | time:3h]`
+- [x] **Add Steam Achievements** — wired 13 achievements in `scripts/steam_manager.gd`, `scripts/main.gd`, and `scripts/vs_cpu.gd` (7 mode clears + `ach_clear_all_modes` / **Fever Master** + 3 `vs CPU` wins + `ach_vs_local` / **Couch Rivals** + `ach_vs_friend_online` / **House Call**), skipped on Demo / debug spin lab / autopilot, created all 26 `256x256` unlocked+locked badges on Penpot **`Achievements`**, and **published** all 13 live on Steamworks `5949680` (`Base game` set, `13/100`).
+  - `todo: [type:feature | joy:3 | impact:P1 | energy:S | time:3h]`
 - [x] **Update Steam store page to highlight Online `vs Friend` multiplayer** — enabled `Multi-player → PvP → Online` on both Base (`5949680`) and Demo (`5949730`), and appended an **Online vs Friend** bullet (private Best-of-5 Steam Friends invites, Steam avatars, synchronized garbage attacks, instant rematches) to Base's **About This Game** description. All changes are saved and live in store beta mode pending Valve's initial Coming Soon review.
   - `todo: [type:chore | joy:4 | impact:P1 | energy:XS | time:30m]`
 - [x] **Update Steam store page to highlight Online `vs Friend` multiplayer** — enabled `Multi-player → PvP → Online` on both Base (`5949680`) and Demo (`5949730`), and appended an **Online vs Friend** bullet (private Best-of-5 Steam Friends invites, Steam avatars, synchronized garbage attacks, instant rematches) to Base's **About This Game** description. All changes are saved and live in store beta mode pending Valve's initial Coming Soon review.

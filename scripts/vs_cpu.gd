@@ -847,6 +847,19 @@ func _finish_round(player_won: bool, reason: String) -> void:
 	if overlay_runnerup_row != null:
 		overlay_runnerup_row.visible = false
 	if match_over:
+		if _is_online:
+			if not _autopilot:
+				SteamManager.unlock_achievement(SteamManager.ACH_VS_FRIEND_ONLINE)
+		elif _is_vs_human:
+			SteamManager.unlock_achievement(SteamManager.ACH_VS_LOCAL)
+		elif p1_wins > cpu_wins and not _autopilot:
+			match GameConstants.cpu_difficulty:
+				GameConstants.CpuDifficulty.CHILL:
+					SteamManager.unlock_achievement(SteamManager.ACH_VS_CPU_CHILL)
+				GameConstants.CpuDifficulty.NORMAL:
+					SteamManager.unlock_achievement(SteamManager.ACH_VS_CPU_NORMAL)
+				GameConstants.CpuDifficulty.AGGRESSIVE:
+					SteamManager.unlock_achievement(SteamManager.ACH_VS_CPU_HYPER)
 		var local_won_match: bool = (p1_wins > cpu_wins)
 		if _victory_sparkle != null:
 			_victory_sparkle.set_active(local_won_match)
