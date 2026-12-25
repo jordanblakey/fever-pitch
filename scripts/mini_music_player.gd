@@ -192,7 +192,7 @@ func _on_track_changed(track_name: String) -> void:
 	_refresh_labels()
 	if track_name.is_empty():
 		return
-	_toast_label.text = "Now Playing: %s" % track_name
+	_toast_label.text = Loc.t("ui.music.now_playing") % track_name
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 1.0
 	_toast_timer = 2.8

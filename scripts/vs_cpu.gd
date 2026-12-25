@@ -164,7 +164,7 @@ func _process(delta: float) -> void:
 						_countdown_banner.visible = true
 					MenuSfx.play_move()
 				else:
-					_countdown_lbl.text = "GO!"
+					_countdown_lbl.text = Loc.t("ui.mp.go")
 					_countdown_lbl.add_theme_color_override("font_color", Color(0.32, 0.98, 0.86))
 					if _countdown_banner != null:
 						_countdown_banner.visible = true
@@ -252,7 +252,7 @@ func _build_ui() -> void:
 	center_col.add_child(vs_lbl)
 
 	round_lbl = Label.new()
-	round_lbl.text = "ROUND 1"
+	round_lbl.text = Loc.t("ui.mp.round_upper") % 1
 	round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if bold_font != null:
 		round_lbl.add_theme_font_override("font", bold_font)
@@ -439,7 +439,7 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 		pips_arr.append(pip)
 
 	var next_lbl := Label.new()
-	next_lbl.text = "NEXT"
+	next_lbl.text = Loc.t("ui.mp.next")
 	next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	next_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
 	next_lbl.add_theme_font_size_override("font_size", 12)
@@ -450,7 +450,7 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 	v.add_child(next_prev)
 
 	var f_lbl := Label.new()
-	f_lbl.text = "FEVER"
+	f_lbl.text = Loc.t("ui.mp.fever")
 	f_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
 	f_lbl.add_theme_font_size_override("font_size", 12)
 	v.add_child(f_lbl)
@@ -463,7 +463,7 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 	v.add_child(f_bar)
 
 	var v_cap := Label.new()
-	v_cap.text = "VIRUSES"
+	v_cap.text = Loc.t("ui.mp.viruses")
 	v_cap.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
 	v_cap.add_theme_font_size_override("font_size", 12)
 	v.add_child(v_cap)
@@ -476,7 +476,7 @@ func _make_side_hud(title_text: String, accent: Color, bold_font: Font, is_p1: b
 	v.add_child(v_val)
 
 	var s_cap := Label.new()
-	s_cap.text = "SCORE"
+	s_cap.text = Loc.t("ui.mp.score")
 	s_cap.add_theme_color_override("font_color", Color(0.62, 0.94, 0.92, 0.88))
 	s_cap.add_theme_font_size_override("font_size", 12)
 	v.add_child(s_cap)
@@ -624,7 +624,7 @@ func _build_overlay(bold_font: Font) -> void:
 	pause_vbox.add_child(secondary_btn)
 
 	debug_btn = Button.new()
-	debug_btn.text = "Debug"
+	debug_btn.text = Loc.t("ui.pause.debug")
 	debug_btn.custom_minimum_size.y = 44
 	debug_btn.visible = GameConstants.is_debug_menu_enabled()
 	debug_btn.pressed.connect(_open_debug_menu)
@@ -685,7 +685,7 @@ func _build_overlay(bold_font: Font) -> void:
 	debug_vbox.add_child(debug_autopilot_diff_btn)
 
 	debug_back_btn = Button.new()
-	debug_back_btn.text = "Back"
+	debug_back_btn.text = Loc.t("ui.btn.back")
 	debug_back_btn.custom_minimum_size.y = 40
 	debug_back_btn.pressed.connect(_close_debug_menu)
 	debug_vbox.add_child(debug_back_btn)
@@ -709,8 +709,8 @@ func _start_round(idx: int) -> void:
 		_loser_microscopy.set_active(false, false)
 	var lvl: int = _round_levels()[clampi(idx, 0, _round_levels().size() - 1)]
 	var match_seed: int = int(Time.get_ticks_usec()) ^ (idx * 7919)
-	round_lbl.text = "ROUND %d" % (idx + 1)
-	round_sub_lbl.text = "Best of 5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
+	round_lbl.text = Loc.t("ui.mp.round_upper") % (idx + 1)
+	round_sub_lbl.text = Loc.t("ui.mp.bo5_sub") % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
 	pattern_bg.set_level(lvl)
 	_refresh_pips()
 
@@ -751,7 +751,7 @@ func _refresh_pips() -> void:
 
 
 func _update_garbage_lbl(lbl: Label, g: int) -> void:
-	lbl.text = ("INCOMING x%d" % g) if g > 0 else ""
+	lbl.text = (Loc.t("ui.mp.incoming") % g) if g > 0 else ""
 
 
 func _on_p1_stats(s: int, _l: int, v: int, f: float, _c: int) -> void:
@@ -772,12 +772,12 @@ func _on_p1_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_p1_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		var reason: String = ("%s cleared the bottle first!" % _local_display_name()) if _is_online else ("Player 1 cleared the bottle first!" if _is_vs_human else "You cleared the bottle first!")
+		var reason: String = (Loc.t("ui.mp.cleared_first") % _local_display_name()) if _is_online else ((Loc.t("ui.mp.cleared_first") % Loc.t("ui.mp.p1")) if _is_vs_human else Loc.t("ui.mp.you_cleared"))
 		if _is_online:
 			SteamMP.send_round_over(true, "%s cleared the bottle first!" % _local_display_name())
 		_finish_round(true, reason)
 	elif new_state == GameConstants.State.GAME_OVER:
-		var reason: String = ("%s bottle overflowed!" % _local_display_name()) if _is_online else ("Player 1 bottle overflowed!" if _is_vs_human else "Your bottle overflowed!")
+		var reason: String = (Loc.t("ui.mp.overflowed") % _local_display_name()) if _is_online else ((Loc.t("ui.mp.overflowed") % Loc.t("ui.mp.p1")) if _is_vs_human else Loc.t("ui.mp.you_overflow"))
 		if _is_online:
 			SteamMP.send_round_over(false, "%s bottle overflowed!" % _local_display_name())
 		_finish_round(false, reason)
@@ -789,9 +789,9 @@ func _on_cpu_state(new_state: GameConstants.State) -> void:
 	if new_state == GameConstants.State.THROWING:
 		_cpu_drops += 1
 	elif new_state == GameConstants.State.STAGE_CLEAR:
-		_finish_round(false, "Player 2 cleared the bottle first!" if _is_vs_human else "CPU cleared the bottle first!")
+		_finish_round(false, (Loc.t("ui.mp.cleared_first") % Loc.t("ui.mp.p2")) if _is_vs_human else Loc.t("ui.mp.cpu_cleared"))
 	elif new_state == GameConstants.State.GAME_OVER:
-		_finish_round(true, "Player 2 bottle overflowed!" if _is_vs_human else "CPU bottle overflowed!")
+		_finish_round(true, (Loc.t("ui.mp.overflowed") % Loc.t("ui.mp.p2")) if _is_vs_human else Loc.t("ui.mp.cpu_overflow"))
 
 
 func _finish_round(player_won: bool, reason: String) -> void:
@@ -894,10 +894,10 @@ func _finish_round(player_won: bool, reason: String) -> void:
 				overlay_runnerup_lbl.text = "vs %s" % loser_name
 				overlay_runnerup_row.visible = true
 		elif _is_vs_human:
-			overlay_title.text = "PLAYER 1 WINS!" if p1_wins > cpu_wins else "PLAYER 2 WINS!"
+			overlay_title.text = Loc.t("ui.mp.p1_wins") if p1_wins > cpu_wins else Loc.t("ui.mp.p2_wins")
 			overlay_sub.text = reason
 		else:
-			overlay_title.text = "MATCH VICTORY!" if p1_wins > cpu_wins else "CPU WINS MATCH"
+			overlay_title.text = Loc.t("ui.mp.match_victory") if p1_wins > cpu_wins else Loc.t("ui.mp.cpu_wins_match")
 			overlay_sub.text = reason
 		primary_btn.text = Loc.t("ui.online.rematch")
 		secondary_btn.visible = false
@@ -909,14 +909,14 @@ func _finish_round(player_won: bool, reason: String) -> void:
 	else:
 		if _is_online:
 			var r_winner: String = p1_label if player_won else p2_label
-			overlay_title.text = "ROUND %d: %s" % [round_idx + 1, r_winner]
+			overlay_title.text = Loc.t("ui.mp.round_winner") % [round_idx + 1, r_winner]
 		elif _is_vs_human:
-			overlay_title.text = ("ROUND %d: PLAYER 1" if player_won else "ROUND %d: PLAYER 2") % (round_idx + 1)
+			overlay_title.text = Loc.t("ui.mp.round_winner") % [round_idx + 1, Loc.t("ui.mp.p1") if player_won else Loc.t("ui.mp.p2")]
 		else:
-			overlay_title.text = ("ROUND %d WON!" if player_won else "ROUND %d LOST") % (round_idx + 1)
+			overlay_title.text = (Loc.t("ui.mp.round_won") if player_won else Loc.t("ui.mp.round_lost")) % (round_idx + 1)
 		overlay_sub.text = reason
 		primary_btn.text = Loc.t("ui.online.next_round") % _round_levels()[mini(round_idx + 1, _round_levels().size() - 1)]
-		secondary_btn.text = "Restart Match"
+		secondary_btn.text = Loc.t("ui.pause.restart_match")
 		secondary_btn.visible = true
 	primary_btn.grab_focus()
 
@@ -1133,7 +1133,7 @@ func _request_online_rematch(action: String, target_round: int) -> void:
 	else:
 		primary_btn.disabled = true
 		secondary_btn.visible = false
-		overlay_sub.text = "Starting %s..." % ("rematch" if action == "restart" else "next round")
+		overlay_sub.text = Loc.t("ui.mp.starting_rematch") if action == "restart" else Loc.t("ui.mp.starting_next")
 		SteamMP.send_msg({"t": "rematch_req", "action": action, "round": target_round}, true)
 
 
@@ -1255,7 +1255,7 @@ func _on_online_lobby_ready(_id: int) -> void:
 
 
 func _local_display_name() -> String:
-	return SteamMP.get_local_name() if _is_online else "YOU"
+	return SteamMP.get_local_name() if _is_online else Loc.t("ui.mp.you")
 
 
 func _peer_display_name() -> String:
@@ -1264,8 +1264,8 @@ func _peer_display_name() -> String:
 			return SteamMP.peer_name
 		if SteamMP.invited_peer_name != "":
 			return SteamMP.invited_peer_name
-		return "Waiting..."
-	return "Player 2" if _is_vs_human else "CPU"
+		return Loc.t("ui.mp.waiting")
+	return Loc.t("ui.mp.p2") if _is_vs_human else "CPU"
 
 
 func _make_circle_avatar(sz: int, border_col: Color) -> Dictionary:
@@ -1366,7 +1366,7 @@ func _on_online_peer_left(_id: int) -> void:
 
 
 func _on_online_error(reason: String) -> void:
-	_show_online_wait("ONLINE ERROR", reason)
+	_show_online_wait(Loc.t("ui.mp.online_error"), reason)
 
 
 func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_idx: int = -1) -> void:
@@ -1387,8 +1387,8 @@ func _start_round_with_seed(idx: int, match_seed: int, bg_idx: int = -1, track_i
 	if _loser_microscopy != null:
 		_loser_microscopy.set_active(false, false)
 	var lvl: int = _round_levels()[clampi(idx, 0, _round_levels().size() - 1)]
-	round_lbl.text = "ROUND %d" % (idx + 1)
-	round_sub_lbl.text = "Online Bo5\nLevel %d\n%s" % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
+	round_lbl.text = Loc.t("ui.mp.round_upper") % (idx + 1)
+	round_sub_lbl.text = Loc.t("ui.mp.online_bo5_sub") % [lvl, GameConstants.get_mode_name(GameConstants.run_mode)]
 	if bg_idx >= 0:
 		pattern_bg.set_pattern_index(bg_idx)
 	else:
