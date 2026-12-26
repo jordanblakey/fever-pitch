@@ -17,6 +17,8 @@ var _transitioned: bool = false
 
 
 func _ready() -> void:
+	# Apply saved fullscreen preference (or fullscreen default on fresh install) from frame 1.
+	GameConstants.load_save()
 	# Start the persistent WAV on root so it continues ringing out after this scene unloads.
 	_start_persistent_audio()
 

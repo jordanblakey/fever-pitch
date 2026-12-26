@@ -283,6 +283,8 @@ static func load_save() -> Dictionary:
 	var err: Error = cfg.load(get_save_path())
 	if err != OK:
 		high_graphics = not is_mobile_web()
+		fullscreen = (not OS.has_feature("web")) and (not OS.has_feature("editor"))
+		apply_fullscreen()
 		unlocked_modes = 1
 		cleared_game = false
 		cleared_modes_mask = 0
