@@ -11,7 +11,7 @@ const SPAWN_COL: int = 3
 const SPAWN_ROW: int = 0
 
 ## Temporarily include the Debug / Spin Lab pause menu in release builds for QA.
-const INCLUDE_DEBUG_MENU_IN_RELEASE: bool = true
+const INCLUDE_DEBUG_MENU_IN_RELEASE: bool = false
 
 
 static func is_debug_menu_enabled() -> bool:

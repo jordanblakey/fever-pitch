@@ -16,9 +16,6 @@
 
 ## P2 — Medium
 
-- [ ] **Share hook clips on puzzle/indie Reddit & email small puzzle YouTubers**
-  - `todo: [type:chore | joy:1 | impact:P2 | energy:S | time:2h]`
-  - Post the 10–15s mechanic clips with 1-click Steam Demo + itch WebGL links (`r/indiegames`, `r/godot`, `r/DestroyMyGame`, puzzle/arcade subs) and email a 3-sentence pitch + 10s GIF to `1k–50k` sub puzzle/roguelike creators.
 - [ ] **Post Steam Regular Update: Announce Free Demo Release** — *(after Coming Soon review approves OGG)*
   - `todo: [type:chore | joy:3 | impact:P2 | energy:XS | time:15m]`
   - Once Valve approves `5949680` and provisions the Official Game Group, post the Free Demo announcement on `5949680` (and cross-post to Demo AppID `5949730` if appropriate) using `marketing/steam_exports/event_cover_demo_800x450.png` (`marketing/event_cover_demo_full.jpg` full-res).
@@ -28,7 +25,7 @@
 
 ## P3 — Low
 
-- [ ] **Disable temporary debug menu in release builds** — (Before Final Release)
+- [x] **Disable temporary debug menu in release builds** — set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd` (still enabled in Godot editor / debug builds via `OS.is_debug_build()`).
   - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
   - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 
