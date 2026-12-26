@@ -25,14 +25,15 @@
 
 ## P3 — Low
 
-- [x] **Disable temporary debug menu in release builds** — set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd` (still enabled in Godot editor / debug builds via `OS.is_debug_build()`).
-  - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
-  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
+*(No P3 items)*
 
 ---
 
 ## Done
 
+- [x] **Disable temporary debug menu in release builds** — set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd` (still enabled in Godot editor / debug builds via `OS.is_debug_build()`).
+  - `todo: [type:chore | joy:1 | impact:P3 | energy:XS | time:30m]`
+  - After WebGL QA is done, set `INCLUDE_DEBUG_MENU_IN_RELEASE = false` in `scripts/game_constants.gd`.
 - [x] **Automated localization screenshot QA (all UI screens & store pages per locale)** — captured `3840×2160` Splash & Online Lobby PNGs + [loc_qa_contact_sheet.png](marketing/loc_qa/loc_qa_contact_sheet.png) across `en`, `zh_CN`, `ja`, and `pt_BR` (zero tofu/clipping; caught & fixed unlocalized Online Lobby subtitle).
   - `todo: [type:chore | joy:2 | impact:P2 | energy:S | time:1h]`
   - Capture automated screenshots of every UI screen/overlay (splash, HUD, pause, round/match over, online lobby/invite) and each localized Steam store page across `en`, `zh-CN`, `ja`, and `pt-BR` so you can flip through and verify no tofu, clipping, or overflow.
