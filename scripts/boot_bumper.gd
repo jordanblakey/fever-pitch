@@ -64,17 +64,28 @@ func _input(event: InputEvent) -> void:
 	if _transitioned or _elapsed < SKIP_GUARD_SEC:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		_go_to_next()
+		_go_to_next(true)
 	elif event is InputEventMouseButton and event.pressed:
-		_go_to_next()
+		_go_to_next(true)
 	elif event is InputEventJoypadButton and event.pressed:
-		_go_to_next()
+		_go_to_next(true)
 
 
-func _go_to_next() -> void:
+func _go_to_next(skipped: bool = false) -> void:
 	if _transitioned:
 		return
 	_transitioned = true
+	if skipped:
+		_fade_out_bumper_audio()
 	if _video != null and _video.is_playing():
 		_video.stop()
 	get_tree().change_scene_to_file(NEXT_SCENE_PATH)
+
+
+func _fade_out_bumper_audio() -> void:
+	var player: Node = get_tree().root.get_node_or_null("BumperAudioPlayer")
+	if player is AudioStreamPlayer:
+		var ap := player as AudioStreamPlayer
+		var tw: Tween = ap.create_tween()
+		tw.tween_property(ap, "volume_db", -50.0, 0.32)
+		tw.tween_callback(ap.queue_free)
