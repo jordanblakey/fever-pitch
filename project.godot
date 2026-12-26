@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Fever Pitch"
 config/description="A Dr. Mario-inspired falling capsule puzzle game."
-run/main_scene="res://scenes/splash.tscn"
+run/main_scene="res://scenes/boot_bumper.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.07, 0.05, 0.13, 1)
 boot_splash/show_image=false
@@ -41,6 +41,10 @@ SteamMP="*res://scripts/steam_multiplayer.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/devkit_sync/plugin.cfg")
 
 [gui]
 
@@ -298,10 +302,6 @@ pause={
 "script": null
 )]
 }
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/devkit_sync/plugin.cfg")
 
 [rendering]
 
